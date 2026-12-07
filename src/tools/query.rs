@@ -28,10 +28,10 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     let p = base::resolve(args["project"].as_str())?;
     let all = fts_expr(text, " ").ok_or_else(|| Fail::new("bad_args", "`text` holds no searchable term", "pass words or identifiers"))?;
     let mut matched = "all terms";
-    let mut hits = p.search(&all, limit)?;
+    let (mut hits, mut cut) = p.search(&all, limit)?;
     if hits.is_empty() {
         if let Some(any) = fts_expr(text, " OR ") {
-            hits = p.search(&any, limit)?;
+            (hits, cut) = p.search(&any, limit)?;
             matched = "any term";
         }
     }
@@ -41,6 +41,9 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     }
     let cap = bytes_for(budget).saturating_sub(160);
     let mut body = format!("match {matched} · lexical rank, uncalibrated\n");
+    if cut {
+        body.push_str(&format!("ranked among the first {} matches only; add a word to narrow it\n", crate::base::adapter::SEARCH_SCAN));
+    }
     let mut stale: Vec<String> = Vec::new();
     let (mut shown, mut seen_file) = (0usize, String::new());
     for h in &hits {
@@ -60,7 +63,7 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     if shown < hits.len() {
         body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
     }
-    let status = if stale.is_empty() { Status::Candidate } else { Status::Stale };
+    let status = if !stale.is_empty() { Status::Stale } else if cut { Status::Partial } else { Status::Candidate };
     Ok(Packet { status, items: shown, generation: p.generation.clone(), stale_files: stale, body, saved: 0, next: vec![] }.render())
 }
 

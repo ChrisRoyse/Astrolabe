@@ -23,6 +23,9 @@ pub struct FileRow {
     pub size: i64,
 }
 
+/// Most FTS matches scored for one lexical search.
+pub const SEARCH_SCAN: usize = 2000;
+
 pub struct Hit {
     pub label: String,
     pub name: String,
@@ -99,22 +102,37 @@ impl Project {
     }
 
     /// Lexical search over the base's FTS5 table. `expr` is an FTS5 match expression.
-    /// Cost: one FTS lookup and `limit` primary-key reads; nothing is held beyond `limit` rows.
-    pub fn search(&self, expr: &str, limit: usize) -> Res<Vec<Hit>> {
-        let q = "select n.label, n.name, n.file_path, n.start_line, n.end_line \
-                 from nodes_fts f join nodes n on n.id = f.rowid \
-                 where nodes_fts match ?1 and n.project = ?2 order by f.rank limit ?3";
+    /// Cost: bounded. FTS5 scores every match before it can order them, which took 27 ms for a
+    /// common word on the largest repository, so only the first `SEARCH_SCAN` matches are
+    /// scored and ordered here. The flag says whether matches beyond those were left unread.
+    pub fn search(&self, expr: &str, limit: usize) -> Res<(Vec<Hit>, bool)> {
+        let q = "select f.rowid, f.rank from nodes_fts f where nodes_fts match ?1 limit ?2";
         let mut st = self.con.prepare_cached(q).map_err(|e| sql("search", e))?;
-        let rows = st
-            .query_map(rusqlite::params![expr, self.name, limit as i64], |r| {
-                Ok(Hit { label: r.get(0)?, name: r.get(1)?, file: r.get(2)?, start: r.get(3)?, end: r.get(4)? })
-            })
+        let mut scored: Vec<(f64, i64)> = st
+            .query_map(rusqlite::params![expr, SEARCH_SCAN as i64 + 1], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?)))
+            .map_err(|e| sql("search", e))?
+            .filter_map(Result::ok)
+            .collect();
+        let cut = scored.len() > SEARCH_SCAN;
+        scored.truncate(SEARCH_SCAN);
+        scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        let mut get = self
+            .con
+            .prepare_cached("select label, name, file_path, start_line, end_line from nodes where id = ?1 and project = ?2")
             .map_err(|e| sql("search", e))?;
         let mut out = Vec::with_capacity(limit);
-        for r in rows {
-            out.push(r.map_err(|e| sql("search", e))?);
+        for (_, id) in scored {
+            if out.len() >= limit {
+                break;
+            }
+            let hit = get
+                .query_map(rusqlite::params![id, self.name], |r| Ok(Hit { label: r.get(0)?, name: r.get(1)?, file: r.get(2)?, start: r.get(3)?, end: r.get(4)? }))
+                .map_err(|e| sql("search", e))?
+                .filter_map(Result::ok)
+                .next();
+            out.extend(hit);
         }
-        Ok(out)
+        Ok((out, cut))
     }
 
     pub fn count(&self, table: &str) -> Res<i64> {
