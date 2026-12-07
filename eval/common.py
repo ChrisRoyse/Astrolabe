@@ -7,7 +7,7 @@ import subprocess
 
 HOME = os.environ.get("ASTROLABE_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "astrolabe")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(REPO, "target", "release", "astrolabe.exe" if os.name == "nt" else "astrolabe")
+BIN = os.environ.get("ASTROLABE_BIN") or os.path.join(REPO, "target", "release", "astrolabe.exe" if os.name == "nt" else "astrolabe")
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
