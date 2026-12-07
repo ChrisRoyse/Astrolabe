@@ -9,8 +9,13 @@ use std::process::{Command, Stdio};
 fn command() -> Res<Command> {
     let store = paths::base_store()?;
     std::fs::create_dir_all(&store).map_err(|e| io("cache_unwritable", "create the base store", e, "check ASTROLABE_HOME"))?;
+    // The base keeps one daemon per runtime directory and refuses a second cache directory
+    // there. Its own runtime directory keeps Astrolabe's children apart from any base session
+    // the user's editor or agent has open.
+    let runtime = store.join("run");
+    std::fs::create_dir_all(&runtime).map_err(|e| io("cache_unwritable", "create the base runtime directory", e, "check ASTROLABE_HOME"))?;
     let mut c = Command::new(paths::base_bin()?);
-    c.env("CBM_CACHE_DIR", &store).stdin(Stdio::null());
+    c.env("CBM_CACHE_DIR", &store).env("CBM_RUNTIME_DIR", &runtime).stdin(Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -135,13 +140,17 @@ pub fn index(repo: &Path, name: Option<&str>) -> Res<Indexed> {
     })
 }
 
-/// Deletes a project from the base store through the base.
+/// Deletes a project: its database through the base, then its sidecar by exact path.
 pub fn delete(name: &str) -> Res<()> {
     let _held = lease::admit_index(64, paths::base_index_max_mb())?;
     let mut c = command()?;
     c.args(["cli", "--quiet", "delete_project", "--project", name]);
     let (_, out, err) = run(c, "run the base to delete a project")?;
     if out.contains("\"deleted\"") {
+        let side = crate::sidecar::path(name)?;
+        if side.is_file() {
+            std::fs::remove_file(&side).map_err(|e| io("sidecar_write_failed", "remove the sidecar", e, "delete it by hand"))?;
+        }
         return Ok(());
     }
     Err(Fail::new("base_delete_failed", format!("{} {}", out.trim(), err.trim()), "check the project name with `astrolabe projects`"))

@@ -22,6 +22,7 @@ use serde_json::json;
 const HELP: &str = "astrolabe            serve MCP on stdio
 astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
+astrolabe forget <project>               delete a project's index and sidecar
 astrolabe projects                       list indexed projects
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
 astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard)
@@ -43,6 +44,11 @@ fn enrich_project(name: &str) -> Res<serde_json::Value> {
     Ok(json!({"project": name, "files": e.files, "files_changed": e.files_changed, "files_skipped": e.files_skipped,
               "spans": e.spans, "source_bytes_read": e.bytes, "sidecar_bytes": size, "wall_ms": e.wall_ms as u64,
               "declared_peak_mb": enrich::DECLARED_PEAK_MB}))
+}
+
+fn forget(name: &str) -> Res<String> {
+    base::child::delete(name)?;
+    Ok(format!("forgot {name}"))
 }
 
 fn projects() -> Res<String> {
@@ -74,6 +80,8 @@ fn main() {
         "index" => index(rest),
         "enrich" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe enrich <project>", "name an indexed project"))
             .and_then(|n| enrich_project(n)).map(|v| v.to_string()),
+        "forget" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe forget <project>", "name an indexed project"))
+            .and_then(|n| forget(n)),
         "projects" => projects(),
         "call" => call(rest),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),

@@ -1,0 +1,47 @@
+{
+ "suite": "A7",
+ "seed": 20261207,
+ "source": "flask",
+ "threshold": 0.98,
+ "stale_recall": {
+  "k": 70,
+  "n": 70,
+  "rate": 1.0,
+  "ci95": [
+   0.9487,
+   1.0
+  ]
+ },
+ "stale_verdict": "underpowered",
+ "not_in_index_recall": {
+  "k": 200,
+  "n": 200,
+  "rate": 1.0,
+  "ci95": [
+   0.9817,
+   1.0
+  ]
+ },
+ "not_in_index_verdict": "met",
+ "control_untouched_stays_exact": {
+  "k": 60,
+  "n": 60,
+  "rate": 1.0,
+  "ci95": [
+   0.9404,
+   1.0
+  ]
+ },
+ "detail": {
+  "control_exact": 60,
+  "stale_edit_explain": 28,
+  "stale_edit_open": 28,
+  "stale_delete_explain": 14,
+  "nii_explain": 100,
+  "nii_locate": 100
+ },
+ "misses": [],
+ "cleanup": {
+  "forget_exit": 0
+ }
+}

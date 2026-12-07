@@ -83,6 +83,7 @@ pub fn run() -> Res<Value> {
     s.stop();
     child::delete(&name)?;
     checks.push(check("no child process is left by the server", children.is_empty(), json!(children.len()), json!(0)));
-    checks.push(check("the scratch project is removed from the base store", !db.exists() && !before_db, json!(db.exists()), json!(false)));
+    let side = crate::sidecar::path(&name)?;
+    checks.push(check("the scratch project and its sidecar are removed", !db.exists() && !before_db && !side.exists(), json!([db.exists(), side.exists()]), json!([false, false])));
     Ok(record("open", checks, json!({"indexed": indexed, "audits": audits, "source": "working-tree files read and hashed by the probe; packets from the spawned server"})))
 }
