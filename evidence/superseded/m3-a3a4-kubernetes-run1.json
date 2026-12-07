@@ -1,0 +1,68 @@
+{
+ "suites": "A3, A4",
+ "project": "qual-kubernetes",
+ "seed": 20261207,
+ "cut_commit": "e755f72089a423749e1ab6945210d5984d3585a5",
+ "test_commits": 2123,
+ "A3": {
+  "asked": 1514,
+  "answered": 1072,
+  "precision_when_answered": {
+   "mean": 0.4141,
+   "ci95": [
+    0.3928,
+    0.437
+   ],
+   "n": 1072
+  },
+  "recall": {
+   "mean": 0.2874,
+   "ci95": [
+    0.2682,
+    0.3063
+   ],
+   "n": 1514
+  },
+  "any_hit_when_answered": {
+   "mean": 0.7062,
+   "ci95": [
+    0.6791,
+    0.7332
+   ],
+   "n": 1072
+  },
+  "baseline_top5_most_changed": {
+   "precision": {
+    "mean": 0.0299,
+    "ci95": [
+     0.0255,
+     0.0342
+    ],
+    "n": 1514
+   },
+   "recall": {
+    "mean": 0.0214,
+    "ci95": [
+     0.0171,
+     0.0257
+    ],
+    "n": 1514
+   }
+  }
+ },
+ "A4": {
+  "asked": 1066,
+  "recall": {
+   "mean": 0.7248,
+   "ci95": [
+    0.7044,
+    0.7456
+   ],
+   "n": 1066
+  },
+  "tests_selected_mean": 3.79,
+  "test_files_in_index": 13289
+ },
+ "caveat": "graph indexed at HEAD; history cut at cut_commit",
+ "restore_exit": 0
+}

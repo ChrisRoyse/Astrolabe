@@ -1,0 +1,68 @@
+{
+ "suites": "A3, A4",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "cut_commit": "dfac73d580e09326fb1bdd10676c33b24e9262ce",
+ "test_commits": 2000,
+ "A3": {
+  "asked": 1197,
+  "answered": 699,
+  "precision_when_answered": {
+   "mean": 0.3339,
+   "ci95": [
+    0.3055,
+    0.3646
+   ],
+   "n": 699
+  },
+  "recall": {
+   "mean": 0.1868,
+   "ci95": [
+    0.1681,
+    0.2066
+   ],
+   "n": 1197
+  },
+  "any_hit_when_answered": {
+   "mean": 0.5365,
+   "ci95": [
+    0.4993,
+    0.5737
+   ],
+   "n": 699
+  },
+  "baseline_top5_most_changed": {
+   "precision": {
+    "mean": 0.0378,
+    "ci95": [
+     0.033,
+     0.0429
+    ],
+    "n": 1197
+   },
+   "recall": {
+    "mean": 0.0481,
+    "ci95": [
+     0.0406,
+     0.0556
+    ],
+    "n": 1197
+   }
+  }
+ },
+ "A4": {
+  "asked": 598,
+  "recall": {
+   "mean": 0.1418,
+   "ci95": [
+    0.1169,
+    0.1665
+   ],
+   "n": 598
+  },
+  "tests_selected_mean": 0.68,
+  "test_files_in_index": 335
+ },
+ "caveat": "graph indexed at HEAD; history cut at cut_commit",
+ "restore_exit": 0
+}

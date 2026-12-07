@@ -1,0 +1,68 @@
+{
+ "suites": "A3, A4",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "cut_commit": "bbaf20de7c34d533f9b83f20b536342a8c735fb1",
+ "test_commits": 2013,
+ "A3": {
+  "asked": 903,
+  "answered": 224,
+  "precision_when_answered": {
+   "mean": 0.1351,
+   "ci95": [
+    0.0938,
+    0.1784
+   ],
+   "n": 224
+  },
+  "recall": {
+   "mean": 0.0189,
+   "ci95": [
+    0.0126,
+    0.0261
+   ],
+   "n": 903
+  },
+  "any_hit_when_answered": {
+   "mean": 0.1786,
+   "ci95": [
+    0.1339,
+    0.2321
+   ],
+   "n": 224
+  },
+  "baseline_top5_most_changed": {
+   "precision": {
+    "mean": 0.0264,
+    "ci95": [
+     0.0215,
+     0.0316
+    ],
+    "n": 903
+   },
+   "recall": {
+    "mean": 0.0406,
+    "ci95": [
+     0.0324,
+     0.0509
+    ],
+    "n": 903
+   }
+  }
+ },
+ "A4": {
+  "asked": 474,
+  "recall": {
+   "mean": 0.007,
+   "ci95": [
+    0.0007,
+    0.0155
+   ],
+   "n": 474
+  },
+  "tests_selected_mean": 0.1,
+  "test_files_in_index": 66
+ },
+ "caveat": "graph indexed at HEAD; history cut at cut_commit",
+ "restore_exit": 0
+}
