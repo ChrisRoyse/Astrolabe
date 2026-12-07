@@ -1,0 +1,172 @@
+{
+  "checks": [
+    {
+      "check": "history without git history is underpowered",
+      "measured": "underpowered",
+      "threshold": "underpowered",
+      "verdict": "met"
+    },
+    {
+      "check": "impact without git history says co-change is unknown",
+      "measured": "status exact · 1 items · 52 tok · index 3267be2.1 (clean)",
+      "threshold": "names the gap",
+      "verdict": "met"
+    },
+    {
+      "check": "an unknown atom is not_in_index in history and impact",
+      "measured": [
+        "not_in_index",
+        "not_in_index"
+      ],
+      "threshold": "not_in_index",
+      "verdict": "met"
+    },
+    {
+      "check": "an empty diff is refused",
+      "measured": "status error · 0 items · code bad_args",
+      "threshold": "error bad_args",
+      "verdict": "met"
+    },
+    {
+      "check": "a note over 600 bytes is refused and nothing is written",
+      "measured": {
+        "rows": 0,
+        "status": "error"
+      },
+      "threshold": {
+        "rows": 0,
+        "status": "error"
+      },
+      "verdict": "met"
+    },
+    {
+      "check": "a recorded note is in the notes file",
+      "measured": 1,
+      "threshold": 1,
+      "verdict": "met"
+    },
+    {
+      "check": "record p95 ms",
+      "measured": 6.79,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "the note is shown after a re-index",
+      "measured": true,
+      "threshold": true,
+      "verdict": "met"
+    },
+    {
+      "check": "probe files are removed",
+      "measured": [
+        false,
+        false
+      ],
+      "threshold": [
+        false,
+        false
+      ],
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "history handler",
+        "after": "status underpowered · 0 items · 51 tok · index 3267be2.1 (clean)",
+        "before": {
+          "commits_read_by_enrich": 0
+        },
+        "boundary": "no git history"
+      },
+      {
+        "action": "impact files=[app.py]",
+        "after": "status exact · 1 items · 52 tok · index 3267be2.1 (clean)\ntests to run\n  test_app.py  covers app.py\nno git history was read, so co-change is unknown\n",
+        "before": {
+          "commits_read_by_enrich": 0
+        },
+        "boundary": "no git history"
+      },
+      {
+        "action": "history and impact",
+        "after": [
+          "status not_in_index · 0 items · 49 tok · index 3267be2.1 (clean)",
+          "status not_in_index · 0 items · 69 tok · index 3267be2.1 (clean)"
+        ],
+        "before": "absent from the index",
+        "boundary": "unknown atom"
+      },
+      {
+        "action": "impact diff=\"\"",
+        "after": "status error · 0 items · code bad_args\nmessage  nothing to assess\nfix  pass `diff` (unified diff text), `files` or `atoms`\n",
+        "before": "no files, no atoms",
+        "boundary": "empty diff"
+      },
+      {
+        "action": "record",
+        "after": {
+          "packet": "status error · 0 items · code bad_args",
+          "rows": 0
+        },
+        "before": {
+          "rows": 0
+        },
+        "boundary": "note of 601 bytes"
+      },
+      {
+        "action": "record",
+        "after": {
+          "packet": "status exact · 1 items · 34 tok · index 3267be2.1 (clean)",
+          "rows_in_file": [
+            [
+              "decision",
+              "fsv-history-39460.app.handler",
+              "handler must stay pure; probe 39460"
+            ]
+          ]
+        },
+        "before": {
+          "rows": 0
+        },
+        "boundary": "note stored"
+      },
+      {
+        "action": "edit app.py, index again, explain handler",
+        "after": {
+          "err": "",
+          "exit": 0,
+          "new_symbol": "status exact · 1 items · 51 tok · index 0430149.1 (clean)",
+          "packet": "status exact · 1 items · 88 tok · index 0430149.1 (clean)\nFunction  app.py:5-6  handler(x)  r:7\n   uses  helper\n   used  added\n   tests  test_handler\n   note  2026-12-07 decision   handler must stay pure; probe 39460  n:1\nnext  trace from=r:7 · open r=r:7\n"
+        },
+        "before": "status exact · 1 items · 83 tok · index 3267be2.1 (clean)",
+        "boundary": "re-index after an edit"
+      }
+    ],
+    "record_ms_sorted": [
+      5.76,
+      5.84,
+      5.95,
+      5.98,
+      5.99,
+      6.1,
+      6.14,
+      6.14,
+      6.17,
+      6.23,
+      6.41,
+      6.55,
+      6.56,
+      6.62,
+      6.63,
+      6.68,
+      6.76,
+      6.78,
+      6.79,
+      6.86
+    ],
+    "source": "packets from the server; rows of the notes file read directly; files in the base store"
+  },
+  "probe": "history",
+  "version": "0.1.0"
+}

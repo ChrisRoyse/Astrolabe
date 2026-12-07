@@ -27,7 +27,7 @@ astrolabe enrich <project>               rebuild the sidecar for an indexed proj
 astrolabe forget <project>               delete a project's index and sidecar
 astrolabe projects                       list indexed projects
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
-astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard)
+astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard, enrich, history)
 astrolabe --version";
 
 fn index(args: &[String]) -> Res<String> {

@@ -102,7 +102,7 @@ pub fn call(args: &Value) -> Res<String> {
             Found::None => unknown.push(format!("{r} (not in index)")),
         }
     }
-    if changed.is_empty() && files.is_empty() {
+    if changed.is_empty() && files.is_empty() && unknown.is_empty() {
         return Err(Fail::new("bad_args", "nothing to assess", "pass `diff` (unified diff text), `files` or `atoms`"));
     }
     changed.truncate(MAX_CHANGED);
@@ -209,15 +209,16 @@ pub fn call(args: &Value) -> Res<String> {
         let mut reach = p
             .con
             .prepare_cached(
-                "select t.file_path, count(distinct n.id) from nodes n join edges e on e.target_id = n.id and e.type = 'TESTS'                  join nodes t on t.id = e.source_id where n.project = ?1 and n.file_path = ?2 and t.file_path <> ?2                  group by t.file_path order by 2 desc limit 8",
+                "select t.file_path, count(distinct n.id) from nodes n join edges e on e.target_id = n.id and e.type = 'TESTS' \
+                 join nodes t on t.id = e.source_id where n.project = ?1 and n.file_path = ?2 and t.file_path <> ?2 \
+                 group by t.file_path order by 2 desc limit 8",
             )
             .map_err(|e| sql("find reaching tests", e))?;
         for f in files.iter().take(20) {
             let rows: Vec<(String, i64)> = reach.query_map(params![p.name, f], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("find reaching tests", e))?.filter_map(Result::ok).collect();
             for (test_file, n) in rows {
                 if !tests.iter().any(|t| t.trim_start().starts_with(&format!("{test_file}  "))) {
-                    tests.push(format!("  {test_file}  reaches {n} atoms of {f}
-"));
+                    tests.push(format!("  {test_file}  reaches {n} atoms of {f}\n"));
                 }
             }
         }

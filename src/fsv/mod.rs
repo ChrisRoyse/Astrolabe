@@ -4,6 +4,7 @@
 mod budget;
 mod enrichprobe;
 mod guard;
+mod historyprobe;
 mod manifest;
 mod openprobe;
 
@@ -22,7 +23,8 @@ pub fn run(args: &[String]) -> i32 {
         "open" => openprobe::run(),
         "guard" => guard::run(),
         "enrich" => enrichprobe::run(rest),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich")),
+        "history" => historyprobe::run(),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history")),
     };
     match result {
         Ok(record) => {

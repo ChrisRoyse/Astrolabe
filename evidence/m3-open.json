@@ -1,0 +1,131 @@
+{
+  "checks": [
+    {
+      "check": "open returns the exact bytes with the file's hash",
+      "measured": "exact",
+      "threshold": "exact, bytes equal to an independent read",
+      "verdict": "met"
+    },
+    {
+      "check": "unchanged bytes with a new mtime stay exact",
+      "measured": "exact",
+      "threshold": "exact",
+      "verdict": "met"
+    },
+    {
+      "check": "an edited file returns stale and no bytes",
+      "measured": "stale",
+      "threshold": "stale",
+      "verdict": "met"
+    },
+    {
+      "check": "an unindexed file returns not_in_index",
+      "measured": "not_in_index",
+      "threshold": "not_in_index",
+      "verdict": "met"
+    },
+    {
+      "check": "a path outside the project is refused",
+      "measured": "error",
+      "threshold": "error path_outside_project",
+      "verdict": "met"
+    },
+    {
+      "check": "a deleted file returns stale",
+      "measured": "stale",
+      "threshold": "stale",
+      "verdict": "met"
+    },
+    {
+      "check": "the packet stays inside its token budget",
+      "measured": 50,
+      "threshold": 60,
+      "verdict": "met"
+    },
+    {
+      "check": "no child process is left by the server",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "the scratch project and its sidecar are removed",
+      "measured": [
+        false,
+        false
+      ],
+      "threshold": [
+        false,
+        false
+      ],
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "rewrite identical content",
+        "after": "exact",
+        "before": "indexed",
+        "boundary": "same bytes, new mtime"
+      },
+      {
+        "action": "append a function",
+        "after": "stale",
+        "before": "a610587c99e0",
+        "boundary": "file edited after indexing",
+        "disk_sha_now": "b527d7319cd1"
+      },
+      {
+        "action": "open it",
+        "after": "not_in_index",
+        "before": "absent from file_hashes",
+        "boundary": "file not in the index"
+      },
+      {
+        "action": "open ../../outside.txt",
+        "after": "status error · 0 items · code path_outside_project",
+        "before": "-",
+        "boundary": "path outside the project"
+      },
+      {
+        "action": "delete it, then open",
+        "after": "stale",
+        "before": "indexed",
+        "boundary": "file deleted after indexing"
+      },
+      {
+        "action": "open with budget_tokens 60",
+        "after": "status exact · 1 items · 50 tok · index 0aacf91.1 (clean)",
+        "before": "3-line file",
+        "boundary": "budget of 60 tokens"
+      }
+    ],
+    "indexed": {
+      "base_wall_ms": 1285,
+      "declared_peak_mb": 256,
+      "edges": 41,
+      "enrich": {
+        "cochange_pairs": 0,
+        "commits": 0,
+        "declared_peak_mb": 512,
+        "files": 3,
+        "files_changed": 0,
+        "files_skipped": 0,
+        "hunk_commits": 0,
+        "project": "fsv-open-44584",
+        "sidecar_bytes": 45056,
+        "source_bytes_read": 360,
+        "spans": 8,
+        "touches": 0,
+        "wall_ms": 39
+      },
+      "files": 3,
+      "nodes": 26,
+      "project": "fsv-open-44584"
+    },
+    "source": "working-tree files read and hashed by the probe; packets from the spawned server"
+  },
+  "probe": "open",
+  "version": "0.1.0"
+}

@@ -105,7 +105,7 @@
           "db": true,
           "err": "",
           "exit": 0,
-          "out": "{\"base_wall_ms\":1289,\"declared_peak_mb\":256,\"edges\":16,\"enrich\":{\"cochange_pairs\":0,\"commits\":0,\"declared_peak_mb\":512,\"files\":1,\"files_changed\":0,\"files_skipped\":0,\"hunk_commits\":0,\"project\":\"fsv-guard-40948\",\"sidecar_bytes\":45056,\"source_bytes_read\":25,\"spans\":2,\"touches\":0,\"wall_ms\":45},\"files\":1,\"nodes\":17,\"project\":\"fsv-guard-40948\"}"
+          "out": "{\"base_wall_ms\":1276,\"declared_peak_mb\":256,\"edges\":16,\"enrich\":{\"cochange_pairs\":0,\"commits\":0,\"declared_peak_mb\":512,\"files\":1,\"files_changed\":0,\"files_skipped\":0,\"hunk_commits\":0,\"project\":\"fsv-guard-13452\",\"sidecar_bytes\":45056,\"source_bytes_read\":25,\"spans\":2,\"touches\":0,\"wall_ms\":41},\"files\":1,\"nodes\":17,\"project\":\"fsv-guard-13452\"}"
         },
         "before": false,
         "boundary": "lease released"
