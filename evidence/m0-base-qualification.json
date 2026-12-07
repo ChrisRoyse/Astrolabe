@@ -1,0 +1,182 @@
+{
+ "date": "2026-12-07",
+ "base": {
+  "version": "0.12.1",
+  "sha256": "39f6a789cd858d7428561ac5afaefb9a47b018dcba0ad6fa41ae71a45e0ed656",
+  "upstream_latest_stable": "v0.12.1",
+  "upstream_prerelease_ignored": "v0.12.2-rc.1"
+ },
+ "command": "codebase-memory-mcp.exe cli --quiet index_repository --repo-path <path> --name <name> --mode full",
+ "environment": {
+  "CBM_CACHE_DIR": "C:/Users/hotra/.cache/astrolabe/base"
+ },
+ "base_config_in_that_cache": {
+  "ui_enabled": false,
+  "watcher_enabled": false,
+  "auto_watch": false,
+  "auto_index": false
+ },
+ "method": "200 ms polling of every codebase-memory-mcp.exe process; peaks are the OS PeakWorkingSet64 and PeakPagedMemorySize64 counters; process list read at return and 30 s later",
+ "runs": {
+  "flask": {
+   "wall_s": 2.2,
+   "exit": 0,
+   "processes": [
+    {
+     "role": "worker",
+     "peak_ws_mb": 103.9,
+     "peak_commit_mb": 843.7,
+     "threads": 32
+    },
+    {
+     "role": "client",
+     "peak_ws_mb": 12.3,
+     "peak_commit_mb": 27.8,
+     "threads": 5
+    },
+    {
+     "role": "daemon",
+     "peak_ws_mb": 14.5,
+     "peak_commit_mb": 26.7,
+     "threads": 8
+    }
+   ],
+   "db_bytes": 10682368,
+   "alive_at_return": [],
+   "alive_after_30s": [],
+   "env": {
+    "CBM_CACHE_DIR": "C:\\Users\\hotra\\.cache\\astrolabe\\base",
+    "CBM_WORKERS": null,
+    "CBM_MEM_BUDGET_MB": null
+   },
+   "repo": "pallets/flask",
+   "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+   "commits": 5566,
+   "tracked_files": 236
+  },
+  "tokio": {
+   "wall_s": 2.68,
+   "exit": 0,
+   "processes": [
+    {
+     "role": "daemon",
+     "peak_ws_mb": 14.4,
+     "peak_commit_mb": 23.9,
+     "threads": 8
+    },
+    {
+     "role": "worker",
+     "peak_ws_mb": 189.2,
+     "peak_commit_mb": 1254.4,
+     "threads": 36
+    },
+    {
+     "role": "client",
+     "peak_ws_mb": 12.2,
+     "peak_commit_mb": 27.6,
+     "threads": 5
+    }
+   ],
+   "db_bytes": 48955392,
+   "alive_at_return": [],
+   "alive_after_30s": [],
+   "env": {
+    "CBM_CACHE_DIR": "C:\\Users\\hotra\\.cache\\astrolabe\\base",
+    "CBM_WORKERS": null,
+    "CBM_MEM_BUDGET_MB": null
+   },
+   "repo": "tokio-rs/tokio",
+   "commit": "feddb7f71e17f7506df1119f9be10f8fdff78ca6",
+   "commits": 4909,
+   "tracked_files": 892
+  },
+  "kubernetes": {
+   "wall_s": 34.74,
+   "exit": 0,
+   "processes": [
+    {
+     "role": "client",
+     "peak_ws_mb": 12.3,
+     "peak_commit_mb": 27.7,
+     "threads": 5
+    },
+    {
+     "role": "worker",
+     "peak_ws_mb": 3065.2,
+     "peak_commit_mb": 4808.3,
+     "threads": 37
+    },
+    {
+     "role": "daemon",
+     "peak_ws_mb": 26.5,
+     "peak_commit_mb": 34.7,
+     "threads": 9
+    }
+   ],
+   "db_bytes": 1290207232,
+   "alive_at_return": [],
+   "alive_after_30s": [],
+   "env": {
+    "CBM_CACHE_DIR": "C:\\Users\\hotra\\.cache\\astrolabe\\base",
+    "CBM_WORKERS": null,
+    "CBM_MEM_BUDGET_MB": null
+   },
+   "repo": "kubernetes/kubernetes",
+   "commit": "1713caffe1c7b5c1a8c96d96864bafd21663cb15",
+   "commits": 144150,
+   "tracked_files": 32103
+  },
+  "kubernetes-w4": {
+   "wall_s": 45.5,
+   "exit": 0,
+   "processes": [
+    {
+     "role": "client",
+     "peak_ws_mb": 12.3,
+     "peak_commit_mb": 27.6,
+     "threads": 5
+    },
+    {
+     "role": "worker",
+     "peak_ws_mb": 2906.5,
+     "peak_commit_mb": 3694.3,
+     "threads": 15
+    },
+    {
+     "role": "daemon",
+     "peak_ws_mb": 15.3,
+     "peak_commit_mb": 28.8,
+     "threads": 9
+    }
+   ],
+   "db_bytes": 1232601088,
+   "alive_at_return": [],
+   "alive_after_30s": [],
+   "env": {
+    "CBM_CACHE_DIR": "C:\\Users\\hotra\\.cache\\astrolabe\\base",
+    "CBM_WORKERS": "4",
+    "CBM_MEM_BUDGET_MB": null
+   },
+   "repo": "kubernetes/kubernetes",
+   "commit": "1713caffe1c7b5c1a8c96d96864bafd21663cb15",
+   "commits": 144150,
+   "tracked_files": 32103,
+   "note": "CBM_WORKERS=4; index deleted after measurement"
+  }
+ },
+ "failed_runs": [
+  {
+   "name": "kubernetes capped",
+   "env": {
+    "CBM_MEM_BUDGET_MB": "1024",
+    "CBM_WORKERS": "4"
+   },
+   "result": "stopped by hand after 15 min; worker held about 1.19 GB, crashed and was restarted by the base's supervisor at least once, files marked quarantined_after_crash; no database produced; 1.04 GB of spill files and two zero-byte stage files were left and removed by exact path"
+  }
+ ],
+ "one_shot_query_latency_s": {
+  "query_graph": 0.54,
+  "search_graph": 0.54,
+  "note": "each cli call starts a client and a temporary daemon"
+ }
+}

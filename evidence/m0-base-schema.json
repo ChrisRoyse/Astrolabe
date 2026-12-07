@@ -1,0 +1,1738 @@
+{
+ "base_version": "0.12.1",
+ "ddl_identical_across_projects": true,
+ "projects": {
+  "qual-flask": {
+   "calls_strategies": {
+    "field_type_hint": {
+     "mean_confidence": 0.85,
+     "n": 29
+    },
+    "import_map": {
+     "mean_confidence": 0.95,
+     "n": 77
+    },
+    "lsp_builtin": {
+     "mean_confidence": 0.92,
+     "n": 25
+    },
+    "lsp_builtin_constructor": {
+     "mean_confidence": 0.88,
+     "n": 43
+    },
+    "lsp_builtin_method": {
+     "mean_confidence": 0.9,
+     "n": 6
+    },
+    "lsp_callable_alias": {
+     "mean_confidence": 0.97,
+     "n": 45
+    },
+    "lsp_constructor": {
+     "mean_confidence": 0.85,
+     "n": 40
+    },
+    "lsp_direct": {
+     "mean_confidence": 0.95,
+     "n": 38
+    },
+    "lsp_generic_method": {
+     "mean_confidence": 0.88,
+     "n": 14
+    },
+    "lsp_method": {
+     "mean_confidence": 0.9,
+     "n": 138
+    },
+    "none": {
+     "mean_confidence": null,
+     "n": 614
+    },
+    "qualified_suffix": {
+     "mean_confidence": 0.9,
+     "n": 26
+    },
+    "same_module": {
+     "mean_confidence": 0.9,
+     "n": 11
+    },
+    "suffix_match": {
+     "mean_confidence": 0.264,
+     "n": 90
+    },
+    "unique_name": {
+     "mean_confidence": 0.418,
+     "n": 165
+    }
+   },
+   "db_bytes": 10682368,
+   "ddl_sha256": "74c5a0a52fff6dfe740ef7be9823eead2908ac7bbf7e2fa204e308debfe76311",
+   "edge_property_keys_sampled": {
+    "CALLS": [
+     "args",
+     "callee",
+     "candidates",
+     "confidence",
+     "line",
+     "strategy",
+     "url_path",
+     "via"
+    ],
+    "CALL_REFERENCE": [
+     "callee"
+    ],
+    "DECORATES": [
+     "decorator"
+    ],
+    "HANDLES": [
+     "handler"
+    ],
+    "IMPORTS": [
+     "local_name"
+    ],
+    "MENTIONS": [
+     "count",
+     "line",
+     "syntax",
+     "tier",
+     "via"
+    ],
+    "SEMANTICALLY_RELATED": [
+     "p",
+     "same_file",
+     "score"
+    ],
+    "USAGE": [
+     "callee"
+    ]
+   },
+   "edge_types": {
+    "CALLS": 1361,
+    "CALL_REFERENCE": 28,
+    "CONFIGURES": 11,
+    "CONTAINS_FILE": 213,
+    "CONTAINS_FOLDER": 52,
+    "DECORATES": 206,
+    "DEFINES": 2890,
+    "DEFINES_METHOD": 313,
+    "DEPENDS_ON": 21,
+    "FILE_CHANGES_WITH": 20,
+    "HANDLES": 36,
+    "HAS_BRANCH": 1,
+    "HTTP_CALLS": 2,
+    "IMPORTS": 237,
+    "INHERITS": 32,
+    "MENTIONS": 353,
+    "OVERRIDE": 39,
+    "RAISES": 2,
+    "SEMANTICALLY_RELATED": 57,
+    "SIMILAR_TO": 18,
+    "TESTS": 882,
+    "THROWS": 7,
+    "USAGE": 963,
+    "WRITES": 370
+   },
+   "index_coverage_kinds": {
+    "not_indexed_dir": 1,
+    "not_indexed_file": 8,
+    "parse_partial": 3
+   },
+   "indexes": [
+    "idx_doc_link_candidates_section",
+    "idx_doc_link_candidates_target",
+    "idx_doc_link_unresolved_path",
+    "idx_edges_source",
+    "idx_edges_source_type",
+    "idx_edges_target",
+    "idx_edges_target_type",
+    "idx_edges_type",
+    "idx_edges_url_path",
+    "idx_nodes_file",
+    "idx_nodes_label",
+    "idx_nodes_name",
+    "sqlite_autoindex_edges_1",
+    "sqlite_autoindex_file_hashes_1",
+    "sqlite_autoindex_index_coverage_1",
+    "sqlite_autoindex_index_coverage_meta_1",
+    "sqlite_autoindex_lsp_surface_1",
+    "sqlite_autoindex_nodes_1",
+    "sqlite_autoindex_observed_calls_1",
+    "sqlite_autoindex_observed_paths_1",
+    "sqlite_autoindex_project_summaries_1",
+    "sqlite_autoindex_projects_1",
+    "sqlite_autoindex_store_meta_1"
+   ],
+   "journal_mode": "delete",
+   "node_labels": {
+    "Branch": 1,
+    "Class": 129,
+    "Decorator": 20,
+    "EnvVar": 9,
+    "File": 213,
+    "Folder": 58,
+    "Function": 532,
+    "Method": 318,
+    "Module": 206,
+    "Package": 21,
+    "Project": 2,
+    "Route": 265,
+    "Section": 462,
+    "Table": 2,
+    "Variable": 290
+   },
+   "node_property_keys_sampled": {
+    "Class": [
+     "base_classes",
+     "complexity",
+     "docstring",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "File": [
+     "change_count",
+     "extension",
+     "last_modified"
+    ],
+    "Function": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "decorator_tags",
+     "decorators",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_names",
+     "param_types",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion"
+    ],
+    "Method": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "decorator_tags",
+     "decorators",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_types",
+     "parent_class",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion"
+    ],
+    "Module": [
+     "complexity",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Route": [
+     "method"
+    ],
+    "Section": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Variable": [
+     "complexity",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ]
+   },
+   "page_size": 65536,
+   "store_meta": {
+    "coverage_shadow_fp:qual-flask": "de3807ba8140a4c19c2d5c44d5a8d3990d58c62f6141342e3c9120f9022c5fce",
+    "db_uid": "94ce803bb0e6772c",
+    "mutation_gen": "2"
+   },
+   "tables": {
+    "doc_link_candidates": {
+     "columns": [
+      "project",
+      "section_qn",
+      "target_qn",
+      "rank",
+      "score",
+      "p",
+      "evidence"
+     ],
+     "rows": 359
+    },
+    "doc_link_unresolved": {
+     "columns": [
+      "project",
+      "rel_path",
+      "line",
+      "syntax",
+      "raw",
+      "reason"
+     ],
+     "rows": 182
+    },
+    "edges": {
+     "columns": [
+      "id",
+      "project",
+      "source_id",
+      "target_id",
+      "type",
+      "properties",
+      "url_path_gen",
+      "local_name_gen"
+     ],
+     "rows": 8114
+    },
+    "file_hashes": {
+     "columns": [
+      "project",
+      "rel_path",
+      "sha256",
+      "mtime_ns",
+      "size"
+     ],
+     "rows": 216
+    },
+    "index_coverage": {
+     "columns": [
+      "project",
+      "rel_path",
+      "kind",
+      "detail"
+     ],
+     "rows": 12
+    },
+    "index_coverage_meta": {
+     "columns": [
+      "project",
+      "generation",
+      "index_mode",
+      "recorded_at",
+      "recording_status",
+      "ignored_files_stored",
+      "ignored_files_total",
+      "coverage_version",
+      "hash_records_complete"
+     ],
+     "rows": 1
+    },
+    "lsp_surface": {
+     "columns": [
+      "project",
+      "rel_path",
+      "surface_sha",
+      "defs_json",
+      "ref_bloom",
+      "config_ctx"
+     ],
+     "rows": 207
+    },
+    "node_vectors": {
+     "columns": [
+      "node_id",
+      "project",
+      "vector"
+     ],
+     "rows": 850
+    },
+    "nodes": {
+     "columns": [
+      "id",
+      "project",
+      "label",
+      "name",
+      "qualified_name",
+      "file_path",
+      "start_line",
+      "end_line",
+      "properties"
+     ],
+     "rows": 2528
+    },
+    "nodes_fts": {
+     "columns": [
+      "name",
+      "qualified_name",
+      "label",
+      "file_path",
+      "body",
+      "nodes_fts",
+      "rank"
+     ],
+     "rows": 2528
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 1
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "rows": 90
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "rows": 2528
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "rows": 82
+    },
+    "observed_calls": {
+     "columns": [
+      "project",
+      "caller_qn",
+      "callee_qn",
+      "label",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "observed_paths": {
+     "columns": [
+      "project",
+      "label",
+      "path_json",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "project_summaries": {
+     "columns": [
+      "project",
+      "summary",
+      "source_hash",
+      "created_at",
+      "updated_at"
+     ],
+     "rows": 0
+    },
+    "projects": {
+     "columns": [
+      "name",
+      "indexed_at",
+      "root_path"
+     ],
+     "rows": 2
+    },
+    "sqlite_sequence": {
+     "columns": [
+      "name",
+      "seq"
+     ],
+     "rows": 2
+    },
+    "store_meta": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 3
+    },
+    "token_vectors": {
+     "columns": [
+      "id",
+      "project",
+      "token",
+      "vector",
+      "idf"
+     ],
+     "rows": 1862
+    }
+   },
+   "user_version": 3
+  },
+  "qual-kubernetes": {
+   "calls_strategies": {
+    "field_type_hint": {
+     "mean_confidence": 0.85,
+     "n": 33956
+    },
+    "import_map": {
+     "mean_confidence": 0.95,
+     "n": 13550
+    },
+    "import_map_suffix": {
+     "mean_confidence": 0.85,
+     "n": 63
+    },
+    "lsp_builtin": {
+     "mean_confidence": 0.92,
+     "n": 12
+    },
+    "lsp_builtin_constructor": {
+     "mean_confidence": 0.88,
+     "n": 5
+    },
+    "lsp_builtin_method": {
+     "mean_confidence": 0.9,
+     "n": 5
+    },
+    "lsp_callable_alias": {
+     "mean_confidence": 0.97,
+     "n": 96
+    },
+    "lsp_constructor": {
+     "mean_confidence": 0.85,
+     "n": 2
+    },
+    "lsp_direct": {
+     "mean_confidence": 0.95,
+     "n": 124783
+    },
+    "lsp_embed_dispatch": {
+     "mean_confidence": 0.95,
+     "n": 253
+    },
+    "lsp_interface_dispatch": {
+     "mean_confidence": 0.85,
+     "n": 16594
+    },
+    "lsp_interface_resolve": {
+     "mean_confidence": 0.95,
+     "n": 123
+    },
+    "lsp_module_attr": {
+     "mean_confidence": 0.92,
+     "n": 1
+    },
+    "lsp_strategy_cross_file": {
+     "mean_confidence": 0.92,
+     "n": 1833
+    },
+    "lsp_type_dispatch": {
+     "mean_confidence": 0.95,
+     "n": 44506
+    },
+    "none": {
+     "mean_confidence": null,
+     "n": 239
+    },
+    "qualified_suffix": {
+     "mean_confidence": 0.9,
+     "n": 3205
+    },
+    "same_module": {
+     "mean_confidence": 0.9,
+     "n": 17358
+    },
+    "suffix_match": {
+     "mean_confidence": 0.244,
+     "n": 85437
+    },
+    "unique_name": {
+     "mean_confidence": 0.547,
+     "n": 16219
+    }
+   },
+   "db_bytes": 1290207232,
+   "ddl_sha256": "74c5a0a52fff6dfe740ef7be9823eead2908ac7bbf7e2fa204e308debfe76311",
+   "edge_property_keys_sampled": {
+    "CALLS": [
+     "args",
+     "callee",
+     "candidates",
+     "confidence",
+     "line",
+     "strategy",
+     "url_path",
+     "via"
+    ],
+    "CALL_REFERENCE": [
+     "callee"
+    ],
+    "CONFIGURES": [
+     "args",
+     "callee",
+     "confidence",
+     "config_key",
+     "container",
+     "key",
+     "line",
+     "scope",
+     "source",
+     "strategy"
+    ],
+    "DEPENDS_ON": [
+     "image",
+     "line",
+     "stage",
+     "via"
+    ],
+    "DEPLOYS": [
+     "line",
+     "path",
+     "via"
+    ],
+    "FILE_CHANGES_WITH": [
+     "co_changes",
+     "coupling_score",
+     "last_co_change"
+    ],
+    "GRPC_CALLS": [
+     "callee",
+     "confidence",
+     "method",
+     "service"
+    ],
+    "HANDLES": [
+     "handler",
+     "via"
+    ],
+    "HTTP_CALLS": [
+     "callee",
+     "host",
+     "line",
+     "method",
+     "url_path",
+     "via"
+    ],
+    "IMPORTS": [
+     "local_name"
+    ],
+    "LISTENS_ON": [
+     "transport"
+    ],
+    "MENTIONS": [
+     "count",
+     "line",
+     "syntax",
+     "tier",
+     "via"
+    ],
+    "REFERENCES_FILE": [
+     "confidence",
+     "count",
+     "strategy",
+     "via"
+    ],
+    "SEMANTICALLY_RELATED": [
+     "p",
+     "same_file",
+     "score"
+    ],
+    "SIMILAR_TO": [
+     "jaccard",
+     "same_file"
+    ],
+    "SPAWNS": [
+     "api",
+     "confidence",
+     "line",
+     "program"
+    ],
+    "USAGE": [
+     "callee",
+     "container",
+     "image",
+     "ref"
+    ]
+   },
+   "edge_types": {
+    "CALLS": 358240,
+    "CALL_REFERENCE": 3881,
+    "CONFIGURES": 687,
+    "CONTAINS_FILE": 23234,
+    "CONTAINS_FOLDER": 4358,
+    "DATA_FLOWS": 7,
+    "DEFINES": 328476,
+    "DEFINES_METHOD": 69604,
+    "DEPENDS_ON": 2137,
+    "DEPLOYS": 129,
+    "DIAGRAM_ARROW": 42,
+    "EMITS": 25,
+    "FILE_CHANGES_WITH": 3100,
+    "GRPC_CALLS": 103,
+    "HANDLES": 159,
+    "HAS_BRANCH": 1,
+    "HTTP_CALLS": 502,
+    "IMPLEMENTS": 157539,
+    "IMPORTS": 60970,
+    "INFRA_MAPS": 69,
+    "LISTENS_ON": 19,
+    "MENTIONS": 2415,
+    "OVERRIDE": 141881,
+    "REFERENCES_FILE": 360,
+    "SEMANTICALLY_RELATED": 90,
+    "SIMILAR_TO": 45181,
+    "SPAWNS": 349,
+    "TESTS": 98375,
+    "TESTS_FILE": 2532,
+    "USAGE": 591482,
+    "WRITES": 61997
+   },
+   "index_coverage_kinds": {
+    "not_indexed_dir": 9,
+    "not_indexed_file": 14,
+    "parse_partial": 322,
+    "parse_unusable": 99
+   },
+   "indexes": [
+    "idx_doc_link_candidates_section",
+    "idx_doc_link_candidates_target",
+    "idx_doc_link_unresolved_path",
+    "idx_edges_source",
+    "idx_edges_source_type",
+    "idx_edges_target",
+    "idx_edges_target_type",
+    "idx_edges_type",
+    "idx_edges_url_path",
+    "idx_nodes_file",
+    "idx_nodes_label",
+    "idx_nodes_name",
+    "sqlite_autoindex_edges_1",
+    "sqlite_autoindex_file_hashes_1",
+    "sqlite_autoindex_index_coverage_1",
+    "sqlite_autoindex_index_coverage_meta_1",
+    "sqlite_autoindex_lsp_surface_1",
+    "sqlite_autoindex_nodes_1",
+    "sqlite_autoindex_observed_calls_1",
+    "sqlite_autoindex_observed_paths_1",
+    "sqlite_autoindex_project_summaries_1",
+    "sqlite_autoindex_projects_1",
+    "sqlite_autoindex_store_meta_1"
+   ],
+   "journal_mode": "delete",
+   "node_labels": {
+    "Branch": 1,
+    "Channel": 28,
+    "Class": 2792,
+    "Diagram": 7,
+    "DiagramElement": 45,
+    "EnvVar": 498,
+    "Field": 43928,
+    "File": 23234,
+    "Folder": 5035,
+    "Function": 60543,
+    "Image": 102,
+    "Interface": 3227,
+    "Macro": 6,
+    "Method": 36651,
+    "Module": 7844,
+    "Package": 422,
+    "Process": 121,
+    "Project": 2,
+    "Resource": 6390,
+    "Route": 2363,
+    "Section": 4502,
+    "Struct": 14162,
+    "Type": 1213,
+    "Variable": 117084
+   },
+   "node_property_keys_sampled": {
+    "Class": [
+     "complexity",
+     "docstring",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "DiagramElement": [
+     "complexity",
+     "element_id",
+     "element_kind",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines",
+     "parent_class"
+    ],
+    "EnvVar": [
+     "container",
+     "env_key",
+     "scope",
+     "source"
+    ],
+    "Field": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines",
+     "parent_class",
+     "return_type"
+    ],
+    "File": [
+     "change_count",
+     "detail",
+     "docstring",
+     "extension",
+     "kind",
+     "last_modified"
+    ],
+    "Function": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_names",
+     "param_types",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion",
+     "variants"
+    ],
+    "Image": [
+     "registry",
+     "repository"
+    ],
+    "Interface": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Method": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_names",
+     "param_types",
+     "parent_class",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion",
+     "variants"
+    ],
+    "Module": [
+     "complexity",
+     "docstring",
+     "image_context",
+     "image_files",
+     "image_ignore",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Package": [
+     "external",
+     "source"
+    ],
+    "Process": [
+     "program"
+    ],
+    "Resource": [
+     "crd_group",
+     "crd_kind",
+     "group",
+     "kind",
+     "labels",
+     "namespace",
+     "obj_key",
+     "source",
+     "version"
+    ],
+    "Route": [
+     "complexity",
+     "external",
+     "host",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines",
+     "method",
+     "operation_id",
+     "path",
+     "service",
+     "source",
+     "via"
+    ],
+    "Section": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines",
+     "page"
+    ],
+    "Struct": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Type": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Variable": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ]
+   },
+   "page_size": 65536,
+   "store_meta": {
+    "coverage_shadow_fp:qual-kubernetes": "69017c2776ba855734be7a7235857d5a9845dc289999aa1b827f24b67c3c019c",
+    "db_uid": "9403c9d85bc5b54a",
+    "mutation_gen": "2"
+   },
+   "tables": {
+    "doc_link_candidates": {
+     "columns": [
+      "project",
+      "section_qn",
+      "target_qn",
+      "rank",
+      "score",
+      "p",
+      "evidence"
+     ],
+     "rows": 4714
+    },
+    "doc_link_unresolved": {
+     "columns": [
+      "project",
+      "rel_path",
+      "line",
+      "syntax",
+      "raw",
+      "reason"
+     ],
+     "rows": 6481
+    },
+    "edges": {
+     "columns": [
+      "id",
+      "project",
+      "source_id",
+      "target_id",
+      "type",
+      "properties",
+      "url_path_gen",
+      "local_name_gen"
+     ],
+     "rows": 1957944
+    },
+    "file_hashes": {
+     "columns": [
+      "project",
+      "rel_path",
+      "sha256",
+      "mtime_ns",
+      "size"
+     ],
+     "rows": 22833
+    },
+    "index_coverage": {
+     "columns": [
+      "project",
+      "rel_path",
+      "kind",
+      "detail"
+     ],
+     "rows": 444
+    },
+    "index_coverage_meta": {
+     "columns": [
+      "project",
+      "generation",
+      "index_mode",
+      "recorded_at",
+      "recording_status",
+      "ignored_files_stored",
+      "ignored_files_total",
+      "coverage_version",
+      "hash_records_complete"
+     ],
+     "rows": 1
+    },
+    "lsp_surface": {
+     "columns": [
+      "project",
+      "rel_path",
+      "surface_sha",
+      "defs_json",
+      "ref_bloom",
+      "config_ctx"
+     ],
+     "rows": 22810
+    },
+    "node_vectors": {
+     "columns": [
+      "node_id",
+      "project",
+      "vector"
+     ],
+     "rows": 97194
+    },
+    "nodes": {
+     "columns": [
+      "id",
+      "project",
+      "label",
+      "name",
+      "qualified_name",
+      "file_path",
+      "start_line",
+      "end_line",
+      "properties"
+     ],
+     "rows": 330200
+    },
+    "nodes_fts": {
+     "columns": [
+      "name",
+      "qualified_name",
+      "label",
+      "file_path",
+      "body",
+      "nodes_fts",
+      "rank"
+     ],
+     "rows": 330200
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 1
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "rows": 11810
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "rows": 330200
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "rows": 4686
+    },
+    "observed_calls": {
+     "columns": [
+      "project",
+      "caller_qn",
+      "callee_qn",
+      "label",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "observed_paths": {
+     "columns": [
+      "project",
+      "label",
+      "path_json",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "project_summaries": {
+     "columns": [
+      "project",
+      "summary",
+      "source_hash",
+      "created_at",
+      "updated_at"
+     ],
+     "rows": 0
+    },
+    "projects": {
+     "columns": [
+      "name",
+      "indexed_at",
+      "root_path"
+     ],
+     "rows": 2
+    },
+    "sqlite_sequence": {
+     "columns": [
+      "name",
+      "seq"
+     ],
+     "rows": 2
+    },
+    "store_meta": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 3
+    },
+    "token_vectors": {
+     "columns": [
+      "id",
+      "project",
+      "token",
+      "vector",
+      "idf"
+     ],
+     "rows": 22121
+    }
+   },
+   "user_version": 3
+  },
+  "qual-tokio": {
+   "calls_strategies": {
+    "field_type_hint": {
+     "mean_confidence": 0.85,
+     "n": 1955
+    },
+    "import_map": {
+     "mean_confidence": 0.95,
+     "n": 754
+    },
+    "lsp_constructor": {
+     "mean_confidence": 0.93,
+     "n": 199
+    },
+    "lsp_cross_crate": {
+     "mean_confidence": 0.95,
+     "n": 33
+    },
+    "lsp_deref_dispatch": {
+     "mean_confidence": 0.9,
+     "n": 40
+    },
+    "lsp_direct": {
+     "mean_confidence": 0.95,
+     "n": 1057
+    },
+    "lsp_method_dispatch": {
+     "mean_confidence": 0.95,
+     "n": 526
+    },
+    "lsp_short_name_unique": {
+     "mean_confidence": 0.9,
+     "n": 799
+    },
+    "lsp_trait_dispatch": {
+     "mean_confidence": 0.92,
+     "n": 12
+    },
+    "lsp_ufcs": {
+     "mean_confidence": 0.93,
+     "n": 132
+    },
+    "qualified_suffix": {
+     "mean_confidence": 0.9,
+     "n": 833
+    },
+    "same_module": {
+     "mean_confidence": 0.9,
+     "n": 365
+    },
+    "suffix_match": {
+     "mean_confidence": 0.158,
+     "n": 7838
+    },
+    "unique_name": {
+     "mean_confidence": 0.441,
+     "n": 2451
+    }
+   },
+   "db_bytes": 48955392,
+   "ddl_sha256": "74c5a0a52fff6dfe740ef7be9823eead2908ac7bbf7e2fa204e308debfe76311",
+   "edge_property_keys_sampled": {
+    "CALLS": [
+     "args",
+     "callee",
+     "candidates",
+     "confidence",
+     "line",
+     "strategy"
+    ],
+    "DECORATES": [
+     "decorator"
+    ],
+    "FILE_CHANGES_WITH": [
+     "co_changes",
+     "coupling_score",
+     "last_co_change"
+    ],
+    "IMPORTS": [
+     "local_name"
+    ],
+    "MENTIONS": [
+     "count",
+     "line",
+     "syntax",
+     "tier",
+     "via"
+    ],
+    "REFERENCES_FILE": [
+     "confidence",
+     "count",
+     "strategy"
+    ],
+    "SEMANTICALLY_RELATED": [
+     "p",
+     "same_file",
+     "score"
+    ],
+    "SIMILAR_TO": [
+     "jaccard",
+     "same_file"
+    ],
+    "USAGE": [
+     "callee"
+    ]
+   },
+   "edge_types": {
+    "CALLS": 16994,
+    "CALL_REFERENCE": 30,
+    "CONFIGURES": 2,
+    "CONTAINS_FILE": 875,
+    "CONTAINS_FOLDER": 117,
+    "DECORATES": 3640,
+    "DEFINES": 11579,
+    "DEFINES_METHOD": 3289,
+    "EMITS": 1,
+    "FILE_CHANGES_WITH": 122,
+    "HAS_BRANCH": 1,
+    "HTTP_CALLS": 2,
+    "IMPLEMENTS": 226,
+    "IMPORTS": 2604,
+    "LISTENS_ON": 17,
+    "MENTIONS": 1127,
+    "OVERRIDE": 348,
+    "REFERENCES_FILE": 29,
+    "SEMANTICALLY_RELATED": 213,
+    "SIMILAR_TO": 677,
+    "TESTS": 676,
+    "USAGE": 21457,
+    "WRITES": 468
+   },
+   "index_coverage_kinds": {
+    "not_indexed_dir": 1
+   },
+   "indexes": [
+    "idx_doc_link_candidates_section",
+    "idx_doc_link_candidates_target",
+    "idx_doc_link_unresolved_path",
+    "idx_edges_source",
+    "idx_edges_source_type",
+    "idx_edges_target",
+    "idx_edges_target_type",
+    "idx_edges_type",
+    "idx_edges_url_path",
+    "idx_nodes_file",
+    "idx_nodes_label",
+    "idx_nodes_name",
+    "sqlite_autoindex_edges_1",
+    "sqlite_autoindex_file_hashes_1",
+    "sqlite_autoindex_index_coverage_1",
+    "sqlite_autoindex_index_coverage_meta_1",
+    "sqlite_autoindex_lsp_surface_1",
+    "sqlite_autoindex_nodes_1",
+    "sqlite_autoindex_observed_calls_1",
+    "sqlite_autoindex_observed_paths_1",
+    "sqlite_autoindex_project_summaries_1",
+    "sqlite_autoindex_projects_1",
+    "sqlite_autoindex_store_meta_1"
+   ],
+   "journal_mode": "delete",
+   "node_labels": {
+    "Branch": 1,
+    "Channel": 15,
+    "Class": 110,
+    "Decorator": 20,
+    "Enum": 96,
+    "EnvVar": 1,
+    "Field": 1191,
+    "File": 875,
+    "Folder": 118,
+    "Function": 3248,
+    "Interface": 62,
+    "Method": 4304,
+    "Module": 875,
+    "Project": 1,
+    "Route": 2,
+    "Section": 420,
+    "Struct": 653,
+    "Type": 46,
+    "Variable": 574
+   },
+   "node_property_keys_sampled": {
+    "Channel": [
+     "name",
+     "transport"
+    ],
+    "Class": [
+     "complexity",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Enum": [
+     "complexity",
+     "decorators",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Field": [
+     "complexity",
+     "decorators",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines",
+     "parent_class",
+     "return_type"
+    ],
+    "File": [
+     "change_count",
+     "docstring",
+     "extension",
+     "last_modified"
+    ],
+    "Function": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "decorator_tags",
+     "decorators",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_names",
+     "param_types",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion",
+     "variants"
+    ],
+    "Interface": [
+     "complexity",
+     "decorators",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Method": [
+     "alloc_in_loop",
+     "bt",
+     "cognitive",
+     "complexity",
+     "decorator_tags",
+     "decorators",
+     "docstring",
+     "fp",
+     "importance",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "linear_scan_in_loop",
+     "lines",
+     "loop_count",
+     "loop_depth",
+     "max_access_depth",
+     "param_count",
+     "param_types",
+     "parent_class",
+     "recursion_in_loop",
+     "recursive",
+     "return_type",
+     "self_recursive",
+     "signature",
+     "sp",
+     "transitive_loop_depth",
+     "unguarded_recursion"
+    ],
+    "Module": [
+     "complexity",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Section": [
+     "complexity",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Struct": [
+     "complexity",
+     "decorator_tags",
+     "decorators",
+     "docstring",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Type": [
+     "complexity",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ],
+    "Variable": [
+     "complexity",
+     "is_entry_point",
+     "is_exported",
+     "is_test",
+     "lines"
+    ]
+   },
+   "page_size": 65536,
+   "store_meta": {
+    "db_uid": "07ecb2226a70a799",
+    "mutation_gen": "1"
+   },
+   "tables": {
+    "doc_link_candidates": {
+     "columns": [
+      "project",
+      "section_qn",
+      "target_qn",
+      "rank",
+      "score",
+      "p",
+      "evidence"
+     ],
+     "rows": 122
+    },
+    "doc_link_unresolved": {
+     "columns": [
+      "project",
+      "rel_path",
+      "line",
+      "syntax",
+      "raw",
+      "reason"
+     ],
+     "rows": 1889
+    },
+    "edges": {
+     "columns": [
+      "id",
+      "project",
+      "source_id",
+      "target_id",
+      "type",
+      "properties",
+      "url_path_gen",
+      "local_name_gen"
+     ],
+     "rows": 64494
+    },
+    "file_hashes": {
+     "columns": [
+      "project",
+      "rel_path",
+      "sha256",
+      "mtime_ns",
+      "size"
+     ],
+     "rows": 881
+    },
+    "index_coverage": {
+     "columns": [
+      "project",
+      "rel_path",
+      "kind",
+      "detail"
+     ],
+     "rows": 1
+    },
+    "index_coverage_meta": {
+     "columns": [
+      "project",
+      "generation",
+      "index_mode",
+      "recorded_at",
+      "recording_status",
+      "ignored_files_stored",
+      "ignored_files_total",
+      "coverage_version",
+      "hash_records_complete"
+     ],
+     "rows": 1
+    },
+    "lsp_surface": {
+     "columns": [
+      "project",
+      "rel_path",
+      "surface_sha",
+      "defs_json",
+      "ref_bloom",
+      "config_ctx"
+     ],
+     "rows": 875
+    },
+    "node_vectors": {
+     "columns": [
+      "node_id",
+      "project",
+      "vector"
+     ],
+     "rows": 7552
+    },
+    "nodes": {
+     "columns": [
+      "id",
+      "project",
+      "label",
+      "name",
+      "qualified_name",
+      "file_path",
+      "start_line",
+      "end_line",
+      "properties"
+     ],
+     "rows": 12612
+    },
+    "nodes_fts": {
+     "columns": [
+      "name",
+      "qualified_name",
+      "label",
+      "file_path",
+      "body",
+      "nodes_fts",
+      "rank"
+     ],
+     "rows": 12612
+    },
+    "nodes_fts_config": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 1
+    },
+    "nodes_fts_data": {
+     "columns": [
+      "id",
+      "block"
+     ],
+     "rows": 424
+    },
+    "nodes_fts_docsize": {
+     "columns": [
+      "id",
+      "sz"
+     ],
+     "rows": 12612
+    },
+    "nodes_fts_idx": {
+     "columns": [
+      "segid",
+      "term",
+      "pgno"
+     ],
+     "rows": 312
+    },
+    "observed_calls": {
+     "columns": [
+      "project",
+      "caller_qn",
+      "callee_qn",
+      "label",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "observed_paths": {
+     "columns": [
+      "project",
+      "label",
+      "path_json",
+      "count",
+      "first_seen",
+      "last_seen"
+     ],
+     "rows": 0
+    },
+    "project_summaries": {
+     "columns": [
+      "project",
+      "summary",
+      "source_hash",
+      "created_at",
+      "updated_at"
+     ],
+     "rows": 0
+    },
+    "projects": {
+     "columns": [
+      "name",
+      "indexed_at",
+      "root_path"
+     ],
+     "rows": 1
+    },
+    "sqlite_sequence": {
+     "columns": [
+      "name",
+      "seq"
+     ],
+     "rows": 2
+    },
+    "store_meta": {
+     "columns": [
+      "k",
+      "v"
+     ],
+     "rows": 2
+    },
+    "token_vectors": {
+     "columns": [
+      "id",
+      "project",
+      "token",
+      "vector",
+      "idf"
+     ],
+     "rows": 4690
+    }
+   },
+   "user_version": 3
+  }
+ }
+}
