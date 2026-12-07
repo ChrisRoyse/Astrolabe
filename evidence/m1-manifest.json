@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "check": "tool count",
+      "measured": 2,
+      "threshold": "1..=12",
+      "verdict": "met"
+    },
+    {
+      "check": "manifest tokens (bytes / 3, rounded up)",
+      "measured": 559,
+      "threshold": 2500,
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "bytes": 1676,
+    "source": "tools/list over stdio from a spawned server",
+    "tools": [
+      {
+        "bytes": 956,
+        "name": "open",
+        "tokens_estimate": 319
+      },
+      {
+        "bytes": 720,
+        "name": "query",
+        "tokens_estimate": 240
+      }
+    ]
+  },
+  "probe": "manifest",
+  "version": "0.1.0"
+}

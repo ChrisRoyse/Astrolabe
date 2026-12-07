@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "check": "idle working set MB",
+      "measured": 4.1,
+      "threshold": 60.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes while idle",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "peak working set while serving MB",
+      "measured": 10.0,
+      "threshold": 150.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes after serving",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "open warm p95 ms",
+      "measured": 1.02,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "text query warm p95 ms",
+      "measured": 27.13,
+      "threshold": 20.0,
+      "verdict": "missed"
+    }
+  ],
+  "detail": {
+    "calls": 80,
+    "file": "pkg/kubelet/kubelet.go",
+    "idle_private_mb": 0.7,
+    "open_first_call_ms": 2.02,
+    "project": "qual-kubernetes",
+    "served_private_mb": 1.2,
+    "served_working_set_mb": 5.4,
+    "source": "operating-system process counters read by the probe process",
+    "statuses_seen": [
+      "candidate",
+      "exact"
+    ]
+  },
+  "probe": "budget",
+  "version": "0.1.0"
+}
