@@ -1,5 +1,7 @@
 //! The tool surface: the manifest the model sees and the dispatch behind it.
 
+pub mod check;
+pub mod context;
 pub mod explain;
 pub mod history;
 pub mod impact;
@@ -59,18 +61,22 @@ pub fn manifest() -> Vec<Value> {
     let i = || json!({"type": "integer"});
     let b = || json!({"type": "boolean"});
     vec![
-        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
+        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
             &[], json!({"area": s()})),
         tool("locate", "Where is the code for this? `text`: a name, words describing it, an error message or a pasted stack trace. Returns atoms with the reason each matched in brackets.",
             &["text"], json!({"text": s(), "limit": i()})),
         tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",
             &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b()})),
+        tool("context", "Before starting a task: what to read, in order. `task`: what you are about to do, in words. `focus`: atoms you already know matter. Returns the best-matching code with bodies for the top ones, atoms joined to it by calls, the tests that reach it, files that change with it, and a recipe when past commits made the same kind of change.",
+            &[], json!({"task": s(), "focus": {"type": "array", "items": {"type": "string"}}})),
         tool("trace", "Follow edges from an atom. With `to`: the shortest path between two atoms. Without: the tree it reaches (`direction: down`) or that reaches it (`up`). `via`: calls (default), imports, types, deploy. `->` is a resolver-backed edge, `~>` a name-matched one (shown only with `guess: true`).",
             &["from"], json!({"from": s(), "to": s(), "direction": s(), "via": s(), "depth": i(), "guess": b()})),
         tool("history", "The commits that shaped an atom: those whose hunks sat inside it first (`[in it]`), fixes and reverts ahead of the rest, then other commits to its file; files that change with it; recorded notes.",
             &["atom"], json!({"atom": s(), "file": s()})),
         tool("impact", "Before or after a change: callers outside it, files that usually change with it and are absent, tests to run with the reason for each. Pass `diff` (unified diff text), `files` or `atoms`.",
             &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}, "atoms": {"type": "array", "items": {"type": "string"}}})),
+        tool("check", "After editing, before you finish: what the change leaves out. Pass `diff` (unified diff text) or `files`. Lists files that usually change with these and are absent, departures from this repository's conventions, and changed functions no test reaches, each with the count behind it.",
+            &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}})),
         tool("record", "Remember something for later sessions: a test or build outcome, a review verdict, a bug cause, a decision. Shown again by `explain` and `history`. `kind`: test, build, review, bug, decision, note.",
             &["text"], json!({"text": s(), "kind": s(), "atom": s(), "outcome": s()})),
         tool("open", "Exact bytes, re-hashed against the index. Pass a receipt `r`, or `file` with optional `start` and `end` lines.",
@@ -85,6 +91,8 @@ pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
         "orient" => orient::call(args),
         "locate" => locate::call(args),
         "explain" => explain::call(args, sess),
+        "context" => context::call(args),
+        "check" => check::call(args),
         "trace" => trace::call(args),
         "history" => history::call(args),
         "impact" => impact::call(args),

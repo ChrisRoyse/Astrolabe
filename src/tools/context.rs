@@ -1,0 +1,237 @@
+//! `context`: what to read for a task, in the order to read it, within the budget.
+//! Seeds come from the caller's focus atoms and from `locate` on the task text. Around the
+//! seeds it adds the atoms they are joined to by resolver-backed calls (kept when linked to
+//! several seeds, in the kernel, or named in the task), the tests that reach them, the files
+//! that change with them, and a recipe when the task reads like one. Bodies of the top seeds
+//! fill what budget remains. Exact views and lexical search only.
+
+use super::impact::strings;
+use super::{budget_of, locate, Ctx};
+use crate::atom::{self, rid, Atom, Found};
+use crate::card;
+use crate::fail::{Fail, Res};
+use crate::gate::{self, FileState, Status};
+use crate::mined::Recipe;
+use crate::packet::{bytes_for, Packet, OVERHEAD};
+use crate::pathkind::{content_words, words};
+use serde_json::Value;
+
+const SEEDS: usize = 6;
+const EXPAND: usize = 4;
+const FAN: usize = 25;
+const JOINED: usize = 6;
+const BODIES: usize = 3;
+/// A word in more names than this is too common to pick seeds by.
+const COMMON: i64 = 3000;
+/// Most bytes of one body; the rest is one `open` away.
+const BODY_BYTES: usize = 1500;
+
+struct Seed {
+    atom: Atom,
+    why: String,
+    sure: bool,
+}
+
+struct Joined {
+    id: i64,
+    name: String,
+    file: String,
+    start: i64,
+    score: i64,
+    how: String,
+}
+
+fn callable(a: &Atom) -> bool {
+    matches!(a.label.as_str(), "Function" | "Method")
+}
+
+/// The recipe whose words and steps best match the task, if any matches at all.
+fn recipe<'a>(all: &'a [Recipe], task_words: &[String], seed_files: &[&str]) -> Option<&'a Recipe> {
+    let score = |r: &Recipe| -> usize {
+        let in_words = task_words.iter().filter(|w| r.words.contains(w)).count();
+        let in_steps = task_words.iter().filter(|w| r.steps.iter().any(|s| words(s).contains(w))).count();
+        let on_seed = r.files.iter().filter(|f| seed_files.contains(&f.as_str())).count();
+        if in_words + on_seed == 0 {
+            return 0;
+        }
+        in_words * 2 + in_steps + on_seed * 2
+    };
+    all.iter().map(|r| (score(r), r)).filter(|x| x.0 >= 3).max_by_key(|x| (x.0, x.1.n)).map(|x| x.1)
+}
+
+pub fn call(args: &Value) -> Res<String> {
+    let task = args["task"].as_str().map(str::trim).unwrap_or("");
+    let focus = strings(&args["focus"]);
+    if task.is_empty() && focus.is_empty() {
+        return Err(Fail::new("bad_args", "nothing to gather context for", "pass `task` (what you are about to do) and, if you have them, `focus` atoms"));
+    }
+    let budget = budget_of(args)?;
+    let cap = bytes_for(budget).saturating_sub(OVERHEAD);
+    let ctx = Ctx::open(args)?;
+    let p = &ctx.p;
+    let side = ctx.side.as_ref();
+    let task_words = content_words(task);
+
+    let mut seeds: Vec<Seed> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    for f in &focus {
+        match atom::find(p, f, None)? {
+            Found::One(a) => seeds.push(Seed { atom: *a, why: "focus".to_string(), sure: true }),
+            Found::Many(l) => notes.push(format!("skipped  {f} (names {} atoms; pass a receipt)\n", l.len())),
+            Found::None => notes.push(format!("skipped  {f} (not in the index)\n")),
+        }
+    }
+    if !task.is_empty() {
+        let (hits, common) = locate::search(&ctx, task, SEEDS)?;
+        let mut leads: Vec<Seed> = Vec::new();
+        for h in hits {
+            let seed = Seed { atom: h.atom, why: h.why, sure: h.sure };
+            if seed.sure {
+                seeds.push(seed);
+            } else if seed.why != "one word is its name" {
+                leads.push(seed);
+            }
+        }
+        // Words of the task inside names, the uncommon ones only; names holding more of them first.
+        if let Some(sd) = side {
+            let rare: Vec<&String> = task_words.iter().filter(|w| (1..=COMMON).contains(&sd.name_common(w))).collect();
+            if !rare.is_empty() {
+                let expr = rare.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(" OR ");
+                let need = if rare.len() >= 3 { 2 } else { 1 };
+                let mut found: Vec<(usize, Seed)> = Vec::new();
+                for id in sd.name_ids(&expr, 60)?.0 {
+                    let Some(a) = atom::by_id(p, id)? else { continue };
+                    if a.is_test() || crate::pathkind::is_test(&a.file) {
+                        continue;
+                    }
+                    let in_name = words(&a.name);
+                    let hit: Vec<&str> = rare.iter().filter(|w| in_name.contains(w)).map(|w| w.as_str()).collect();
+                    if hit.len() >= need {
+                        found.push((hit.len(), Seed { atom: a, why: format!("name has {}", hit.join(" ")), sure: false }));
+                    }
+                }
+                found.sort_by_key(|x| std::cmp::Reverse(x.0));
+                leads.splice(0..0, found.into_iter().map(|x| x.1));
+            }
+        }
+        for lead in leads {
+            if seeds.len() < SEEDS && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {
+                seeds.push(lead);
+            }
+        }
+        if seeds.is_empty() && !common.is_empty() {
+            notes.push(format!("too common to rank alone: {}; add a rarer word\n", common.join(" ")));
+        }
+    }
+    if seeds.is_empty() {
+        let mut body = format!("nothing in project {} matches this task\n", p.name);
+        notes.iter().for_each(|n| body.push_str(n));
+        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).emit(args, budget));
+    }
+
+    // Atoms joined to the seeds by resolver-backed calls.
+    let mut joined: Vec<Joined> = Vec::new();
+    for s in seeds.iter().filter(|s| callable(&s.atom)).take(EXPAND) {
+        for (out, how) in [(true, "called by"), (false, "calls")] {
+            for nb in atom::neighbours(p, s.atom.id, &["CALLS"], out, FAN, true)? {
+                if seeds.iter().any(|x| x.atom.id == nb.id) || nb.file.is_empty() || crate::pathkind::is_test(&nb.file) {
+                    continue;
+                }
+                if let Some(j) = joined.iter_mut().find(|j| j.id == nb.id) {
+                    j.score += 3;
+                    continue;
+                }
+                let named = words(&nb.name).iter().filter(|w| task_words.contains(w)).count() as i64;
+                let kernel = side.and_then(|sd| sd.kernel_rank(nb.id)).is_some();
+                joined.push(Joined { id: nb.id, name: nb.name, file: nb.file, start: nb.start, score: 3 + 2 * named + if kernel { 2 } else { 0 }, how: format!("{how} {}", s.atom.name) });
+            }
+        }
+    }
+    joined.retain(|j| j.score >= 5);
+    joined.sort_by(|a, b| b.score.cmp(&a.score).then(a.id.cmp(&b.id)));
+    joined.truncate(JOINED);
+
+    // The cheap lines first: they say the most for their size.
+    let mut tail = String::new();
+    if !joined.is_empty() {
+        tail.push_str("joined\n");
+        for j in &joined {
+            tail.push_str(&format!("  {}  {}:{}  {}  {}\n", j.name, j.file, j.start, rid(j.id), j.how));
+        }
+    }
+    let mut tests: Vec<(String, usize)> = Vec::new();
+    for s in seeds.iter().take(EXPAND) {
+        for nb in atom::neighbours(p, s.atom.id, &["TESTS"], false, 30, false)? {
+            match tests.iter_mut().find(|t| t.0 == nb.file) {
+                Some(t) => t.1 += 1,
+                None => tests.push((nb.file, 1)),
+            }
+        }
+    }
+    tests.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    if !tests.is_empty() {
+        tail.push_str(&format!("tests  {}\n", tests.iter().take(4).map(|t| t.0.as_str()).collect::<Vec<_>>().join("  ")));
+    }
+    let seed_files: Vec<&str> = {
+        let mut f: Vec<&str> = seeds.iter().map(|s| s.atom.file.as_str()).filter(|f| !f.is_empty()).collect();
+        f.dedup();
+        f
+    };
+    if let Some(sd) = side {
+        let mut partners: Vec<String> = Vec::new();
+        for f in seed_files.iter().take(3) {
+            let Some(fid) = sd.file_id(f) else { continue };
+            let total = sd.file_commits(fid);
+            for (path, n) in sd.partners(fid, 4)? {
+                if n >= 3 && n * 4 >= total && !seed_files.contains(&path.as_str()) && !partners.iter().any(|x| x.starts_with(&format!("{path}("))) {
+                    partners.push(format!("{path}({n} of {total} with {f})"));
+                }
+            }
+        }
+        if !partners.is_empty() {
+            tail.push_str(&format!("changes-with  {}\n", partners.iter().take(4).cloned().collect::<Vec<_>>().join("  ")));
+        }
+        let all = sd.recipes()?;
+        if let Some(r) = recipe(&all, &task_words, &seed_files) {
+            let seen = sd.commit(r.commit_id).map(|(h, s)| format!(", e.g. {h} {}", s.chars().take(70).collect::<String>())).unwrap_or_default();
+            tail.push_str(&format!("recipe  {} commits changed these together{seen}\n", r.n));
+            for (i, step) in r.steps.iter().enumerate() {
+                tail.push_str(&format!("  {}. {step}  e.g. {}\n", i + 1, r.files.get(i).map(String::as_str).unwrap_or("")));
+            }
+        }
+    }
+    notes.iter().for_each(|n| tail.push_str(n));
+
+    // Seeds, then bodies with what is left.
+    let heads: usize = seeds.iter().map(|s| card::brief(&s.atom, 1).len() + s.why.len() + 6).sum();
+    let mut room = cap.saturating_sub(heads + tail.len() + 60);
+    let with_body = seeds.iter().filter(|s| callable(&s.atom)).take(BODIES).count().max(1);
+    let each = room / with_body;
+    let mut body = String::from("read\n");
+    let mut stale: Vec<String> = Vec::new();
+    let mut bodies = 0;
+    for s in &seeds {
+        if !s.atom.file.is_empty() && !stale.contains(&s.atom.file) && gate::file_state(p, &s.atom.file)? == FileState::Stale {
+            stale.push(s.atom.file.clone());
+        }
+        let text = if callable(&s.atom) && bodies < BODIES && each >= 240 && room >= 240 { card::body(p, side, &s.atom, each.min(room).min(BODY_BYTES))? } else { None };
+        match text {
+            Some(t) => {
+                bodies += 1;
+                room = room.saturating_sub(t.len());
+                body.push_str(&format!("{}  [{}]\n", card::brief(&s.atom, 0).trim_end(), s.why));
+                body.push_str(&t);
+                if !t.ends_with('\n') {
+                    body.push('\n');
+                }
+            }
+            None => body.push_str(&format!("{}  [{}]\n", card::brief(&s.atom, 1).trim_end(), s.why)),
+        }
+    }
+    body.push_str(&tail);
+    let status = if !stale.is_empty() { Status::Stale } else if seeds.iter().all(|s| s.sure) { Status::Exact } else { Status::Candidate };
+    let mut pk = Packet::new(status, seeds.len() + joined.len(), &p.generation, body);
+    pk.stale_files = stale;
+    pk.next = vec![format!("impact atoms=[{}]", rid(seeds[0].atom.id)), format!("explain atom={}", rid(seeds[0].atom.id))];
+    Ok(pk.emit(args, budget))
+}

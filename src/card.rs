@@ -46,6 +46,18 @@ fn names(list: &[&Nb], further: i64, counts: bool) -> String {
     s
 }
 
+/// A count of edges the base matched by name alone (its `USAGE` edges name a callee and
+/// nothing else: a three-line private struct named `runtime` had 3,970 of them). Counted,
+/// never listed.
+fn soft(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, into: &mut String) -> Res<()> {
+    let n = atom::degree(p, a.id, edge, out)?;
+    if n > 0 {
+        into.push_str(&format!("   {label}?  {n} name-matched, unverified" ) );
+        into.push(char::from(10));
+    }
+    Ok(())
+}
+
 /// One neighbour line, or nothing when the atom has no such neighbours.
 fn line(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, into: &mut String) -> Res<()> {
     line_without(p, a, label, edge, out, split, &[], into).map(|_| ())
@@ -75,8 +87,7 @@ fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split
     if !soft.is_empty() {
         // Name-matched call edges were wrong far more often than right when checked (suite A1),
         // so they are counted, not listed.
-        into.push_str(&format!("   {label}?  {} name-matched, unverified (`trace guess=true` lists them)
-", soft.len()));
+        into.push_str(&format!("   {label}?  {} name-matched, unverified (`trace guess=true` lists them)\n", soft.len()));
     }
     if hub {
         into.push_str(&format!("   {label}: {} edges in all, first {read} read\n", beyond + read));
@@ -102,17 +113,17 @@ fn neighbours(p: &Project, a: &Atom) -> Res<String> {
             line(p, a, "inherits", "INHERITS", true, false, &mut s)?;
             line(p, a, "inherited-by", "INHERITS", false, false, &mut s)?;
             line(p, a, "called", "CALLS", false, true, &mut s)?;
-            line(p, a, "used", "USAGE", false, false, &mut s)?;
+            soft(p, a, "used", "USAGE", false, &mut s)?;
             line(p, a, "tests", "TESTS", false, false, &mut s)?;
         }
         _ => {
             line(p, a, "uses", "CALLS", true, true, &mut s)?;
-            line(p, a, "reads", "USAGE", true, false, &mut s)?;
+            soft(p, a, "reads", "USAGE", true, &mut s)?;
             line(p, a, "writes", "WRITES", true, false, &mut s)?;
             let mut tests = String::new();
             let tested = line_without(p, a, "tests", "TESTS", false, false, &[], &mut tests)?;
             line_without(p, a, "used", "CALLS", false, true, &tested, &mut s)?;
-            line_without(p, a, "referenced", "USAGE", false, false, &tested, &mut s)?;
+            soft(p, a, "referenced", "USAGE", false, &mut s)?;
             s.push_str(&tests);
             line(p, a, "overrides", "OVERRIDE", true, false, &mut s)?;
             line(p, a, "overridden-by", "OVERRIDE", false, false, &mut s)?;

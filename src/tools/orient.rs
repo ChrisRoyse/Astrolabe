@@ -54,6 +54,37 @@ fn about(p: &Project) -> Option<String> {
     Some(line.chars().take(220).collect())
 }
 
+/// The kernel: the symbols from which the rest is one step away, the most connected of
+/// them grouped by area. Reads 80 kernel rows and their nodes.
+fn kernel(p: &Project, side: &Side) -> Res<String> {
+    let recall: f64 = side.meta("kernel_recall")?.parse().unwrap_or(0.0);
+    let (size, connected): (f64, f64) = (side.meta("kernel_size")?.parse().unwrap_or(0.0), side.meta("kernel_connected")?.parse().unwrap_or(1.0));
+    let mut b = format!(
+        "kernel  {size} symbols ({:.1}% of those with recorded links) are one step from {:.0}% of every symbol's neighbours; most connected, by area:\n",
+        100.0 * size / connected.max(1.0),
+        100.0 * recall
+    );
+    let mut areas: Vec<(String, Vec<String>)> = Vec::new();
+    for (id, links) in side.kernel_top(80)? {
+        let Some(a) = crate::atom::by_id(p, id)? else { continue };
+        if a.file.is_empty() || a.file.starts_with('<') || a.is_test() || crate::pathkind::is_test(&a.file) {
+            continue;
+        }
+        let area = crate::pathkind::area(&a.file);
+        let entry = format!("{}({links}) {}", a.name, rid(id));
+        match areas.iter().position(|x| x.0 == area) {
+            Some(i) if areas[i].1.len() < 5 => areas[i].1.push(entry),
+            Some(_) => {}
+            None if areas.len() < 8 => areas.push((area, vec![entry])),
+            None => {}
+        }
+    }
+    for (area, names) in areas {
+        b.push_str(&format!("  {area}  {}\n", names.join("  ")));
+    }
+    Ok(b)
+}
+
 fn overview(p: &Project, side: &Side) -> Res<(String, usize)> {
     let mut b = String::new();
     let labels = side.facts("label", 30)?;
@@ -81,7 +112,11 @@ fn overview(p: &Project, side: &Side) -> Res<(String, usize)> {
     if !entry.is_empty() {
         b.push_str(&format!("entry{}{}\n", list(&entry, true, 8), if entry.len() > 8 { format!("  +{}", entry.len() - 8) } else { String::new() }));
     }
-    b.push_str(&format!("core  most called:{}\n", list(&side.facts("fanin", 200)?, true, 12)));
+    if side.kernel_admitted() {
+        b.push_str(&kernel(p, side)?);
+    } else {
+        b.push_str(&format!("core  most called:{}\n", list(&side.facts("fanin", 200)?, true, 12)));
+    }
     let hot = side.facts("hot", 50)?;
     if !hot.is_empty() {
         b.push_str(&format!("hot  most changed:{}\n", list(&hot, false, 6)));

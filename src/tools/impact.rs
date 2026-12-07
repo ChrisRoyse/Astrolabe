@@ -14,7 +14,7 @@ use serde_json::Value;
 const MAX_CHANGED: usize = 40;
 
 /// `(file, old-side line ranges)` from a unified diff.
-fn parse_diff(diff: &str) -> Vec<(String, Vec<(i64, i64)>)> {
+pub fn parse_diff(diff: &str) -> Vec<(String, Vec<(i64, i64)>)> {
     let mut out: Vec<(String, Vec<(i64, i64)>)> = Vec::new();
     for line in diff.lines() {
         if let Some(path) = line.strip_prefix("--- a/").or_else(|| line.strip_prefix("--- ")) {
@@ -35,7 +35,7 @@ fn parse_diff(diff: &str) -> Vec<(String, Vec<(i64, i64)>)> {
 }
 
 /// The innermost function, method or type that holds each changed range.
-fn atoms_in(p: &Project, file: &str, ranges: &[(i64, i64)]) -> Res<Vec<Atom>> {
+pub fn atoms_in(p: &Project, file: &str, ranges: &[(i64, i64)]) -> Res<Vec<Atom>> {
     let mut st = p
         .con
         .prepare_cached(
@@ -55,7 +55,7 @@ fn atoms_in(p: &Project, file: &str, ranges: &[(i64, i64)]) -> Res<Vec<Atom>> {
     Ok(out)
 }
 
-fn strings(v: &Value) -> Vec<String> {
+pub fn strings(v: &Value) -> Vec<String> {
     match v {
         Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
         Value::String(s) => vec![s.clone()],

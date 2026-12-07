@@ -20,7 +20,7 @@ fn edge_types(via: &str) -> Res<&'static [&'static str]> {
     Ok(match via {
         "calls" => &["CALLS"],
         "imports" => &["IMPORTS"],
-        "types" => &["IMPLEMENTS", "INHERITS", "OVERRIDE", "USAGE"],
+        "types" => &["IMPLEMENTS", "INHERITS", "OVERRIDE"],
         "deploy" => &["HTTP_CALLS", "GRPC_CALLS", "HANDLES", "DEPLOYS", "CONFIGURES", "SPAWNS", "LISTENS_ON", "EMITS"],
         other => return Err(Fail::new("bad_args", format!("`via` cannot be `{other}`"), "use calls, imports, types or deploy")),
     })

@@ -8,11 +8,15 @@ mod fail;
 mod fsv;
 mod gate;
 mod history;
+mod kernel;
+mod motifs;
 mod lease;
 mod mcp;
+mod mined;
 mod notes;
 mod os;
 mod packet;
+mod pathkind;
 mod paths;
 mod session;
 mod sidecar;
@@ -46,6 +50,11 @@ fn enrich_project(name: &str) -> Res<serde_json::Value> {
     Ok(json!({"project": name, "files": e.files, "files_changed": e.files_changed, "files_skipped": e.files_skipped,
               "spans": e.spans, "source_bytes_read": e.bytes, "commits": e.history.commits, "touches": e.history.touches,
               "cochange_pairs": e.history.pairs, "hunk_commits": e.history.hunk_commits, "sidecar_bytes": size, "wall_ms": e.wall_ms as u64,
+              "kernel": {"symbols": e.kernel.symbols, "connected": e.kernel.connected, "size": e.kernel.size, "train_cover": e.kernel.train_cover,
+                         "heldout_recall": e.kernel.recall, "heldout_recall_low": e.kernel.recall_low, "heldout_queries": e.kernel.queries,
+                         "admitted": e.kernel.admitted, "reason": e.kernel.reason},
+              "conventions": {"companion": e.motifs.companion, "folder_companion": e.motifs.folder_companion, "sibling_test": e.motifs.sibling_test,
+                              "extends": e.motifs.extends, "recipes": e.motifs.recipes, "names": e.motifs.names},
               "declared_peak_mb": enrich::DECLARED_PEAK_MB}))
 }
 
