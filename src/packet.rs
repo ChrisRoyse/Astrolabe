@@ -14,16 +14,32 @@ pub fn bytes_for(tok: usize) -> usize {
     tok.saturating_mul(3)
 }
 
+/// Bytes kept back for the header and trailer lines when filling a budget.
+pub const OVERHEAD: usize = 160;
+
 pub struct Packet {
     pub status: Status,
     pub items: usize,
     pub generation: String,
     pub stale_files: Vec<String>,
     pub body: String,
+    /// Tokens the session ledger saved in this answer.
+    pub saved: usize,
+    /// Follow-up calls worth making; dropped when the budget is tight.
+    pub next: Vec<String>,
 }
 
 impl Packet {
+    pub fn new(status: Status, items: usize, generation: &str, body: String) -> Packet {
+        Packet { status, items, generation: generation.to_string(), stale_files: vec![], body, saved: 0, next: vec![] }
+    }
+
     pub fn render(&self) -> String {
+        self.render_within(usize::MAX)
+    }
+
+    /// Renders the packet; the `next` line is kept only if the whole stays within `budget` tokens.
+    pub fn render_within(&self, budget: usize) -> String {
         let fresh = if self.stale_files.is_empty() { "clean".to_string() } else { format!("stale:{}", self.stale_files.len()) };
         let mut tail = String::new();
         for f in &self.stale_files {
@@ -32,10 +48,35 @@ impl Packet {
             tail.push('\n');
         }
         let gen = short_gen(&self.generation);
-        // The header states its own cost, so size it with a first pass.
-        let probe = format!("status {} · {} items · 0000 tok · index {gen} ({fresh})\n", self.status.word(), self.items);
-        let tok = tokens(probe.len() + self.body.len() + tail.len());
-        format!("status {} · {} items · {tok} tok · index {gen} ({fresh})\n{}{tail}", self.status.word(), self.items, self.body)
+        let saved = if self.saved > 0 { format!(" · saved {}", self.saved) } else { String::new() };
+        let head = |tok: usize| format!("status {} · {} items · {tok} tok{saved} · index {gen} ({fresh})\n", self.status.word(), self.items);
+        let base = head(9999).len() + self.body.len() + tail.len();
+        if !self.next.is_empty() {
+            let next = format!("next  {}\n", self.next.iter().take(3).cloned().collect::<Vec<_>>().join(" · "));
+            if tokens(base + next.len()) <= budget {
+                tail.push_str(&next);
+            }
+        }
+        let tok = tokens(head(9999).len() + self.body.len() + tail.len());
+        format!("{}{}{tail}", head(tok), self.body)
+    }
+
+    /// The same packet as JSON, for programmatic clients.
+    pub fn json(&self) -> String {
+        serde_json::json!({
+            "status": self.status.word(), "items": self.items, "index": short_gen(&self.generation),
+            "stale": self.stale_files, "saved": self.saved, "next": self.next,
+            "lines": self.body.lines().collect::<Vec<_>>(),
+        })
+        .to_string()
+    }
+
+    pub fn emit(&self, args: &serde_json::Value, budget: usize) -> String {
+        if args["format"].as_str() == Some("json") {
+            self.json()
+        } else {
+            self.render_within(budget)
+        }
     }
 }
 

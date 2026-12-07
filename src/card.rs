@@ -1,0 +1,156 @@
+//! Cards: one atom rendered at a detail level. 0 is the name and place, 1 adds the
+//! signature, 2 adds the one-line role and the exact neighbours, 3 adds the body.
+//! Rendered per call from index range reads; nothing here scans.
+
+use crate::atom::{self, rid, Atom, Nb};
+use crate::base::adapter::Project;
+use crate::fail::Res;
+use crate::gate::{self, FileState};
+use crate::sidecar::Side;
+use std::io::{Read, Seek, SeekFrom};
+
+const SHOWN: usize = 8;
+
+pub fn head(a: &Atom, level: u8) -> String {
+    let place = if a.start > 0 && level > 0 { format!("{}:{}-{}", a.file, a.start, a.end) } else if a.start > 0 { format!("{}:{}", a.file, a.start) } else { a.file.clone() };
+    let what = if level > 0 { a.signature() } else { a.short() };
+    format!("{}  {place}  {what}  {}\n", a.label, rid(a.id))
+}
+
+/// The head line for lists: the signature is cut at 100 characters.
+pub fn brief(a: &Atom, level: u8) -> String {
+    let full = head(a, level);
+    let sig = if level > 0 { a.signature() } else { a.short() };
+    if sig.chars().count() <= 100 {
+        return full;
+    }
+    let cut: String = sig.chars().take(99).collect();
+    full.replacen(&sig, &format!("{cut}…"), 1)
+}
+
+fn names(list: &[&Nb], total: i64) -> String {
+    let mut s = String::new();
+    for nb in list.iter().take(SHOWN) {
+        s.push_str("  ");
+        s.push_str(&nb.name);
+        if nb.n > 1 {
+            s.push_str(&format!("({})", nb.n));
+        }
+    }
+    let rest = total.max(list.len() as i64) - list.len().min(SHOWN) as i64;
+    if rest > 0 {
+        s.push_str(&format!("  +{rest}"));
+    }
+    s
+}
+
+/// One neighbour line, or nothing when the atom has no such neighbours.
+fn line(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, into: &mut String) -> Res<()> {
+    line_without(p, a, label, edge, out, split, &[], into).map(|_| ())
+}
+
+/// As `line`, leaving out neighbours already listed elsewhere on the card. Returns the ids it saw.
+#[allow(clippy::too_many_arguments)]
+fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, skip: &[i64], into: &mut String) -> Res<Vec<i64>> {
+    let mut nbs = atom::neighbours(p, a.id, &[edge], out, 40)?;
+    let ids: Vec<i64> = nbs.iter().map(|n| n.id).collect();
+    let full = nbs.len() == 40;
+    nbs.retain(|n| !skip.contains(&n.id));
+    if nbs.is_empty() {
+        return Ok(ids);
+    }
+    let total = if !full { nbs.len() as i64 } else { atom::degree(p, a.id, edge, out)? - (ids.len() - nbs.len()) as i64 };
+    let firm: Vec<&Nb> = nbs.iter().filter(|n| n.firm || !split).collect();
+    let soft: Vec<&Nb> = nbs.iter().filter(|n| !n.firm && split).collect();
+    if !firm.is_empty() {
+        let t = if soft.is_empty() { total } else { firm.len() as i64 };
+        into.push_str(&format!("   {label}{}\n", names(&firm, t)));
+    }
+    if !soft.is_empty() {
+        let t = total - firm.len() as i64;
+        into.push_str(&format!("   {label}?{}\n", names(&soft, t)));
+    }
+    Ok(ids)
+}
+
+/// The neighbour lines for an atom, chosen by what kind of atom it is.
+fn neighbours(p: &Project, a: &Atom) -> Res<String> {
+    let mut s = String::new();
+    match a.label.as_str() {
+        "File" => {
+            line(p, a, "defines", "DEFINES", true, false, &mut s)?;
+            line(p, a, "imports", "IMPORTS", true, false, &mut s)?;
+            line(p, a, "imported-by", "IMPORTS", false, false, &mut s)?;
+            line(p, a, "tested-by", "TESTS_FILE", false, false, &mut s)?;
+            line(p, a, "changes-with", "FILE_CHANGES_WITH", true, false, &mut s)?;
+        }
+        "Class" | "Struct" | "Interface" | "Enum" | "Type" => {
+            line(p, a, "methods", "DEFINES_METHOD", true, false, &mut s)?;
+            line(p, a, "implements", "IMPLEMENTS", true, false, &mut s)?;
+            line(p, a, "implemented-by", "IMPLEMENTS", false, false, &mut s)?;
+            line(p, a, "inherits", "INHERITS", true, false, &mut s)?;
+            line(p, a, "inherited-by", "INHERITS", false, false, &mut s)?;
+            line(p, a, "used", "USAGE", false, false, &mut s)?;
+            line(p, a, "tests", "TESTS", false, false, &mut s)?;
+        }
+        _ => {
+            line(p, a, "uses", "CALLS", true, true, &mut s)?;
+            line(p, a, "reads", "USAGE", true, false, &mut s)?;
+            line(p, a, "writes", "WRITES", true, false, &mut s)?;
+            let mut tests = String::new();
+            let tested = line_without(p, a, "tests", "TESTS", false, false, &[], &mut tests)?;
+            line_without(p, a, "used", "CALLS", false, true, &tested, &mut s)?;
+            line_without(p, a, "referenced", "USAGE", false, false, &tested, &mut s)?;
+            s.push_str(&tests);
+            line(p, a, "overrides", "OVERRIDE", true, false, &mut s)?;
+            line(p, a, "overridden-by", "OVERRIDE", false, false, &mut s)?;
+            line(p, a, "handles", "HANDLES", false, false, &mut s)?;
+        }
+    }
+    Ok(s)
+}
+
+/// The atom's bytes from the working tree, by byte span when the sidecar has one.
+/// Returns `None` when the file changed since indexing. Reads at most `max` bytes.
+pub fn body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<String>> {
+    if a.file.is_empty() || gate::file_state(p, &a.file)? != FileState::Clean {
+        return Ok(None);
+    }
+    let Some((start, end)) = side.map(|s| s.span(a.id)).transpose()?.flatten() else { return Ok(None) };
+    let Ok(mut f) = std::fs::File::open(p.root.join(&a.file)) else { return Ok(None) };
+    let want = ((end - start).max(0) as usize).min(max);
+    let mut buf = vec![0u8; want];
+    if f.seek(SeekFrom::Start(start as u64)).is_err() || f.read_exact(&mut buf).is_err() {
+        return Ok(None);
+    }
+    let mut text = String::from_utf8_lossy(&buf).to_string();
+    if want < (end - start) as usize {
+        if let Some(i) = text.rfind('\n') {
+            text.truncate(i + 1);
+        }
+        text.push_str("   … cut for the budget; `open` the receipt for the rest\n");
+    }
+    Ok(Some(text))
+}
+
+pub fn card(p: &Project, side: Option<&Side>, a: &Atom, level: u8, body_bytes: usize) -> Res<String> {
+    let mut s = head(a, level);
+    if level >= 2 {
+        if let Some(d) = a.doc_line() {
+            s.push_str(&format!("   doc  {d}\n"));
+        }
+        s.push_str(&neighbours(p, a)?);
+    }
+    if level >= 3 && a.start > 0 {
+        match body(p, side, a, body_bytes)? {
+            Some(b) => {
+                s.push_str(&b);
+                if !s.ends_with('\n') {
+                    s.push('\n');
+                }
+            }
+            None => s.push_str("   body unavailable (file changed or no span); use `open`\n"),
+        }
+    }
+    Ok(s)
+}

@@ -13,6 +13,8 @@ pub enum Status {
     Candidate,
     NotInIndex,
     Stale,
+    Ambiguous,
+    Partial,
 }
 
 impl Status {
@@ -22,6 +24,8 @@ impl Status {
             Status::Candidate => "candidate",
             Status::NotInIndex => "not_in_index",
             Status::Stale => "stale",
+            Status::Ambiguous => "ambiguous",
+            Status::Partial => "partial",
         }
     }
 }
