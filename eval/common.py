@@ -4,6 +4,7 @@ import math
 import os
 import sqlite3
 import subprocess
+import time
 
 HOME = os.environ.get("ASTROLABE_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "astrolabe")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +29,12 @@ def base_db(project):
 def run(*args, env=None):
     e = dict(os.environ)
     e.update(env or {})
-    r = subprocess.run([BIN, *args], capture_output=True, text=True, encoding="utf-8", env=e)
+    # Another job may hold the index lock; a `busy` answer is retried for up to ten minutes.
+    for _ in range(120):
+        r = subprocess.run([BIN, *args], capture_output=True, text=True, encoding="utf-8", env=e)
+        if r.returncode == 0 or '"busy"' not in r.stderr:
+            break
+        time.sleep(5)
     return r.returncode, r.stdout, r.stderr
 
 

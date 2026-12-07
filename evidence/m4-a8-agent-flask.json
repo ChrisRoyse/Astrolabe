@@ -1,0 +1,1365 @@
+{
+ "suite": "A8 model arm (locating the change)",
+ "project": "qual-flask",
+ "model": "qwen4-35b-a3b",
+ "seed": 20261208,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "max_tool_calls": 8,
+ "manifest_json_bytes": {
+  "file_tools": 814,
+  "base_alone": 20915,
+  "astrolabe": 6526
+ },
+ "arms": {
+  "file_tools": {
+   "tasks": 25,
+   "solved": 19,
+   "solved_rate": 0.76,
+   "solved_ci95": [
+    0.5487,
+    0.9064
+   ],
+   "first": 17,
+   "tokens_mean": 23894.5,
+   "tokens_per_solved": 31440.1,
+   "tool_calls_mean": 7.6,
+   "errors": 0
+  },
+  "base_alone": {
+   "tasks": 25,
+   "solved": 17,
+   "solved_rate": 0.68,
+   "solved_ci95": [
+    0.465,
+    0.8505
+   ],
+   "first": 15,
+   "tokens_mean": 54223.4,
+   "tokens_per_solved": 79740.2,
+   "tool_calls_mean": 7.04,
+   "errors": 0
+  },
+  "astrolabe": {
+   "tasks": 25,
+   "solved": 14,
+   "solved_rate": 0.56,
+   "solved_ci95": [
+    0.3493,
+    0.756
+   ],
+   "first": 14,
+   "tokens_mean": 32685.0,
+   "tokens_per_solved": 58366.1,
+   "tool_calls_mean": 7.52,
+   "errors": 0
+  }
+ },
+ "astrolabe_minus_base": {
+  "solved": {
+   "mean": -0.12,
+   "ci95": [
+    -0.32,
+    0.08
+   ]
+  },
+  "tokens": {
+   "mean": -21538.32,
+   "ci95": [
+    -25676.04,
+    -16967.12
+   ]
+  }
+ },
+ "astrolabe_minus_file_tools": {
+  "solved": {
+   "mean": -0.2,
+   "ci95": [
+    -0.36,
+    -0.08
+   ]
+  },
+  "tokens": {
+   "mean": 8790.56,
+   "ci95": [
+    4950.84,
+    12545.76
+   ]
+  }
+ },
+ "caveat": "locating, not editing; the graph is indexed at HEAD for every arm; one model, temperature 0, one run per task",
+ "restore_exit": 1,
+ "runs": [
+  {
+   "task": "Fix typing on `app.session_interface`",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/app.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 26164,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 23247,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Fix typing on `app.session_interface`",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/sessions.py"
+   ],
+   "tokens": 56281,
+   "calls": 5,
+   "turns": 7,
+   "tool_result_chars": 12685,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Fix typing on `app.session_interface`",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/sessions.py"
+   ],
+   "tokens": 36677,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 13455,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "access sha1 lazily",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sessions.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 14496,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 8157,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "access sha1 lazily",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sessions.py"
+   ],
+   "tokens": 46614,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 7807,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "access sha1 lazily",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sessions.py"
+   ],
+   "tokens": 33123,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 9282,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Fix nested blueprint url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 35346,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 27515,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Fix nested blueprint url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/blueprints.py"
+   ],
+   "tokens": 64371,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 7095,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Fix nested blueprint url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 37985,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 14070,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "separate copy per call",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/ctx.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 26701,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 20670,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "separate copy per call",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/click/shell_completion.py"
+   ],
+   "tokens": 55107,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 13282,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "separate copy per call",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/ctx.py"
+   ],
+   "tokens": 26411,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 7730,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Only use a custom JSONDecoder if needed",
+   "truth": [
+    "src/flask/json/__init__.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/json/provider.py",
+    "src/flask/sansio/request.py"
+   ],
+   "tokens": 17296,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 14166,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Only use a custom JSONDecoder if needed",
+   "truth": [
+    "src/flask/json/__init__.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/json/provider.py",
+    "src/flask/json/__init__.py"
+   ],
+   "tokens": 43618,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 4406,
+   "solved": true,
+   "first": false
+  },
+  {
+   "task": "Only use a custom JSONDecoder if needed",
+   "truth": [
+    "src/flask/json/__init__.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/json/tag.py",
+    "src/flask/json/provider.py"
+   ],
+   "tokens": 40985,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 15251,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "fix response bases order",
+   "truth": [
+    "src/flask/wrappers.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/wrappers.py"
+   ],
+   "tokens": 13264,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 9369,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fix response bases order",
+   "truth": [
+    "src/flask/wrappers.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/views.py"
+   ],
+   "tokens": 66791,
+   "calls": 7,
+   "turns": 8,
+   "tool_result_chars": 5349,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "fix response bases order",
+   "truth": [
+    "src/flask/wrappers.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/app.py"
+   ],
+   "tokens": 27452,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 5906,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "fixed typo in logging docstring",
+   "truth": [
+    "src/flask/logging.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/logging.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 24270,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 20539,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fixed typo in logging docstring",
+   "truth": [
+    "src/flask/logging.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/logging.py"
+   ],
+   "tokens": 51482,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 11310,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fixed typo in logging docstring",
+   "truth": [
+    "src/flask/logging.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/logging.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 31772,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 13098,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "new debug/test preserve context implementation",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/ctx.py",
+    "src/flask/testing.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/testing.py",
+    "src/flask/app.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 22341,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 15373,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "new debug/test preserve context implementation",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/ctx.py",
+    "src/flask/testing.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/ctx.py"
+   ],
+   "tokens": 54725,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 6157,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "new debug/test preserve context implementation",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/ctx.py",
+    "src/flask/testing.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/app.py"
+   ],
+   "tokens": 36094,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 13831,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "deprecate config attributes",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py",
+    "src/flask/sessions.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/config.py",
+    "src/flask/sansio/app.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 28022,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 19245,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "deprecate config attributes",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py",
+    "src/flask/sessions.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 60448,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 8690,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "deprecate config attributes",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py",
+    "src/flask/sessions.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/config.py",
+    "docs/config.rst",
+    "CHANGES.rst"
+   ],
+   "tokens": 34532,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 13809,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "fix subdomain_matching=False behavior",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 39600,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 17326,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fix subdomain_matching=False behavior",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 68240,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 13700,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fix subdomain_matching=False behavior",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/app.py"
+   ],
+   "tokens": 48523,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 12701,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Support View and MethodView instances with async handlers",
+   "truth": [
+    "src/flask/views.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/views.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 27159,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 19982,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Support View and MethodView instances with async handlers",
+   "truth": [
+    "src/flask/views.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/views.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 74927,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 13709,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Support View and MethodView instances with async handlers",
+   "truth": [
+    "src/flask/views.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/views.py"
+   ],
+   "tokens": 38751,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 15834,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "update app.redirect docs",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sansio/app.py",
+    "src/flask/helpers.py"
+   ],
+   "tokens": 11270,
+   "calls": 7,
+   "turns": 5,
+   "tool_result_chars": 9564,
+   "solved": true,
+   "first": false
+  },
+  {
+   "task": "update app.redirect docs",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sansio/app.py",
+    "src/flask/helpers.py"
+   ],
+   "tokens": 29806,
+   "calls": 4,
+   "turns": 4,
+   "tool_result_chars": 6257,
+   "solved": true,
+   "first": false
+  },
+  {
+   "task": "update app.redirect docs",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "docs/api.rst"
+   ],
+   "tokens": 28037,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 6601,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "set `Vary: Cookie` header consistently for session",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sessions.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 24769,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 15615,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "set `Vary: Cookie` header consistently for session",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sessions.py"
+   ],
+   "tokens": 63996,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 11963,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "set `Vary: Cookie` header consistently for session",
+   "truth": [
+    "src/flask/sessions.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sessions.py",
+    "src/flask/ctx.py"
+   ],
+   "tokens": 46806,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 19057,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "safer check for existing user in tutorial",
+   "truth": [
+    "examples/tutorial/flaskr/auth.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "examples/tutorial/flaskr/auth.py",
+    "docs/tutorial/views.rst"
+   ],
+   "tokens": 25162,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 15647,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "safer check for existing user in tutorial",
+   "truth": [
+    "examples/tutorial/flaskr/auth.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "docs/intro/tutorial02.txt"
+   ],
+   "tokens": 58499,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 8329,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "safer check for existing user in tutorial",
+   "truth": [
+    "examples/tutorial/flaskr/auth.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "examples/tutorial/flaskr/auth.py",
+    "docs/tutorial/views.rst"
+   ],
+   "tokens": 31811,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 13027,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "overriding FlaskClient.open works with redirects",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/testing.py"
+   ],
+   "tokens": 14410,
+   "calls": 5,
+   "turns": 5,
+   "tool_result_chars": 12261,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "overriding FlaskClient.open works with redirects",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/testing.py"
+   ],
+   "tokens": 43884,
+   "calls": 6,
+   "turns": 6,
+   "tool_result_chars": 6543,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "overriding FlaskClient.open works with redirects",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/testing.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 24010,
+   "calls": 6,
+   "turns": 6,
+   "tool_result_chars": 10426,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "remove deprecated as_tuple parameter from test_client",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/testing.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 20026,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 15331,
+   "solved": true,
+   "first": false
+  },
+  {
+   "task": "remove deprecated as_tuple parameter from test_client",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/testing.py"
+   ],
+   "tokens": 64183,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 9780,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "remove deprecated as_tuple parameter from test_client",
+   "truth": [
+    "src/flask/testing.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/testing.py",
+    "CHANGES.rst"
+   ],
+   "tokens": 32020,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 13887,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fix docstring and remove redundant parentheses",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/ctx.py",
+    "src/flask/sansio/app.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 16179,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 4390,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "fix docstring and remove redundant parentheses",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/click/core.py"
+   ],
+   "tokens": 54000,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 14073,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "fix docstring and remove redundant parentheses",
+   "truth": [
+    "src/flask/ctx.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/app.py",
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 36471,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 16134,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Discover app factory deterministically",
+   "truth": [
+    "src/flask/cli.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/cli.py"
+   ],
+   "tokens": 47978,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 22466,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Discover app factory deterministically",
+   "truth": [
+    "src/flask/cli.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/cli.py"
+   ],
+   "tokens": 29663,
+   "calls": 4,
+   "turns": 4,
+   "tool_result_chars": 6136,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Discover app factory deterministically",
+   "truth": [
+    "src/flask/cli.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/cli.py"
+   ],
+   "tokens": 25842,
+   "calls": 7,
+   "turns": 7,
+   "tool_result_chars": 9023,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Bugfix allow blueprints to be registered with a different name",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/blueprints.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 21673,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 9063,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "Bugfix allow blueprints to be registered with a different name",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sansio/blueprints.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 63278,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 15878,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Bugfix allow blueprints to be registered with a different name",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/blueprints.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 34055,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 11977,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Fix blueprint nested url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 33501,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 25173,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Fix blueprint nested url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 67505,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 12556,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Fix blueprint nested url_prefix",
+   "truth": [
+    "src/flask/blueprints.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 24598,
+   "calls": 7,
+   "turns": 7,
+   "tool_result_chars": 9890,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Optimize loop in Flask._find_error_handler()",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 2779,
+   "calls": 2,
+   "turns": 3,
+   "tool_result_chars": 2286,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Optimize loop in Flask._find_error_handler()",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 27003,
+   "calls": 3,
+   "turns": 4,
+   "tool_result_chars": 3298,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Optimize loop in Flask._find_error_handler()",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 10946,
+   "calls": 4,
+   "turns": 4,
+   "tool_result_chars": 2790,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "add text parameter to config.from_file",
+   "truth": [
+    "src/flask/config.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/config.py",
+    "docs/config.rst",
+    "CHANGES.rst"
+   ],
+   "tokens": 11282,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 6643,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "add text parameter to config.from_file",
+   "truth": [
+    "src/flask/config.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/config.py"
+   ],
+   "tokens": 27648,
+   "calls": 4,
+   "turns": 4,
+   "tool_result_chars": 3909,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "add text parameter to config.from_file",
+   "truth": [
+    "src/flask/config.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/config.py"
+   ],
+   "tokens": 13875,
+   "calls": 4,
+   "turns": 5,
+   "tool_result_chars": 4430,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "use similar code for all callback-applying methods",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/app.py",
+    "src/flask/helpers.py",
+    "src/flask/ctx.py"
+   ],
+   "tokens": 31642,
+   "calls": 8,
+   "turns": 9,
+   "tool_result_chars": 19703,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "use similar code for all callback-applying methods",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/app.py"
+   ],
+   "tokens": 57491,
+   "calls": 7,
+   "turns": 6,
+   "tool_result_chars": 19096,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "use similar code for all callback-applying methods",
+   "truth": [
+    "src/flask/app.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/scaffold.py",
+    "src/flask/sansio/blueprints.py"
+   ],
+   "tokens": 52296,
+   "calls": 8,
+   "turns": 10,
+   "tool_result_chars": 24893,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Cherry-pick 7ba35c4 from master (support pathlib.Path for static_folder)",
+   "truth": [
+    "src/flask/helpers.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/sansio/scaffold.py",
+    "src/flask/app.py",
+    "src/flask/blueprints.py"
+   ],
+   "tokens": 33611,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 24737,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Cherry-pick 7ba35c4 from master (support pathlib.Path for static_folder)",
+   "truth": [
+    "src/flask/helpers.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/sansio/scaffold.py",
+    "src/flask/sansio/blueprints.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 63490,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 15910,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "Cherry-pick 7ba35c4 from master (support pathlib.Path for static_folder)",
+   "truth": [
+    "src/flask/helpers.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/sansio/scaffold.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 31285,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 9988,
+   "solved": false,
+   "first": false
+  },
+  {
+   "task": "finish moving url_for to app",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "file_tools",
+   "submitted": [
+    "src/flask/helpers.py",
+    "src/flask/__init__.py",
+    "src/flask/app.py"
+   ],
+   "tokens": 28421,
+   "calls": 8,
+   "turns": 6,
+   "tool_result_chars": 21471,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "finish moving url_for to app",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "base_alone",
+   "submitted": [
+    "src/flask/helpers.py",
+    "src/flask/app.py",
+    "src/flask/sansio/app.py"
+   ],
+   "tokens": 62534,
+   "calls": 8,
+   "turns": 7,
+   "tool_result_chars": 15489,
+   "solved": true,
+   "first": true
+  },
+  {
+   "task": "finish moving url_for to app",
+   "truth": [
+    "src/flask/app.py",
+    "src/flask/helpers.py"
+   ],
+   "arm": "astrolabe",
+   "submitted": [
+    "src/flask/helpers.py",
+    "src/flask/app.py",
+    "src/flask/__init__.py"
+   ],
+   "tokens": 32769,
+   "calls": 8,
+   "turns": 8,
+   "tool_result_chars": 10925,
+   "solved": true,
+   "first": true
+  }
+ ]
+}
