@@ -2,6 +2,7 @@
 //! source of truth back through a different route, and prints a JSON record with verdicts.
 
 mod budget;
+mod enrichprobe;
 mod guard;
 mod manifest;
 mod openprobe;
@@ -20,7 +21,8 @@ pub fn run(args: &[String]) -> i32 {
         "manifest" => manifest::run(),
         "open" => openprobe::run(),
         "guard" => guard::run(),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard")),
+        "enrich" => enrichprobe::run(rest),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich")),
     };
     match result {
         Ok(record) => {

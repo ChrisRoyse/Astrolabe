@@ -1,10 +1,13 @@
 //! The tool surface: the manifest the model sees and the dispatch behind it.
 
 pub mod explain;
+pub mod history;
+pub mod impact;
 pub mod locate;
 pub mod open;
 pub mod orient;
 pub mod query;
+pub mod record;
 pub mod trace;
 
 use crate::base::{self, adapter::Project};
@@ -64,6 +67,12 @@ pub fn manifest() -> Vec<Value> {
             &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b()})),
         tool("trace", "Follow edges from an atom. With `to`: the shortest path between two atoms. Without: the tree it reaches (`direction: down`) or that reaches it (`up`). `via`: calls (default), imports, types, deploy. `->` is a resolver-backed edge, `~>` a name-matched one (shown only with `guess: true`).",
             &["from"], json!({"from": s(), "to": s(), "direction": s(), "via": s(), "depth": i(), "guess": b()})),
+        tool("history", "The commits that shaped an atom: those whose hunks sat inside it first (`[in it]`), fixes and reverts ahead of the rest, then other commits to its file; files that change with it; recorded notes.",
+            &["atom"], json!({"atom": s(), "file": s()})),
+        tool("impact", "Before or after a change: callers outside it, files that usually change with it and are absent, tests to run with the reason for each. Pass `diff` (unified diff text), `files` or `atoms`.",
+            &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}, "atoms": {"type": "array", "items": {"type": "string"}}})),
+        tool("record", "Remember something for later sessions: a test or build outcome, a review verdict, a bug cause, a decision. Shown again by `explain` and `history`. `kind`: test, build, review, bug, decision, note.",
+            &["text"], json!({"text": s(), "kind": s(), "atom": s(), "outcome": s()})),
         tool("open", "Exact bytes, re-hashed against the index. Pass a receipt `r`, or `file` with optional `start` and `end` lines.",
             &[], json!({"r": s(), "file": s(), "start": i(), "end": i()})),
         tool("query", "Escape hatch. `text`: lexical search over names, paths and bodies. `cypher`: a graph query in the base engine's Cypher dialect over nodes (Function, Method, Class, File, ...) and edges (CALLS, IMPORTS, IMPLEMENTS, TESTS, ...). Pass exactly one.",
@@ -77,6 +86,9 @@ pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
         "locate" => locate::call(args),
         "explain" => explain::call(args, sess),
         "trace" => trace::call(args),
+        "history" => history::call(args),
+        "impact" => impact::call(args),
+        "record" => record::call(args),
         "open" => open::call(args),
         "query" => query::call(args),
         other => Err(Fail::new(

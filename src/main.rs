@@ -7,8 +7,10 @@ mod enrich;
 mod fail;
 mod fsv;
 mod gate;
+mod history;
 mod lease;
 mod mcp;
+mod notes;
 mod os;
 mod packet;
 mod paths;
@@ -42,7 +44,8 @@ fn enrich_project(name: &str) -> Res<serde_json::Value> {
     let e = enrich::run(&p)?;
     let size = std::fs::metadata(sidecar::path(name)?).map(|m| m.len()).unwrap_or(0);
     Ok(json!({"project": name, "files": e.files, "files_changed": e.files_changed, "files_skipped": e.files_skipped,
-              "spans": e.spans, "source_bytes_read": e.bytes, "sidecar_bytes": size, "wall_ms": e.wall_ms as u64,
+              "spans": e.spans, "source_bytes_read": e.bytes, "commits": e.history.commits, "touches": e.history.touches,
+              "cochange_pairs": e.history.pairs, "hunk_commits": e.history.hunk_commits, "sidecar_bytes": size, "wall_ms": e.wall_ms as u64,
               "declared_peak_mb": enrich::DECLARED_PEAK_MB}))
 }
 

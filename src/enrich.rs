@@ -12,7 +12,7 @@ use crate::{lease, paths};
 use rusqlite::{params, Connection};
 use sha2::{Digest, Sha256};
 
-pub const DECLARED_PEAK_MB: u64 = 256;
+pub const DECLARED_PEAK_MB: u64 = 512;
 const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
 pub struct Enriched {
@@ -22,6 +22,7 @@ pub struct Enriched {
     pub spans: u64,
     pub bytes: u64,
     pub wall_ms: u128,
+    pub history: crate::history::Stats,
 }
 
 fn w(what: &str, e: rusqlite::Error) -> Fail {
@@ -141,7 +142,7 @@ pub fn run(p: &Project) -> Res<Enriched> {
     let final_path = sidecar::path(&p.name)?;
     let tmp = final_path.with_extension("db.tmp");
     let _ = std::fs::remove_file(&tmp);
-    let mut out = Enriched { files: 0, files_changed: 0, files_skipped: 0, spans: 0, bytes: 0, wall_ms: 0 };
+    let mut out = Enriched { files: 0, files_changed: 0, files_skipped: 0, spans: 0, bytes: 0, wall_ms: 0, history: Default::default() };
     {
         let side = Connection::open(&tmp).map_err(|e| w("create the sidecar", e))?;
         side.execute_batch("pragma journal_mode = off; pragma synchronous = off; pragma cache_size = -8192;").map_err(|e| w("configure the sidecar", e))?;
@@ -149,6 +150,7 @@ pub fn run(p: &Project) -> Res<Enriched> {
         side.execute_batch("begin").map_err(|e| w("begin", e))?;
         spans(p, &side, &mut out)?;
         facts(p, &side)?;
+        out.history = crate::history::run(&p.root, &side)?;
         let commit = git_head(&p.root);
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         for (k, v) in [
@@ -160,6 +162,9 @@ pub fn run(p: &Project) -> Res<Enriched> {
             ("files_changed", out.files_changed.to_string()),
             ("files_skipped", out.files_skipped.to_string()),
             ("spans", out.spans.to_string()),
+            ("history_commits", out.history.commits.to_string()),
+            ("history_until", out.history.until.clone()),
+            ("hunk_commits", out.history.hunk_commits.to_string()),
         ] {
             side.execute("insert into meta(k, v) values (?1, ?2)", params![k, v]).map_err(|e| w("write meta", e))?;
         }

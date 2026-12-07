@@ -52,6 +52,15 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     if text.len() > cap {
         return Err(Fail::new("over_budget", format!("budget_tokens {budget} cannot hold even the name line"), "raise budget_tokens"));
     }
+    if level >= 2 {
+        for n in crate::notes::about(&ctx.p.name, &a.full(), 3)? {
+            let l = format!("   note  {} {} {}  {}  n:{}
+", crate::notes::day(n.at), n.kind, n.outcome, n.text, n.id);
+            if text.len() + l.len() <= cap {
+                text.push_str(&l);
+            }
+        }
+    }
     if level >= 3 {
         text = card::card(&ctx.p, ctx.side.as_ref(), &a, 3, cap - text.len())?;
     }

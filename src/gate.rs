@@ -15,6 +15,7 @@ pub enum Status {
     Stale,
     Ambiguous,
     Partial,
+    Underpowered,
 }
 
 impl Status {
@@ -26,6 +27,7 @@ impl Status {
             Status::Stale => "stale",
             Status::Ambiguous => "ambiguous",
             Status::Partial => "partial",
+            Status::Underpowered => "underpowered",
         }
     }
 }

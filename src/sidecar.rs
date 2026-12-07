@@ -7,7 +7,7 @@ use crate::paths;
 use rusqlite::{Connection, OpenFlags};
 use std::path::PathBuf;
 
-pub const ENRICH_VERSION: &str = "5";
+pub const ENRICH_VERSION: &str = "6";
 
 pub const SCHEMA: &str = "
 create table meta(k text primary key, v text not null) without rowid;
@@ -85,5 +85,58 @@ impl Side {
             out.push(r.map_err(|e| side_sql("read facts", e))?);
         }
         Ok(out)
+    }
+}
+
+pub struct CommitRow {
+    pub hash: String,
+    pub author_time: i64,
+    pub class: String,
+    pub subject: String,
+    /// Hunk contexts git printed for this file in this commit (newest commits only).
+    pub ctx: Option<String>,
+}
+
+impl Side {
+    pub fn count(&self, table: &str) -> i64 {
+        self.con.query_row(&format!("select count(*) from {table}"), [], |r| r.get(0)).unwrap_or(0)
+    }
+
+    pub fn file_id(&self, path: &str) -> Option<i64> {
+        self.con.query_row("select id from hfiles where path = ?1", [path], |r| r.get(0)).ok()
+    }
+
+    pub fn file_commits(&self, file_id: i64) -> i64 {
+        self.con.query_row("select count(*) from touches where file_id = ?1", [file_id], |r| r.get(0)).unwrap_or(0)
+    }
+
+    /// Commits that touched a file, newest first. One index range read on `touches`.
+    pub fn commits_for(&self, file_id: i64, limit: usize) -> Res<Vec<CommitRow>> {
+        let mut st = self
+            .con
+            .prepare_cached(
+                "select c.hash, c.author_time, c.class, c.subject, h.ctx from touches t join commits c on c.id = t.commit_id \
+                 left join hunks h on h.file_id = t.file_id and h.commit_id = t.commit_id where t.file_id = ?1 order by t.commit_id limit ?2",
+            )
+            .map_err(|e| side_sql("read history", e))?;
+        let rows = st
+            .query_map(rusqlite::params![file_id, limit as i64], |r| {
+                Ok(CommitRow { hash: r.get(0)?, author_time: r.get(1)?, class: r.get(2)?, subject: r.get(3)?, ctx: r.get(4)? })
+            })
+            .map_err(|e| side_sql("read history", e))?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| side_sql("read history", e))
+    }
+
+    /// Files that changed in the same commits as this one, with how many commits they shared.
+    pub fn partners(&self, file_id: i64, limit: usize) -> Res<Vec<(String, i64)>> {
+        let mut st = self
+            .con
+            .prepare_cached(
+                "select f.path, x.n from (select b other, n from cochange where a = ?1 union all select a other, n from cochange where b = ?1) x \
+                 join hfiles f on f.id = x.other order by x.n desc, f.path limit ?2",
+            )
+            .map_err(|e| side_sql("read co-change", e))?;
+        let rows = st.query_map(rusqlite::params![file_id, limit as i64], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| side_sql("read co-change", e))?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| side_sql("read co-change", e))
     }
 }
