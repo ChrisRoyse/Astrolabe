@@ -186,7 +186,7 @@ A query that would need work the sidecar does not hold returns a typed status. I
 | `ledger` | Per session: receipts already sent (pruned when the session ends) |
 | `notes` | Records written through `record` |
 
-As built (decision #1168): the sidecar holds `meta`, `spans` and `facts` only. Exact views are read from the base's edge indexes, cards are rendered per call (under 8 ms p95 on the largest qualification repository), and the session ledger is in the server's memory. A table from the list above is added only with a measurement that shows the query path needs it.
+As built (decisions #1168, #1170): the sidecar holds `meta`, `spans`, `facts`, the history tables (`commits`, `hfiles`, `touches`, `cochange`, `hunks`), `kernel`, `motifs`, `recipes` and `names`; notes are in their own file so that re-indexing keeps them. Exact views are read from the base's edge indexes, cards are rendered per call (under 8 ms p95 on the largest qualification repository), and the session ledger is in the server's memory. A table from the list above is added only with a measurement that shows the query path needs it.
 
 ### 4.5 Resource budgets (binding)
 
@@ -351,7 +351,7 @@ By contrast, on the relation each question asks about, and never on outcomes.
 
 ### 6.4 The kernel, conventions and recipes
 
-**Kernel.** The smallest set of symbols from which the rest of the graph's neighbour structure can be recovered, accepted only if kernel-first search recovers at least 0.95 of the true neighbours on queries not used to build it. On six earlier corpora the kernel was 10% to 14% of the records. For code this is [projected]. `orient` is built from the kernel, and `context` routes through it first.
+**Kernel.** The smallest set of symbols from which the rest of the graph's neighbour structure can be recovered, accepted only if kernel-first search recovers at least 0.95 of the true neighbours on queries not used to build it. On six earlier corpora the kernel was 10% to 14% of the records. `orient` is built from the kernel, and `context` routes through it first. As built (decision #1170): a neighbour is recovered when it is a kernel member or adjacent to one; the graph is symbols joined by resolver-backed calls, method ownership, inherits, implements and overrides; measured on kubernetes the kernel is 11.3% of linked symbols with held-out recall 0.953 [measured]. Where the gate is not met `orient` shows the most-called symbols.
 
 **Conventions (motifs).** A pattern that recurs with high support: "every handler in `api/` registers in `routes.rs`", "every public type in this package has a `Display` implementation", "a change to a migration always comes with a change to the schema file". Each is stored with its support count, its exemplars and its exceptions, all as receipts. `check` compares a diff against them.
 
