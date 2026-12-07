@@ -1,5 +1,3 @@
-/target/
-/evidence/tmp/
-*.db
+/target
+*.astro.db
 *.vec
-.env
