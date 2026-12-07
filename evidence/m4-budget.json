@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "check": "idle working set MB",
+      "measured": 4.2,
+      "threshold": 60.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes while idle",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "peak working set while serving MB",
+      "measured": 20.7,
+      "threshold": 150.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes after serving",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "open warm p95 ms",
+      "measured": 1.33,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "text query warm p95 ms",
+      "measured": 5.42,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "explain warm p95 ms",
+      "measured": 3.3,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "trace (up, depth 2) warm p95 ms",
+      "measured": 3.2,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "locate warm p95 ms",
+      "measured": 9.09,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "orient warm p95 ms",
+      "measured": 6.69,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "history warm p95 ms",
+      "measured": 2.46,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "impact (one atom) warm p95 ms",
+      "measured": 3.61,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "impact (one file) warm p95 ms",
+      "measured": 3.15,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "check (one file) warm p95 ms",
+      "measured": 2.75,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "context (a task sentence) warm p95 ms",
+      "measured": 14.26,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "a card already sent is replaced by its receipt",
+      "measured": {
+        "first_bytes": 1169,
+        "saved_tokens": 335,
+        "second_bytes": 177
+      },
+      "threshold": "saved > 0",
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "calls": 443,
+    "file": "pkg/kubelet/kubelet.go",
+    "idle_private_mb": 0.8,
+    "open_first_call_ms": 1.07,
+    "project": "qual-kubernetes",
+    "served_private_mb": 3.7,
+    "served_working_set_mb": 8.4,
+    "source": "operating-system process counters read by the probe process",
+    "statuses_seen": [
+      "candidate",
+      "exact",
+      "partial"
+    ]
+  },
+  "probe": "budget",
+  "version": "0.1.0"
+}

@@ -1,0 +1,32 @@
+{
+ "suite": "A6",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "window_commits": 20,
+ "commits_checked": 1010,
+ "commits_with_a_finding": 75,
+ "all": {
+  "findings": 75,
+  "borne_out": 21,
+  "precision": 0.28,
+  "ci95": [
+   0.1824,
+   0.3956
+  ],
+  "control_rate": 0.3073
+ },
+ "companion": null,
+ "folder_companion": null,
+ "recipe": {
+  "findings": 75,
+  "borne_out": 21,
+  "precision": 0.28,
+  "ci95": [
+   0.1824,
+   0.3956
+  ],
+  "control_rate": 0.3073
+ },
+ "restore_exit": 0
+}

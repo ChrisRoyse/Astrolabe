@@ -1,0 +1,124 @@
+{
+  "checks": [
+    {
+      "check": "the installed base is a supported version",
+      "measured": "0.12.1",
+      "threshold": [
+        "0.12.1"
+      ],
+      "verdict": "met"
+    },
+    {
+      "check": "an unsupported base version is refused",
+      "measured": "base_version_unsupported",
+      "threshold": "base_version_unsupported",
+      "verdict": "met"
+    },
+    {
+      "check": "a missing base is a typed failure",
+      "measured": "base_spawn_failed",
+      "threshold": "base_spawn_failed",
+      "verdict": "met"
+    },
+    {
+      "check": "a declared peak above the ceiling is refused",
+      "measured": "lease_refused",
+      "threshold": "lease_refused",
+      "verdict": "met"
+    },
+    {
+      "check": "a second index job returns busy",
+      "measured": "busy",
+      "threshold": "busy",
+      "verdict": "met"
+    },
+    {
+      "check": "the lease is released when its holder lets go",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "an unknown schema is refused",
+      "measured": "status error · 0 items · code base_schema_unsupported",
+      "threshold": "error base_schema_unsupported",
+      "verdict": "met"
+    },
+    {
+      "check": "probe projects are removed from the base store",
+      "measured": [
+        false,
+        false
+      ],
+      "threshold": [
+        false,
+        false
+      ],
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "index",
+        "after": {
+          "code": "base_version_unsupported",
+          "db": false,
+          "exit": 1
+        },
+        "before": false,
+        "boundary": "base reports 9.9.9"
+      },
+      {
+        "action": "index",
+        "after": {
+          "code": "base_spawn_failed",
+          "db": false,
+          "exit": 1
+        },
+        "before": false,
+        "boundary": "base binary missing"
+      },
+      {
+        "action": "index",
+        "after": {
+          "code": "lease_refused",
+          "db": false,
+          "exit": 1
+        },
+        "before": false,
+        "boundary": "ceiling 100 MB, declared 256 MB"
+      },
+      {
+        "action": "index",
+        "after": {
+          "code": "busy",
+          "db": false,
+          "exit": 1
+        },
+        "before": "held, declared 64 MB",
+        "boundary": "lease held elsewhere"
+      },
+      {
+        "action": "index",
+        "after": {
+          "db": true,
+          "err": "",
+          "exit": 0,
+          "out": "{\"base_wall_ms\":1267,\"declared_peak_mb\":256,\"edges\":16,\"enrich\":{\"cochange_pairs\":0,\"commits\":0,\"conventions\":{\"companion\":0,\"extends\":0,\"folder_companion\":0,\"names\":14,\"recipes\":0,\"sibling_test\":0},\"declared_peak_mb\":512,\"files\":1,\"files_changed\":0,\"files_skipped\":0,\"hunk_commits\":0,\"kernel\":{\"admitted\":false,\"connected\":0,\"heldout_queries\":0,\"heldout_recall\":0.0,\"heldout_recall_low\":0.0,\"reason\":\"too few connected symbols to measure a kernel\",\"size\":0,\"symbols\":13,\"train_cover\":0.0},\"project\":\"fsv-guard-44112\",\"sidecar_bytes\":77824,\"source_bytes_read\":25,\"spans\":2,\"touches\":0,\"wall_ms\":38},\"files\":1,\"nodes\":17,\"project\":\"fsv-guard-44112\"}"
+        },
+        "before": false,
+        "boundary": "lease released"
+      },
+      {
+        "action": "open through the server",
+        "after": "status error · 0 items · code base_schema_unsupported",
+        "before": "file created",
+        "boundary": "database with user_version 99"
+      }
+    ],
+    "source": "exit codes and failure records of the spawned binary; files in the base store"
+  },
+  "probe": "guard",
+  "version": "0.1.0"
+}

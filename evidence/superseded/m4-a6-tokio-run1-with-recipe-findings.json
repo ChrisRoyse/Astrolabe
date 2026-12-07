@@ -1,0 +1,50 @@
+{
+ "suite": "A6",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "cut_commit": "04c271850874a63e9bfc4fef75192c8c1a5164ac",
+ "window_commits": 20,
+ "commits_checked": 967,
+ "commits_with_a_finding": 489,
+ "all": {
+  "findings": 546,
+  "borne_out": 442,
+  "precision": 0.8095,
+  "ci95": [
+   0.774,
+   0.8416
+  ],
+  "control_rate": 0.7946
+ },
+ "companion": {
+  "findings": 57,
+  "borne_out": 19,
+  "precision": 0.3333,
+  "ci95": [
+   0.214,
+   0.4706
+  ],
+  "control_rate": 0.3053
+ },
+ "folder_companion": {
+  "findings": 4,
+  "borne_out": 0,
+  "precision": 0.0,
+  "ci95": [
+   0.0,
+   0.6024
+  ],
+  "control_rate": 0.05
+ },
+ "recipe": {
+  "findings": 485,
+  "borne_out": 423,
+  "precision": 0.8722,
+  "ci95": [
+   0.8391,
+   0.9006
+  ],
+  "control_rate": 0.8582
+ },
+ "restore_exit": 0
+}

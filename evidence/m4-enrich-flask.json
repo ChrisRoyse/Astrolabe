@@ -1,0 +1,70 @@
+{
+  "checks": [
+    {
+      "check": "enrich exits cleanly",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "enrich peak working set MB",
+      "measured": 11.9,
+      "threshold": 1024.0,
+      "verdict": "met"
+    },
+    {
+      "check": "enrich wall seconds",
+      "measured": 0.54,
+      "threshold": 4.4,
+      "verdict": "met"
+    },
+    {
+      "check": "sidecar size as % of the base database",
+      "measured": 10.85,
+      "threshold": 30.0,
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "most_child_processes": 3,
+    "peak_private_mb": 6.1,
+    "project": "qual-flask",
+    "result": {
+      "cochange_pairs": 3240,
+      "commits": 3832,
+      "conventions": {
+        "companion": 59,
+        "extends": 0,
+        "folder_companion": 1,
+        "names": 1188,
+        "recipes": 1,
+        "sibling_test": 0
+      },
+      "declared_peak_mb": 512,
+      "files": 213,
+      "files_changed": 0,
+      "files_skipped": 0,
+      "hunk_commits": 1500,
+      "kernel": {
+        "admitted": false,
+        "connected": 551,
+        "heldout_queries": 115,
+        "heldout_recall": 0.9569521782565262,
+        "heldout_recall_low": 0.9324024112413852,
+        "reason": "held-out recall 0.957 (lower bound 0.932) is under 0.95",
+        "size": 75,
+        "symbols": 979,
+        "train_cover": 0.9813796219071425
+      },
+      "project": "qual-flask",
+      "sidecar_bytes": 1159168,
+      "source_bytes_read": 1185935,
+      "spans": 1948,
+      "touches": 9322,
+      "wall_ms": 532
+    },
+    "source": "process counters of the enrich process polled every 25 ms by the probe; file sizes from the file system"
+  },
+  "probe": "enrich",
+  "version": "0.1.0"
+}

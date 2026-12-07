@@ -1,0 +1,50 @@
+{
+ "suite": "A6",
+ "project": "qual-kubernetes",
+ "seed": 20261207,
+ "cut_commit": "b2c68cf95c5389e5fa348fe2081415932cbd9a43",
+ "window_commits": 20,
+ "commits_checked": 1037,
+ "commits_with_a_finding": 233,
+ "all": {
+  "findings": 334,
+  "borne_out": 185,
+  "precision": 0.5539,
+  "ci95": [
+   0.4988,
+   0.608
+  ],
+  "control_rate": 0.3945
+ },
+ "companion": {
+  "findings": 139,
+  "borne_out": 54,
+  "precision": 0.3885,
+  "ci95": [
+   0.3071,
+   0.4748
+  ],
+  "control_rate": 0.2133
+ },
+ "folder_companion": {
+  "findings": 45,
+  "borne_out": 19,
+  "precision": 0.4222,
+  "ci95": [
+   0.2766,
+   0.5785
+  ],
+  "control_rate": 0.1756
+ },
+ "recipe": {
+  "findings": 150,
+  "borne_out": 112,
+  "precision": 0.7467,
+  "ci95": [
+   0.6693,
+   0.8141
+  ],
+  "control_rate": 0.628
+ },
+ "restore_exit": 0
+}

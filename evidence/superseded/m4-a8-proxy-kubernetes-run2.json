@@ -1,0 +1,119 @@
+{
+ "suite": "A8 scripted arm (no model)",
+ "project": "qual-kubernetes",
+ "seed": 20261207,
+ "cut_commit": "b2c68cf95c5389e5fa348fe2081415932cbd9a43",
+ "eligible_commits": 595,
+ "tokenizer": "cl100k_base",
+ "arms": {
+  "file_tools": {
+   "tasks": 150,
+   "found": 26,
+   "found_rate": 0.1733,
+   "found_ci95": [
+    0.1165,
+    0.2436
+   ],
+   "first": 1,
+   "first_rate": 0.0067,
+   "tokens_mean": 3338.2,
+   "tokens_per_found": 19258.7
+  },
+  "base_alone": {
+   "tasks": 150,
+   "found": 71,
+   "found_rate": 0.4733,
+   "found_ci95": [
+    0.3913,
+    0.5564
+   ],
+   "first": 30,
+   "first_rate": 0.2,
+   "tokens_mean": 952.1,
+   "tokens_per_found": 2011.6
+  },
+  "astrolabe": {
+   "tasks": 150,
+   "found": 85,
+   "found_rate": 0.5667,
+   "found_ci95": [
+    0.4834,
+    0.6473
+   ],
+   "first": 38,
+   "first_rate": 0.2533,
+   "tokens_mean": 840.0,
+   "tokens_per_found": 1482.3
+  }
+ },
+ "astrolabe_minus_base": {
+  "found": {
+   "mean": 0.0933,
+   "ci95": [
+    0.0067,
+    0.18
+   ]
+  },
+  "tokens": {
+   "mean": -112.1867,
+   "ci95": [
+    -209.3067,
+    -14.56
+   ]
+  }
+ },
+ "astrolabe_minus_file_tools": {
+  "found": {
+   "mean": 0.3933,
+   "ci95": [
+    0.2933,
+    0.4867
+   ]
+  },
+  "tokens": {
+   "mean": -2498.2133,
+   "ci95": [
+    -2693.4333,
+    -2317.6133
+   ]
+  }
+ },
+ "caveat": "the graph is indexed at HEAD for every arm; Astrolabe's history is read as of the cut",
+ "restore_exit": 0,
+ "examples": [
+  {
+   "task": "kubelet: report status of containers removed from the pod spec",
+   "truth": [
+    "pkg/kubelet/kubelet_pods.go",
+    "pkg/kubelet/status/status_manager.go"
+   ]
+  },
+  {
+   "task": "component-helpers: do not add ephemeral storage from extra node allocatable resources if not specified in the spec.",
+   "truth": [
+    "staging/src/k8s.io/component-helpers/resource/helpers.go"
+   ]
+  },
+  {
+   "task": "KEP-5491: promote optimized list attribute constraints to incubating",
+   "truth": [
+    "staging/src/k8s.io/dynamic-resource-allocation/structured/internal/incubating/allocator_incubating.go",
+    "staging/src/k8s.io/dynamic-resource-allocation/structured/internal/incubating/attributevalues.go",
+    "staging/src/k8s.io/dynamic-resource-allocation/structured/internal/incubating/constraint.go"
+   ]
+  },
+  {
+   "task": "cluster/gce: fail the easy-rsa download on an HTTP error",
+   "truth": [
+    "cluster/gce/util.sh"
+   ]
+  },
+  {
+   "task": "Update CSI node health check for unknown and healthy values",
+   "truth": [
+    "pkg/apis/storage/validation/validation.go",
+    "pkg/volume/csi/csi_client.go"
+   ]
+  }
+ ]
+}

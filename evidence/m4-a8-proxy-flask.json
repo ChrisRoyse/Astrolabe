@@ -1,0 +1,115 @@
+{
+ "suite": "A8 scripted arm (no model)",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "eligible_commits": 249,
+ "tokenizer": "cl100k_base",
+ "arms": {
+  "file_tools": {
+   "tasks": 150,
+   "found": 123,
+   "found_rate": 0.82,
+   "found_ci95": [
+    0.749,
+    0.8779
+   ],
+   "first": 13,
+   "first_rate": 0.0867,
+   "tokens_mean": 4438.5,
+   "tokens_per_found": 5412.8
+  },
+  "base_alone": {
+   "tasks": 150,
+   "found": 87,
+   "found_rate": 0.58,
+   "found_ci95": [
+    0.4968,
+    0.66
+   ],
+   "first": 34,
+   "first_rate": 0.2267,
+   "tokens_mean": 585.5,
+   "tokens_per_found": 1009.5
+  },
+  "astrolabe": {
+   "tasks": 150,
+   "found": 103,
+   "found_rate": 0.6867,
+   "found_ci95": [
+    0.6059,
+    0.7598
+   ],
+   "first": 55,
+   "first_rate": 0.3667,
+   "tokens_mean": 669.5,
+   "tokens_per_found": 974.9
+  }
+ },
+ "astrolabe_minus_base": {
+  "found": {
+   "mean": 0.1067,
+   "ci95": [
+    0.0267,
+    0.1867
+   ]
+  },
+  "tokens": {
+   "mean": 83.94,
+   "ci95": [
+    42.2467,
+    123.7733
+   ]
+  }
+ },
+ "astrolabe_minus_file_tools": {
+  "found": {
+   "mean": -0.1333,
+   "ci95": [
+    -0.22,
+    -0.0467
+   ]
+  },
+  "tokens": {
+   "mean": -3769.0667,
+   "ci95": [
+    -4805.3733,
+    -2903.5733
+   ]
+  }
+ },
+ "caveat": "the graph is indexed at HEAD for every arm; Astrolabe's history is read as of the cut",
+ "restore_exit": 0,
+ "examples": [
+  {
+   "task": "get_cookie_name in SessionInterface for easier overriding in SecureCookieSessionInterface",
+   "truth": [
+    "src/flask/sessions.py"
+   ]
+  },
+  {
+   "task": "Added python type annotation and return type.",
+   "truth": [
+    "src/flask/sansio/app.py"
+   ]
+  },
+  {
+   "task": "update json.dumps for http_date changes",
+   "truth": [
+    "src/flask/json/__init__.py"
+   ]
+  },
+  {
+   "task": "fix type hint for `cli_runner.invoke`",
+   "truth": [
+    "src/flask/testing.py"
+   ]
+  },
+  {
+   "task": "send_file doesn't allow StringIO",
+   "truth": [
+    "src/flask/helpers.py"
+   ]
+  }
+ ]
+}

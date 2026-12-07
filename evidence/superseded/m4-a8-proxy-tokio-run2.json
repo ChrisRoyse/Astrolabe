@@ -1,0 +1,123 @@
+{
+ "suite": "A8 scripted arm (no model)",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "cut_commit": "04c271850874a63e9bfc4fef75192c8c1a5164ac",
+ "eligible_commits": 618,
+ "tokenizer": "cl100k_base",
+ "arms": {
+  "file_tools": {
+   "tasks": 150,
+   "found": 94,
+   "found_rate": 0.6267,
+   "found_ci95": [
+    0.544,
+    0.7042
+   ],
+   "first": 12,
+   "first_rate": 0.08,
+   "tokens_mean": 2477.0,
+   "tokens_per_found": 3952.6
+  },
+  "base_alone": {
+   "tasks": 150,
+   "found": 91,
+   "found_rate": 0.6067,
+   "found_ci95": [
+    0.5237,
+    0.6853
+   ],
+   "first": 45,
+   "first_rate": 0.3,
+   "tokens_mean": 645.5,
+   "tokens_per_found": 1064.1
+  },
+  "astrolabe": {
+   "tasks": 150,
+   "found": 104,
+   "found_rate": 0.6933,
+   "found_ci95": [
+    0.6129,
+    0.7659
+   ],
+   "first": 60,
+   "first_rate": 0.4,
+   "tokens_mean": 576.9,
+   "tokens_per_found": 832.1
+  }
+ },
+ "astrolabe_minus_base": {
+  "found": {
+   "mean": 0.0867,
+   "ci95": [
+    0.0267,
+    0.1533
+   ]
+  },
+  "tokens": {
+   "mean": -68.6467,
+   "ci95": [
+    -99.8267,
+    -39.8267
+   ]
+  }
+ },
+ "astrolabe_minus_file_tools": {
+  "found": {
+   "mean": 0.0667,
+   "ci95": [
+    -0.0267,
+    0.1533
+   ]
+  },
+  "tokens": {
+   "mean": -1900.0667,
+   "ci95": [
+    -2020.4667,
+    -1779.0933
+   ]
+  }
+ },
+ "caveat": "the graph is indexed at HEAD for every arm; Astrolabe's history is read as of the cut",
+ "restore_exit": 0,
+ "examples": [
+  {
+   "task": "sync: avoid atomic reader count in broadcast slots",
+   "truth": [
+    "benches/sync_broadcast.rs",
+    "tokio/src/sync/broadcast.rs"
+   ]
+  },
+  {
+   "task": "time: expire timers directly on shutdown without rotating wheel",
+   "truth": [
+    "tokio/src/runtime/time/wheel/mod.rs",
+    "tokio/src/runtime/time_alt/wheel/mod.rs"
+   ]
+  },
+  {
+   "task": "fs: reject zero max buffer size",
+   "truth": [
+    "tokio/src/fs/file.rs"
+   ]
+  },
+  {
+   "task": "time: use ticks instead of Instant in internal timer APIs",
+   "truth": [
+    "tokio/src/runtime/driver.rs",
+    "tokio/src/runtime/time/entry.rs",
+    "tokio/src/runtime/time_alt/timer.rs",
+    "tokio/src/time/sleep.rs"
+   ]
+  },
+  {
+   "task": "rt: remove `allow(dead_code)` after `JoinSet` stabilization",
+   "truth": [
+    "tokio/src/runtime/task/core.rs",
+    "tokio/src/runtime/task/list.rs",
+    "tokio/src/runtime/task/mod.rs",
+    "tokio/src/util/sharded_list.rs"
+   ]
+  }
+ ]
+}

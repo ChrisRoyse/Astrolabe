@@ -1,0 +1,14 @@
+{
+ "suite": "A6",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "window_commits": 20,
+ "commits_checked": 1010,
+ "commits_with_a_finding": 0,
+ "all": null,
+ "companion": null,
+ "folder_companion": null,
+ "recipe": null,
+ "restore_exit": 0
+}
