@@ -133,9 +133,9 @@ fn neighbours(p: &Project, a: &Atom) -> Res<String> {
     Ok(s)
 }
 
-/// The atom's bytes from the working tree, by byte span when the sidecar has one.
-/// Returns `None` when the file changed since indexing. Reads at most `max` bytes.
-pub fn body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<String>> {
+/// The atom's bytes from the working tree, by byte span when the sidecar has one, and whether
+/// they were cut at `max`. `None` when the file changed since indexing.
+fn read(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<(String, bool)>> {
     if a.file.is_empty() || gate::file_state(p, &a.file)? != FileState::Clean {
         return Ok(None);
     }
@@ -146,12 +146,70 @@ pub fn body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Optio
     if f.seek(SeekFrom::Start(start as u64)).is_err() || f.read_exact(&mut buf).is_err() {
         return Ok(None);
     }
-    let mut text = String::from_utf8_lossy(&buf).to_string();
-    if want < (end - start) as usize {
+    Ok(Some((String::from_utf8_lossy(&buf).to_string(), want < (end - start) as usize)))
+}
+
+const CUT: &str = "   … cut for the budget; `open` the receipt for the rest\n";
+
+/// The atom's source. Reads at most `max` bytes and says so when that cut it short.
+pub fn body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<String>> {
+    let Some((mut text, cut)) = read(p, side, a, max)? else { return Ok(None) };
+    if cut {
         if let Some(i) = text.rfind('\n') {
             text.truncate(i + 1);
         }
-        text.push_str("   … cut for the budget; `open` the receipt for the rest\n");
+        text.push_str(CUT);
+    }
+    Ok(Some(text))
+}
+
+/// A leading docstring (a triple-quoted block right after the signature) reduced to its first
+/// line, with the number of lines left out stated. Everything else is unchanged.
+fn without_docstring(text: &str) -> String {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let opens = |l: &str| -> Option<&'static str> {
+        let t = l.trim_start().trim_start_matches(['r', 'b', 'u', 'f', 'R', 'B', 'U', 'F']);
+        ["\"\"\"", "'''"].into_iter().find(|q| t.starts_with(q))
+    };
+    for (i, l) in lines.iter().enumerate().skip(1).take(40) {
+        let Some(q) = opens(l) else {
+            if l.trim().is_empty() || !lines[..i].iter().rev().find(|x| !x.trim().is_empty()).is_some_and(|x| x.trim_end().ends_with(':')) {
+                continue;
+            }
+            return text.to_string(); // a statement came first: there is no docstring
+        };
+        if !lines[..i].iter().rev().find(|x| !x.trim().is_empty()).is_some_and(|x| x.trim_end().ends_with(':')) || l.matches(q).count() >= 2 {
+            return text.to_string();
+        }
+        let Some(j) = lines.iter().enumerate().skip(i + 1).find(|(_, x)| x.contains(q)).map(|x| x.0) else { return text.to_string() };
+        if j - i < 3 {
+            return text.to_string();
+        }
+        let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
+        let first = l.trim().trim_start_matches(|c: char| c.is_alphabetic()).trim_start_matches(q).trim();
+        let first = if first.is_empty() { lines[i + 1].trim() } else { first };
+        let mut out: String = lines[..i].concat();
+        out.push_str(&format!("{indent}{q}{first} …{q}  # {} more docstring lines left out\n", j - i));
+        out.push_str(&lines[j + 1..].concat());
+        return out;
+    }
+    text.to_string()
+}
+
+/// The atom's source for reading under a budget: the docstring is reduced to one line so the
+/// bytes go to the code, then it is cut at `max` on a line boundary.
+pub fn lean_body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<String>> {
+    let Some((text, cut)) = read(p, side, a, (max * 5).min(20_000))? else { return Ok(None) };
+    let mut text = without_docstring(&text);
+    if text.len() > max {
+        let mut at = max;
+        while !text.is_char_boundary(at) {
+            at -= 1;
+        }
+        text.truncate(text[..at].rfind('\n').map(|i| i + 1).unwrap_or(at));
+        text.push_str(CUT);
+    } else if cut {
+        text.push_str(CUT);
     }
     Ok(Some(text))
 }

@@ -4,7 +4,7 @@ A task is a commit that changed source and tests together. It is kept only if, w
 commit's tests applied to the parent commit, those tests fail, and with the commit's source
 changes applied as well, they pass. So each task has a check that the repository's own
 authors wrote, and a state in which it fails.
-Usage: python eval/solve_tasks.py <repository> <python-with-deps> <out.json> [commits]
+Usage: python eval/solve_tasks.py <repository> <python-with-deps> <out.json> [commits] [most_tasks]
 """
 import json
 import os
@@ -52,7 +52,8 @@ def drop(root, path):
     shutil.rmtree(path, ignore_errors=True)
 
 
-def main(root, python, out, limit):
+def main(root, python, out, limit, most=10**9):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     log = git(root, "log", "--no-merges", "-n", str(limit), "--name-status", "--format=%x01%H%x02%s%x02%b%x03")
     tasks, seen = [], 0
     for block in log.split("\x01")[1:]:
@@ -82,9 +83,12 @@ def main(root, python, out, limit):
         print(h[:8], "kept" if kept else f"dropped (before {before}, after {after})", subject[:70], flush=True)
         if kept:
             tasks.append({"commit": h, "subject": subject.strip(), "body": body.strip()[:800], "tests": tests, "test_side": test_side, "source": source, "failure_tail": tail[-600:]})
+            json.dump({"repository": root, "commits_read": limit, "candidates": seen, "tasks": tasks}, open(out, "w"), indent=1)
+            if len(tasks) >= most:
+                break
     json.dump({"repository": root, "commits_read": limit, "candidates": seen, "tasks": tasks}, open(out, "w"), indent=1)
     print("tasks", len(tasks), "of", seen, "candidates")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 600)
+    main(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 600, int(sys.argv[5]) if len(sys.argv) > 5 else 10**9)

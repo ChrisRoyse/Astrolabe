@@ -1,0 +1,366 @@
+{
+ "suite": "A8 solving arm, hidden tests, first extension (five injection moments: brief with orient+context+diagnose, edit, failure, names in thought)",
+ "stopped": "after 5 complete tasks of 12 plus one run; every arm had solved every task and the injected arm had saved no steps, so the run was stopped and the extension redesigned",
+ "complete_tasks": 5,
+ "arms": {
+  "copilot": {
+   "solved": 5,
+   "tasks": 5,
+   "tokens_mean": 690130,
+   "seconds_mean": 103.3,
+   "tool_calls_mean": 21.8,
+   "astrolabe_calls_mean": 0.4
+  },
+  "tools": {
+   "solved": 5,
+   "tasks": 5,
+   "tokens_mean": 667849,
+   "seconds_mean": 91.1,
+   "tool_calls_mean": 25,
+   "astrolabe_calls_mean": 1.8
+  },
+  "without": {
+   "solved": 5,
+   "tasks": 5,
+   "tokens_mean": 527715,
+   "seconds_mean": 70.8,
+   "tool_calls_mean": 22.4,
+   "astrolabe_calls_mean": 0
+  }
+ },
+ "runs": [
+  {
+   "tokens": 729895,
+   "turns": 18,
+   "tool_calls": 22,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 134.0,
+   "arm": "copilot",
+   "commit": "5fc3423ae5",
+   "subject": "Hide UNSET values in Context.invoke",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/core.py",
+    "tests/test_commands.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 722474,
+   "turns": 21,
+   "tool_calls": 28,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 107.7,
+   "arm": "tools",
+   "commit": "5fc3423ae5",
+   "subject": "Hide UNSET values in Context.invoke",
+   "solved": true,
+   "indexed": false,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/core.py",
+    "tests/test_commands.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 771805,
+   "turns": 23,
+   "tool_calls": 27,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 108.4,
+   "arm": "without",
+   "commit": "5fc3423ae5",
+   "subject": "Hide UNSET values in Context.invoke",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/core.py",
+    "tests/test_commands.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 577763,
+   "turns": 17,
+   "tool_calls": 21,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 89.4,
+   "arm": "tools",
+   "commit": "71f2bafa54",
+   "subject": "Strip all ANSI sequences",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "src/click/_compat.py",
+    "tests/test_compat.py",
+    "tests/test_formatting.py",
+    "tests/test_utils/test_style.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 507527,
+   "turns": 17,
+   "tool_calls": 22,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 64.9,
+   "arm": "without",
+   "commit": "71f2bafa54",
+   "subject": "Strip all ANSI sequences",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "src/click/_compat.py",
+    "tests/test_compat.py",
+    "tests/test_formatting.py",
+    "tests/test_utils/test_style.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 712040,
+   "turns": 22,
+   "tool_calls": 25,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 70.7,
+   "arm": "copilot",
+   "commit": "71f2bafa54",
+   "subject": "Strip all ANSI sequences",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "src/click/_compat.py",
+    "tests/test_compat.py",
+    "tests/test_formatting.py",
+    "tests/test_utils/test_style.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 390722,
+   "turns": 17,
+   "tool_calls": 20,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 57.0,
+   "arm": "without",
+   "commit": "fcd85032cf",
+   "subject": "Add functionality to hide the progress bar #2609 (#2727)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    ".gitignore",
+    "CHANGES.rst",
+    "src/click/_termui_impl.py",
+    "src/click/termui.py",
+    "tests/test_termui.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 540433,
+   "turns": 16,
+   "tool_calls": 17,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 70.2,
+   "arm": "copilot",
+   "commit": "fcd85032cf",
+   "subject": "Add functionality to hide the progress bar #2609 (#2727)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [],
+   "touched_true_source": false
+  },
+  {
+   "tokens": 647712,
+   "turns": 20,
+   "tool_calls": 27,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 91.9,
+   "arm": "tools",
+   "commit": "fcd85032cf",
+   "subject": "Add functionality to hide the progress bar #2609 (#2727)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    ".gitignore",
+    "CHANGES.rst",
+    "src/click/_termui_impl.py",
+    "src/click/termui.py",
+    "tests/test_termui.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 806050,
+   "turns": 20,
+   "tool_calls": 25,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 104.8,
+   "arm": "copilot",
+   "commit": "f8c5a8efc1",
+   "subject": "Print `\\x04` and `\\x1a` input bytes as `^D` and `^Z` in `CliRunner`",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "docs/testing.md",
+    "src/click/testing.py",
+    "tests/test_testing.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 764658,
+   "turns": 20,
+   "tool_calls": 24,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 96.6,
+   "arm": "tools",
+   "commit": "f8c5a8efc1",
+   "subject": "Print `\\x04` and `\\x1a` input bytes as `^D` and `^Z` in `CliRunner`",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "docs/testing.md",
+    "src/click/testing.py",
+    "tests/test_testing.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 532761,
+   "turns": 19,
+   "tool_calls": 25,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 73.9,
+   "arm": "without",
+   "commit": "f8c5a8efc1",
+   "subject": "Print `\\x04` and `\\x1a` input bytes as `^D` and `^Z` in `CliRunner`",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "docs/testing.md",
+    "src/click/testing.py",
+    "tests/test_testing.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 626637,
+   "turns": 19,
+   "tool_calls": 25,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 69.8,
+   "arm": "tools",
+   "commit": "a1235aacb1",
+   "subject": "Fix Zsh completions with colons (#2846)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/shell_completion.py",
+    "tests/test_shell_completion.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 435760,
+   "turns": 16,
+   "tool_calls": 18,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 50.0,
+   "arm": "without",
+   "commit": "a1235aacb1",
+   "subject": "Fix Zsh completions with colons (#2846)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/shell_completion.py",
+    "tests/test_shell_completion.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 662233,
+   "turns": 16,
+   "tool_calls": 20,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 137.0,
+   "arm": "copilot",
+   "commit": "a1235aacb1",
+   "subject": "Fix Zsh completions with colons (#2846)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/shell_completion.py",
+    "tests/test_shell_completion.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 640153,
+   "turns": 22,
+   "tool_calls": 21,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 90.5,
+   "arm": "without",
+   "commit": "a09c1c655e",
+   "subject": "fix: show custom error message in prompt with hide_input=True",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/termui.py",
+    "tests/test_termui.py"
+   ],
+   "touched_true_source": true
+  }
+ ],
+ "why_superseded": [
+  "A transcript read afterwards showed the agent fetching the upstream fix from GitHub with curl and applying it, so `solved` here does not measure solving. Later runs are sealed (eval/sealed.ts).",
+  "Notes recorded by the injected arm in an earlier run of the same tasks were still on disk (notes outlive `forget`), so its briefs may have carried failures from that run. Later runs delete the notes file."
+ ]
+}

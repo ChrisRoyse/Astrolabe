@@ -31,6 +31,10 @@ PI = os.environ.get("SOLVE_PI", "pi.cmd" if os.name == "nt" else "pi")
 ARMS = os.environ.get("SOLVE_ARMS", "copilot,tools,without").split(",")
 # Hidden: the agent is given the change to make and is not told which tests will judge it.
 HIDDEN = os.environ.get("SOLVE_HIDDEN", "1") == "1"
+# Every arm runs sealed: no network and no reading of commits other than those behind HEAD.
+SEAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sealed.ts")
+# Where each run's assistant and tool messages are kept, for reading what the agent did.
+KEEP = os.environ.get("SOLVE_TRANSCRIPTS", "")
 
 
 def prompt(task, python):
@@ -45,20 +49,22 @@ def prompt(task, python):
             f"Run them from the repository root with bash:\n  PYTHONPATH={path} \"{python}\" -m pytest -q -x -p no:cacheprovider {tests}\nStop when they pass.")
 
 
-def agent(tree, text, agent_dir, copilot):
+def agent(tree, text, agent_dir, copilot, tag=""):
     env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1", ASTROLABE_COPILOT="on" if copilot else "off")
     t = time.time()
     used = {"tokens": 0, "turns": 0, "tool_calls": 0, "astrolabe_calls": 0, "timed_out": False}
     try:
-        r = subprocess.run([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-p", "--yolo", "--no-session", "--mode", "json", text],
+        r = subprocess.run([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", text],
                            cwd=tree, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=TIMEOUT)
         out = r.stdout
     except subprocess.TimeoutExpired as e:
         used["timed_out"] = True
         out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-    for line in out.split("\n"):
-        if not line.startswith('{"type":"message_end"'):
-            continue
+    ends = [l for l in out.split("\n") if l.startswith('{"type":"message_end"')]
+    if KEEP and tag:
+        os.makedirs(KEEP, exist_ok=True)
+        open(os.path.join(KEEP, tag + ".jsonl"), "w", encoding="utf-8").write("\n".join(ends))
+    for line in ends:
         try:
             m = json.loads(line).get("message", {})
         except json.JSONDecodeError:
@@ -86,7 +92,7 @@ def one(root, task, python, arm, idx):
         if arm != "without":
             r = subprocess.run([BIN, "ensure", tree], capture_output=True, text=True, encoding="utf-8")
             project = r.stdout.strip().split(" ")[1] if r.returncode == 0 and r.stdout.startswith("indexed") else None
-        used = agent(tree, prompt(task, python), AGENT_WITHOUT if arm == "without" else AGENT_WITH, arm == "copilot")
+        used = agent(tree, prompt(task, python), AGENT_WITHOUT if arm == "without" else AGENT_WITH, arm == "copilot", f"{task['commit'][:10]}-{arm}")
         changed = [l[3:] for l in git(tree, "status", "--porcelain").split("\n") if l.strip()]
         git(tree, "checkout", task["commit"], "--", *task["test_side"])
         code, tail = run_tests(python, tree, task["tests"])
@@ -95,6 +101,11 @@ def one(root, task, python, arm, idx):
     finally:
         if project:
             subprocess.run([BIN, "forget", project], capture_output=True)
+            # Notes outlive an index by design; a benchmark run must not hand its notes to the next.
+            for end in ("", "-wal", "-shm"):
+                note = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "side", f"{project}.notes.db{end}")
+                if os.path.exists(note):
+                    os.remove(note)
         drop(root, tree)
 
 
@@ -139,7 +150,8 @@ def main(tasks_file, python, out, n):
     report = {"suite": "A8 solving arm", "repository": root, "model": "qwen4-35b-a3b via the Pi harness", "seed": SEED, "timeout_s": TIMEOUT,
               "hidden_tests": HIDDEN, "arms": {a: summary(a) for a in ARMS},
               "differences": {f"{a}_minus_{b}": {k: paired(a, b, k) for k in ("solved", "tokens", "seconds")} for a, b in (("copilot", "without"), ("copilot", "tools"), ("tools", "without")) if a in ARMS and b in ARMS},
-              "caveat": "one run per task and arm; tasks are from one repository's history; the agent is told which tests to satisfy", "runs": rows}
+              "sealed": "web tools, network commands and git commands that read other commits are refused for every arm (eval/sealed.ts)",
+              "caveat": "one run per task and arm; tasks are from one repository's history", "runs": rows}
     json.dump(report, open(out, "w"), indent=1)
     for a in ARMS:
         print(a, json.dumps(report["arms"][a]))

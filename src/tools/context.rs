@@ -45,6 +45,28 @@ struct Joined {
     how: String,
 }
 
+/// Words of the task that are written as code names: `quoted`, dotted, CamelCase, snake_case,
+/// UPPER_CASE or followed by `(`. These are looked up exactly before any word search.
+fn code_names(task: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in task.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '.' | ':' | '`' | '('))) {
+        let quoted = raw.starts_with('`');
+        let called = raw.contains('(');
+        let w = raw.trim_matches(|c: char| matches!(c, '`' | '.' | ':' | '(')).split('(').next().unwrap_or("");
+        if w.len() < 3 || w.len() > 80 || !w.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') {
+            continue;
+        }
+        let inner_upper = w.chars().skip(1).any(char::is_uppercase) && w.chars().any(char::is_lowercase);
+        let all_upper = w.len() >= 4 && w.chars().all(|c| c.is_uppercase() || c == '_' || c.is_ascii_digit());
+        let dotted = w.contains('.') && !w.ends_with(|c: char| c.is_ascii_digit()) && w.split('.').all(|x| x.len() >= 2);
+        if (quoted || called || inner_upper || all_upper || dotted || w.contains('_') || w.contains("::")) && !out.iter().any(|x| x == w) {
+            out.push(w.to_string());
+        }
+    }
+    out.truncate(6);
+    out
+}
+
 fn callable(a: &Atom) -> bool {
     matches!(a.label.as_str(), "Function" | "Method")
 }
@@ -86,6 +108,19 @@ pub fn call(args: &Value) -> Res<String> {
         }
     }
     if !task.is_empty() {
+        // Names written as code in the task are looked up exactly, before anything is searched.
+        let mut one_of: Vec<Seed> = Vec::new();
+        for n in code_names(task) {
+            match atom::find(p, &n, None)? {
+                Found::One(a) if !seeds.iter().any(|s| s.atom.id == a.id) => seeds.push(Seed { atom: *a, why: "named in the task".to_string(), sure: true }),
+                Found::Many(l) if l.len() <= 4 => {
+                    let k = l.len();
+                    one_of.extend(l.into_iter().filter(|a| !a.is_test()).map(|a| Seed { atom: a, why: format!("one of {k} named `{n}`"), sure: false }));
+                }
+                _ => {}
+            }
+        }
+        let named = seeds.len() + one_of.len();
         // A sentence gets its word search below; a short phrase may be a name, so it gets `locate`'s too.
         let (hits, common) = locate::search(&ctx, task, SEEDS, task_words.len() <= 4)?;
         let mut leads: Vec<Seed> = Vec::new();
@@ -129,8 +164,10 @@ pub fn call(args: &Value) -> Res<String> {
             text.sort_by_key(|h| !matches!(h.atom.label.as_str(), "Function" | "Method" | "Class" | "Struct" | "Interface" | "Enum" | "Type"));
             leads.extend(text.into_iter().filter(|h| !h.atom.is_test() && !crate::pathkind::is_test(&h.atom.file)).map(|h| Seed { atom: h.atom, why: h.why, sure: false }));
         }
-        for lead in leads {
-            if seeds.len() < SEEDS && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {
+        // Where the task names its code, word matches are only a few extra leads.
+        let most = if named > 0 { (named + 3).min(SEEDS) } else { SEEDS };
+        for lead in one_of.into_iter().chain(leads) {
+            if seeds.len() < most && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {
                 seeds.push(lead);
             }
         }
@@ -236,7 +273,10 @@ pub fn call(args: &Value) -> Res<String> {
     // Seeds, then bodies with what is left.
     let heads: usize = seeds.iter().map(|s| card::brief(&s.atom, 1).len() + s.why.len() + 6).sum();
     let mut room = cap.saturating_sub(heads + tail.len() + 60);
-    let with_body = seeds.iter().filter(|s| callable(&s.atom)).take(BODIES).count().max(1);
+    // Bodies go to the seeds that are sure, when any callable one is; otherwise to the first leads.
+    let sure_only = seeds.iter().any(|s| s.sure && callable(&s.atom));
+    let wants = |s: &Seed| callable(&s.atom) && (s.sure || !sure_only);
+    let with_body = seeds.iter().filter(|s| wants(s)).take(BODIES).count().max(1);
     let each = room / with_body;
     let mut body = String::from("read\n");
     let mut stale: Vec<String> = Vec::new();
@@ -245,7 +285,7 @@ pub fn call(args: &Value) -> Res<String> {
         if !s.atom.file.is_empty() && !stale.contains(&s.atom.file) && gate::file_state(p, &s.atom.file)? == FileState::Stale {
             stale.push(s.atom.file.clone());
         }
-        let text = if callable(&s.atom) && bodies < BODIES && each >= 240 && room >= 240 { card::body(p, side, &s.atom, each.min(room).min(BODY_BYTES))? } else { None };
+        let text = if wants(s) && bodies < BODIES && each >= 240 && room >= 240 { card::lean_body(p, side, &s.atom, each.min(room).min(BODY_BYTES))? } else { None };
         match text {
             Some(t) => {
                 bodies += 1;
