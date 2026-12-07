@@ -26,8 +26,8 @@ There is no unit-test suite and no hosted CI. Verification code lives in the bin
 These are product invariants. A change that breaks one is rejected whatever else it achieves.
 
 - **One resident process.** No daemon, no watcher, no helper, no background thread pool. A child process exists only while the base indexes, one at a time.
-- **Memory.** At most 60 MB idle, 150 MB serving a query, 1 GiB while enriching.
-- **GPU.** None in the serving path. Optional training declares at most 1 GiB of VRAM and refuses if it cannot have it. The owner's local model fills the rest of the card.
+- **Memory.** The resident server: at most 60 MB idle, 150 MB serving a query. Indexing is a burst and may use system RAM and CPU freely (the base child as it needs, enrich 1 GiB by default); fast indexing matters.
+- **GPU. This is the hard limit.** None in the serving path. Optional training declares at most 1 GiB of VRAM and refuses if it cannot have it. The owner's local model fills the rest of the card.
 - **Twelve tools at most**, with all descriptions under 2,500 tokens.
 - **The base is used unmodified.** Never fork, vendor or patch `codebase-memory-mcp`. Read its database read-only.
 - **Exact first.** Answer from recorded graph facts before any learned ranking. Learned parts must beat lexical search and exact views on held-out data before they ship.

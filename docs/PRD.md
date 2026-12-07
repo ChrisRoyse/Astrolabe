@@ -197,7 +197,7 @@ As built (decision #1168): the sidecar holds `meta`, `spans` and `facts` only. E
 | Memory, idle | at most 60 MB | FSV budget probe before every commit |
 | Memory, serving a query | at most 150 MB | FSV budget probe on the largest qualification repository |
 | Memory, query encoder loaded | at most 200 MB more, released after 60 s idle | Lazy load, measured by the budget probe |
-| Memory, base index child (transient) | declared from the file count; default ceiling 4 GiB (decision #1166) | The lease refuses to start the child above the ceiling. Measured at M0: 0.10 GB, 0.19 GB and 3.07 GB on the three qualification repositories |
+| Memory, base index child (transient) | declared from the file count; system RAM and CPU are free to use while indexing, default ceiling 32 GiB (decisions #1166, #1169) | The lease refuses to start the child above the ceiling. Measured at M0: 0.10 GB, 0.19 GB and 3.07 GB on the three qualification repositories |
 | Memory, enrich | at most 1 GiB by default, configurable | Streaming passes over SQLite; no whole-graph structure in memory; a declared-peak lease refuses work that would exceed it |
 | VRAM, serving | 0 | No GPU code in the serving path |
 | VRAM, optional lens training | at most 1 GiB declared and enforced | Fixed small batch, a pre-flight allocation check, refusal if the device has less than the declared peak free. CPU is the default |

@@ -55,7 +55,8 @@ pub fn base_bin() -> Res<PathBuf> {
     })
 }
 
-/// Largest declared peak, in MB, a base index child may have (decision #1166).
+/// Largest declared peak, in MB, a base index child may have. System RAM is free to use
+/// while indexing; VRAM is the hard limit (decisions #1166, #1169).
 pub fn base_index_max_mb() -> u64 {
-    std::env::var("ASTROLABE_BASE_INDEX_MAX_MB").ok().and_then(|v| v.parse().ok()).unwrap_or(4096)
+    std::env::var("ASTROLABE_BASE_INDEX_MAX_MB").ok().and_then(|v| v.parse().ok()).unwrap_or(32_768)
 }
