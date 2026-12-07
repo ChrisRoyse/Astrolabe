@@ -1,0 +1,142 @@
+//! Full State Verification probes. Each runs the real binary on the real path, reads the
+//! source of truth back through a different route, and prints a JSON record with verdicts.
+
+mod budget;
+mod guard;
+mod manifest;
+mod openprobe;
+
+use crate::fail::{io, Fail, Res};
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+pub fn run(args: &[String]) -> i32 {
+    let name = args.first().map(String::as_str).unwrap_or("");
+    let rest = if args.is_empty() { args } else { &args[1..] };
+    let result = match name {
+        "budget" => budget::run(rest),
+        "manifest" => manifest::run(),
+        "open" => openprobe::run(),
+        "guard" => guard::run(),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard")),
+    };
+    match result {
+        Ok(record) => {
+            let missed = record["checks"].as_array().map(|c| c.iter().any(|x| x["verdict"] != "met")).unwrap_or(true);
+            println!("{}", serde_json::to_string_pretty(&record).unwrap_or_default());
+            i32::from(missed)
+        }
+        Err(f) => {
+            eprintln!("{}", f.json());
+            2
+        }
+    }
+}
+
+pub fn check(name: &str, met: bool, measured: Value, threshold: Value) -> Value {
+    json!({"check": name, "verdict": if met { "met" } else { "missed" }, "measured": measured, "threshold": threshold})
+}
+
+pub fn record(probe: &str, checks: Vec<Value>, extra: Value) -> Value {
+    json!({"probe": probe, "version": env!("CARGO_PKG_VERSION"), "checks": checks, "detail": extra})
+}
+
+fn exe() -> Res<PathBuf> {
+    std::env::current_exe().map_err(|e| io("no_exe", "find the running binary", e, "run the installed binary"))
+}
+
+/// The real server as a child process, spoken to over stdio like any MCP client.
+pub struct Server {
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<ChildStdout>,
+    next: u64,
+}
+
+impl Server {
+    pub fn start(cwd: Option<&Path>) -> Res<Server> {
+        let mut c = Command::new(exe()?);
+        c.arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        if let Some(d) = cwd {
+            c.current_dir(d);
+        }
+        let mut child = c.spawn().map_err(|e| io("probe_spawn_failed", "start the server", e, "check the binary"))?;
+        let stdin = child.stdin.take().ok_or_else(|| Fail::new("probe_spawn_failed", "no stdin", "retry"))?;
+        let stdout = BufReader::new(child.stdout.take().ok_or_else(|| Fail::new("probe_spawn_failed", "no stdout", "retry"))?);
+        let mut s = Server { child, stdin, stdout, next: 1 };
+        s.rpc("initialize", json!({"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "fsv", "version": "0"}}))?;
+        Ok(s)
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
+    pub fn rpc(&mut self, method: &str, params: Value) -> Res<Value> {
+        let id = self.next;
+        self.next += 1;
+        let msg = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+        writeln!(self.stdin, "{msg}").and_then(|_| self.stdin.flush()).map_err(|e| io("probe_io", "write to the server", e, "retry"))?;
+        let mut line = String::new();
+        self.stdout.read_line(&mut line).map_err(|e| io("probe_io", "read from the server", e, "retry"))?;
+        let v: Value = serde_json::from_str(line.trim())
+            .map_err(|e| Fail::new("probe_io", format!("the server answered `{}`: {e}", line.trim()), "retry"))?;
+        Ok(v["result"].clone())
+    }
+
+    /// Calls one tool and returns the packet text.
+    pub fn call(&mut self, tool: &str, args: Value) -> Res<String> {
+        let r = self.rpc("tools/call", json!({"name": tool, "arguments": args}))?;
+        Ok(r["content"][0]["text"].as_str().unwrap_or("").to_string())
+    }
+
+    pub fn stop(mut self) {
+        drop(self.stdin);
+        let _ = self.child.wait();
+    }
+}
+
+/// Runs this binary once with arguments and environment; returns (exit code, stdout, stderr).
+pub fn run_self(args: &[&str], env: &[(&str, &str)]) -> Res<(i32, String, String)> {
+    let mut c = Command::new(exe()?);
+    c.args(args).stdin(Stdio::null());
+    for (k, v) in env {
+        c.env(k, v);
+    }
+    let o = c.output().map_err(|e| io("probe_spawn_failed", "run the binary", e, "check the binary"))?;
+    Ok((o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).to_string(), String::from_utf8_lossy(&o.stderr).to_string()))
+}
+
+/// A scratch directory under the cache root, removed by exact path when the probe ends.
+pub struct Scratch {
+    pub dir: PathBuf,
+}
+
+impl Scratch {
+    pub fn new(tag: &str) -> Res<Scratch> {
+        let dir = crate::paths::root()?.join("fsv").join(format!("{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).map_err(|e| io("cache_unwritable", "create a scratch directory", e, "check ASTROLABE_HOME"))?;
+        Ok(Scratch { dir })
+    }
+
+    pub fn write(&self, rel: &str, text: &str) -> Res<PathBuf> {
+        let p = self.dir.join(rel);
+        if let Some(d) = p.parent() {
+            std::fs::create_dir_all(d).map_err(|e| io("cache_unwritable", "create a scratch folder", e, "check ASTROLABE_HOME"))?;
+        }
+        std::fs::write(&p, text).map_err(|e| io("cache_unwritable", "write a scratch file", e, "check ASTROLABE_HOME"))?;
+        Ok(p)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+pub fn status_of(packet: &str) -> String {
+    packet.split_whitespace().nth(1).unwrap_or("").to_string()
+}
