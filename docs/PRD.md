@@ -69,7 +69,7 @@ Each row becomes a requirement later in this document.
 
 | ID | Goal |
 |---|---|
-| G1 | Cut the tokens an agent spends per solved coding task by at least half against the unmodified base, at equal or better task success. |
+| G1 | Give the model the most meaning and understanding it needs to fully understand its question and act on it, in the fewest tokens that carry it, at equal or better task success than the unmodified base. The reduction achieved is reported, not targeted (decision #1167). |
 | G2 | Stay inside the resource budgets of §4.5 on every supported repository size. |
 | G3 | Serve all eleven task families of §3 through at most 12 tools whose combined descriptions cost at most 2,500 tokens. |
 | G4 | Release no `exact` answer that is wrong about the indexed bytes, and report the measured error rate of every other status. |
@@ -186,7 +186,7 @@ A query that would need work the sidecar does not hold returns a typed status. I
 | `ledger` | Per session: receipts already sent (pruned when the session ends) |
 | `notes` | Records written through `record` |
 
-Cards are stored rendered, with their token counts, so that building a packet to a budget is selection and concatenation.
+As built (decision #1168): the sidecar holds `meta`, `spans` and `facts` only. Exact views are read from the base's edge indexes, cards are rendered per call (under 8 ms p95 on the largest qualification repository), and the session ledger is in the server's memory. A table from the list above is added only with a measurement that shows the query path needs it.
 
 ### 4.5 Resource budgets (binding)
 
@@ -519,7 +519,7 @@ For each tool, report how many bits its status carries about whether the answer 
 | Tool manifest | at most 2,500 tokens |
 | Wrong-`exact` rate, A1 | at most 1%, upper 95% bound at most 2% |
 | `stale` and `not_in_index` recall, A7 | at least 98% |
-| Tokens per solved task, A8, against the base alone | at least 50% lower at equal or better success |
+| Tokens per solved task, A8, against the base alone | reported beside task success; success equal or better (decision #1167) |
 | Recall within a 1,500-token budget, A2 | reported; at least 20 points above the base's search |
 | Each admitted lens | beats lexical and exact-only baselines with the interval above zero |
 
