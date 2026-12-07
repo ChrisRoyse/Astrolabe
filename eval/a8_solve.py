@@ -5,9 +5,11 @@ pass with the commit's source change. For each task and arm the agent (the Pi ha
 local model) starts in a fresh checkout of the parent commit with the commit's tests in
 place, is told what to do and how to run the tests, and edits the source. Afterwards the
 commit's tests are put back exactly as the authors wrote them and run: solved means they pass.
-  with      the harness as installed: Astrolabe's tools and its section of the system prompt;
-            the checkout is indexed first, as the launcher does
+  copilot   the harness as installed: Astrolabe's tools, its section of the system prompt, and
+            the extension that injects its answers automatically; the checkout is indexed first
+  tools     the same with the automatic injection switched off
   without   the same harness with no Astrolabe server and the earlier system prompt
+By default the tests are hidden: the agent is told the change to make, not which tests judge it.
 Tokens are what the agent reports per model turn, summed. One run per task and arm.
 Usage: python eval/a8_solve.py <tasks.json> <python-with-deps> <out.json> [n_tasks]
 """
@@ -26,9 +28,16 @@ AGENT_WITH = os.environ.get("SOLVE_AGENT_WITH", r"C:\code\qwen4\agent")
 AGENT_WITHOUT = os.environ.get("SOLVE_AGENT_WITHOUT", os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve", "agent-control"))
 TIMEOUT = int(os.environ.get("SOLVE_TIMEOUT", "900"))
 PI = os.environ.get("SOLVE_PI", "pi.cmd" if os.name == "nt" else "pi")
+ARMS = os.environ.get("SOLVE_ARMS", "copilot,tools,without").split(",")
+# Hidden: the agent is given the change to make and is not told which tests will judge it.
+HIDDEN = os.environ.get("SOLVE_HIDDEN", "1") == "1"
 
 
 def prompt(task, python):
+    if HIDDEN:
+        return (f"Make this change in this repository: {task['subject']}\n{task['body']}\n\n"
+                "Change the source code only; do not add or edit tests. Keep the change small and in the style of the code around it. "
+                "When you are done, say which files you changed.")
     tests = " ".join(task["tests"])
     path = "src" if task.get("src_layout") else "."
     return (f"Task in this repository: {task['subject']}\n{task['body']}\n\n"
@@ -36,12 +45,12 @@ def prompt(task, python):
             f"Run them from the repository root with bash:\n  PYTHONPATH={path} \"{python}\" -m pytest -q -x -p no:cacheprovider {tests}\nStop when they pass.")
 
 
-def agent(tree, text, agent_dir, extra):
-    env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1")
+def agent(tree, text, agent_dir, copilot):
+    env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1", ASTROLABE_COPILOT="on" if copilot else "off")
     t = time.time()
     used = {"tokens": 0, "turns": 0, "tool_calls": 0, "astrolabe_calls": 0, "timed_out": False}
     try:
-        r = subprocess.run([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-p", "--yolo", "--no-session", "--mode", "json", *extra, text],
+        r = subprocess.run([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-p", "--yolo", "--no-session", "--mode", "json", text],
                            cwd=tree, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=TIMEOUT)
         out = r.stdout
     except subprocess.TimeoutExpired as e:
@@ -55,6 +64,7 @@ def agent(tree, text, agent_dir, extra):
         except json.JSONDecodeError:
             continue
         if m.get("role") != "assistant":
+            used["injected"] = used.get("injected", 0) + (m.get("customType") == "astrolabe")
             continue
         used["turns"] += 1
         used["tokens"] += (m.get("usage") or {}).get("totalTokens", 0)
@@ -70,16 +80,17 @@ def one(root, task, python, arm, idx):
     tree = worktree(root, task["commit"] + "~1", f"t{idx}-{arm}")
     project = None
     try:
-        git(tree, "checkout", task["commit"], "--", *task["test_side"], check=True)
+        if not HIDDEN:
+            git(tree, "checkout", task["commit"], "--", *task["test_side"], check=True)
         task["src_layout"] = os.path.isdir(os.path.join(tree, "src"))
-        if arm == "with":
+        if arm != "without":
             r = subprocess.run([BIN, "ensure", tree], capture_output=True, text=True, encoding="utf-8")
             project = r.stdout.strip().split(" ")[1] if r.returncode == 0 and r.stdout.startswith("indexed") else None
-        used = agent(tree, prompt(task, python), AGENT_WITH if arm == "with" else AGENT_WITHOUT, [])
+        used = agent(tree, prompt(task, python), AGENT_WITHOUT if arm == "without" else AGENT_WITH, arm == "copilot")
         changed = [l[3:] for l in git(tree, "status", "--porcelain").split("\n") if l.strip()]
         git(tree, "checkout", task["commit"], "--", *task["test_side"])
         code, tail = run_tests(python, tree, task["tests"])
-        return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm != "with",
+        return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm == "without",
                     files_changed=changed[:8], touched_true_source=any(f in changed for f in task["source"]))
     finally:
         if project:
@@ -93,12 +104,17 @@ def main(tasks_file, python, out, n):
     root = spec["repository"]
     tasks = rng.sample(spec["tasks"], min(n, len(spec["tasks"])))
     rows = []
+    if os.path.exists(out + ".partial"):
+        rows = json.load(open(out + ".partial"))["runs"]
+    done = {(r["commit"], r["arm"]) for r in rows}
     for i, task in enumerate(tasks):
-        arms = ["with", "without"] if i % 2 == 0 else ["without", "with"]
+        arms = ARMS[i % len(ARMS):] + ARMS[:i % len(ARMS)]
         for arm in arms:
+            if (task["commit"][:10], arm) in done:
+                continue
             row = one(root, task, python, arm, i)
             rows.append(row)
-            print(arm, int(row["solved"]), row["tokens"], row["tool_calls"], row["astrolabe_calls"], row["seconds"], row["subject"][:50], flush=True)
+            print(arm, int(row["solved"]), row["tokens"], row["tool_calls"], row["astrolabe_calls"], row.get("injected", 0), row["seconds"], row["subject"][:50], flush=True)
             json.dump({"partial": True, "runs": rows}, open(out + ".partial", "w"), indent=1)
 
     def summary(arm):
@@ -111,22 +127,23 @@ def main(tasks_file, python, out, n):
                 "tool_calls_mean": round(sum(x["tool_calls"] for x in r) / len(r), 2), "astrolabe_calls_mean": round(sum(x["astrolabe_calls"] for x in r) / len(r), 2),
                 "timed_out": sum(x["timed_out"] for x in r)}
 
-    w = {x["commit"]: x for x in rows if x["arm"] == "with"}
-    o = {x["commit"]: x for x in rows if x["arm"] == "without"}
-
-    def paired(key):
-        d = [float(w[c][key]) - float(o[c][key]) for c in w if c in o]
+    def paired(a, b, key):
+        x = {r["commit"]: r for r in rows if r["arm"] == a}
+        y = {r["commit"]: r for r in rows if r["arm"] == b}
+        d = [float(x[c][key]) - float(y[c][key]) for c in x if c in y]
+        if not d:
+            return None
         means = sorted(sum(d[rng.randrange(len(d))] for _ in d) / len(d) for _ in range(2000))
-        return {"mean": round(sum(d) / len(d), 4), "ci95": [round(means[50], 4), round(means[1949], 4)]}
+        return {"mean": round(sum(d) / len(d), 4), "ci95": [round(means[50], 4), round(means[1949], 4)], "n": len(d)}
 
     report = {"suite": "A8 solving arm", "repository": root, "model": "qwen4-35b-a3b via the Pi harness", "seed": SEED, "timeout_s": TIMEOUT,
-              "with_astrolabe": summary("with"), "without_astrolabe": summary("without"),
-              "with_minus_without": {"solved": paired("solved"), "tokens": paired("tokens"), "seconds": paired("seconds")},
+              "hidden_tests": HIDDEN, "arms": {a: summary(a) for a in ARMS},
+              "differences": {f"{a}_minus_{b}": {k: paired(a, b, k) for k in ("solved", "tokens", "seconds")} for a, b in (("copilot", "without"), ("copilot", "tools"), ("tools", "without")) if a in ARMS and b in ARMS},
               "caveat": "one run per task and arm; tasks are from one repository's history; the agent is told which tests to satisfy", "runs": rows}
     json.dump(report, open(out, "w"), indent=1)
-    print(json.dumps(report["with_astrolabe"]))
-    print(json.dumps(report["without_astrolabe"]))
-    print(json.dumps(report["with_minus_without"]))
+    for a in ARMS:
+        print(a, json.dumps(report["arms"][a]))
+    print(json.dumps(report["differences"]))
 
 
 if __name__ == "__main__":
