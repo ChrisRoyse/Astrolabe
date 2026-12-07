@@ -28,18 +28,20 @@ pub fn brief(a: &Atom, level: u8) -> String {
     full.replacen(&sig, &format!("{cut}…"), 1)
 }
 
-fn names(list: &[&Nb], total: i64) -> String {
+/// How many edge rows a card reads per line, at most.
+const SAMPLE: usize = 60;
+
+fn names(list: &[&Nb], further: i64, counts: bool) -> String {
     let mut s = String::new();
     for nb in list.iter().take(SHOWN) {
         s.push_str("  ");
         s.push_str(&nb.name);
-        if nb.n > 1 {
+        if counts && nb.n > 1 {
             s.push_str(&format!("({})", nb.n));
         }
     }
-    let rest = total.max(list.len() as i64) - list.len().min(SHOWN) as i64;
-    if rest > 0 {
-        s.push_str(&format!("  +{rest}"));
+    if further > 0 {
+        s.push_str(&format!("  +{further}"));
     }
     s
 }
@@ -50,25 +52,31 @@ fn line(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, 
 }
 
 /// As `line`, leaving out neighbours already listed elsewhere on the card. Returns the ids it saw.
+/// `+N` is the number of further neighbours when the whole list was read, and the number of
+/// further edges when the atom is a hub and only the first `SAMPLE` edges were read.
 #[allow(clippy::too_many_arguments)]
 fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, skip: &[i64], into: &mut String) -> Res<Vec<i64>> {
-    let mut nbs = atom::neighbours(p, a.id, &[edge], out, 40)?;
+    let mut nbs = atom::neighbours(p, a.id, &[edge], out, SAMPLE, false)?;
     let ids: Vec<i64> = nbs.iter().map(|n| n.id).collect();
-    let full = nbs.len() == 40;
+    let read: i64 = nbs.iter().map(|n| n.n).sum();
+    let hub = read as usize >= SAMPLE;
     nbs.retain(|n| !skip.contains(&n.id));
     if nbs.is_empty() {
         return Ok(ids);
     }
-    let total = if !full { nbs.len() as i64 } else { atom::degree(p, a.id, edge, out)? - (ids.len() - nbs.len()) as i64 };
+    nbs.sort_by(|x, y| y.firm.cmp(&x.firm).then(x.name.cmp(&y.name)));
     let firm: Vec<&Nb> = nbs.iter().filter(|n| n.firm || !split).collect();
     let soft: Vec<&Nb> = nbs.iter().filter(|n| !n.firm && split).collect();
+    let beyond = if hub { atom::degree(p, a.id, edge, out)? - read } else { 0 };
+    let more = |list: &[&Nb]| if hub { 0 } else { list.len().saturating_sub(SHOWN) as i64 };
     if !firm.is_empty() {
-        let t = if soft.is_empty() { total } else { firm.len() as i64 };
-        into.push_str(&format!("   {label}{}\n", names(&firm, t)));
+        into.push_str(&format!("   {label}{}\n", names(&firm, more(&firm), !hub)));
     }
     if !soft.is_empty() {
-        let t = total - firm.len() as i64;
-        into.push_str(&format!("   {label}?{}\n", names(&soft, t)));
+        into.push_str(&format!("   {label}?{}\n", names(&soft, more(&soft), !hub)));
+    }
+    if hub {
+        into.push_str(&format!("   {label}: {} edges in all, first {read} read\n", beyond + read));
     }
     Ok(ids)
 }
@@ -90,6 +98,7 @@ fn neighbours(p: &Project, a: &Atom) -> Res<String> {
             line(p, a, "implemented-by", "IMPLEMENTS", false, false, &mut s)?;
             line(p, a, "inherits", "INHERITS", true, false, &mut s)?;
             line(p, a, "inherited-by", "INHERITS", false, false, &mut s)?;
+            line(p, a, "called", "CALLS", false, true, &mut s)?;
             line(p, a, "used", "USAGE", false, false, &mut s)?;
             line(p, a, "tests", "TESTS", false, false, &mut s)?;
         }

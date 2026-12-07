@@ -61,8 +61,8 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     }
     let resend = args["resend"].as_bool().unwrap_or(false);
     match sess.held(a.id) {
-        Some(had) if had >= level && !resend => {
-            pk.body = format!("{}  {}  already sent at detail {had}; pass resend to repeat\n", rid(a.id), a.name);
+        Some(had) if had >= level && !resend && text.len() > 240 => {
+            pk.body = format!("{}  {}  already sent at detail {had}; pass resend to repeat\n", rid(a.id), a.short());
             pk.saved = tokens(text.len()).saturating_sub(tokens(pk.body.len()));
             sess.tokens_saved += pk.saved;
         }

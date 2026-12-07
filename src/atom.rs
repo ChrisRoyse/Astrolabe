@@ -188,36 +188,48 @@ pub fn find(p: &Project, reference: &str, file: Option<&str>) -> Res<Found> {
 }
 
 /// Neighbours of an atom over the given edge types. `out` follows edges from the atom.
-/// Cost: one index range read on `(source_id, type)` or `(target_id, type)` per type.
-pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize) -> Res<Vec<Nb>> {
+/// Cost: at most `cap` edge rows per type from one index range on `(source_id, type)` or
+/// `(target_id, type)`; never the whole edge list of a hub. `firm_only` drops name-matched
+/// call edges before the cap applies. Order is the index order; duplicates are merged.
+pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, firm_only: bool) -> Res<Vec<Nb>> {
     let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
+    let firm = "case when e.type <> 'CALLS' then 1 \
+                when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
+                when json_extract(e.properties,'$.strategy') in ('import_map','same_module','qualified_suffix') then 1 else 0 end";
     let q = format!(
-        "select n.id, n.label, n.name, n.file_path, n.start_line, count(*), \
-         max(case when e.type <> 'CALLS' then 1 \
-                  when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
-                  when json_extract(e.properties,'$.strategy') in ('import_map','same_module','qualified_suffix') then 1 else 0 end) \
-         from edges e join nodes n on n.id = e.{there} where e.{here} = ?1 and e.type = ?2 \
-         group by n.id order by 7 desc, 6 desc, n.name limit ?3"
+        "select n.id, n.name, n.file_path, n.start_line, {firm} from edges e join nodes n on n.id = e.{there} \
+         where e.{here} = ?1 and e.type = ?2 {} limit ?3",
+        if firm_only { format!("and ({firm}) = 1") } else { String::new() }
     );
     let mut st = p.con.prepare_cached(&q).map_err(|e| sql("read neighbours", e))?;
-    let mut all = Vec::new();
+    let mut all: Vec<Nb> = Vec::new();
     for t in types {
-        let rows = st
-            .query_map(params![id, t, cap as i64], |r| {
-                Ok(Nb { id: r.get(0)?, name: r.get(2)?, file: r.get(3)?, start: r.get(4)?, n: r.get(5)?, firm: r.get::<_, i64>(6)? == 1 })
-            })
-            .map_err(|e| sql("read neighbours", e))?;
-        for r in rows {
-            all.push(r.map_err(|e| sql("read neighbours", e))?);
+        let mut rows = st.query(params![id, t, cap as i64]).map_err(|e| sql("read neighbours", e))?;
+        while let Some(r) = rows.next().map_err(|e| sql("read neighbours", e))? {
+            let nid: i64 = r.get(0).map_err(|e| sql("read neighbours", e))?;
+            let is_firm = r.get::<_, i64>(4).map_err(|e| sql("read neighbours", e))? == 1;
+            if let Some(seen) = all.iter_mut().find(|n| n.id == nid) {
+                seen.n += 1;
+                seen.firm |= is_firm;
+                continue;
+            }
+            all.push(Nb {
+                id: nid,
+                name: r.get(1).map_err(|e| sql("read neighbours", e))?,
+                file: r.get(2).map_err(|e| sql("read neighbours", e))?,
+                start: r.get(3).map_err(|e| sql("read neighbours", e))?,
+                n: 1,
+                firm: is_firm,
+            });
         }
     }
     Ok(all)
 }
 
-/// How many distinct neighbours exist over one edge type (for the `+N` a card prints).
+/// How many edges of one type touch the atom. Index-only.
 pub fn degree(p: &Project, id: i64, edge: &str, out: bool) -> Res<i64> {
-    let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
-    let q = format!("select count(distinct {there}) from edges where {here} = ?1 and type = ?2");
+    let here = if out { "source_id" } else { "target_id" };
+    let q = format!("select count(*) from edges where {here} = ?1 and type = ?2");
     let mut st = p.con.prepare_cached(&q).map_err(|e| sql("count neighbours", e))?;
     st.query_row(params![id, edge], |r| r.get(0)).map_err(|e| sql("count neighbours", e))
 }

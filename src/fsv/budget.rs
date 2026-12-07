@@ -30,10 +30,28 @@ pub fn run(args: &[String]) -> Res<Value> {
     let idle = os::mem(pid).ok_or_else(|| Fail::new("probe_os", "could not read the server's memory", "retry"))?;
     let idle_children = os::descendants(pid);
 
+    // Receipts to exercise come from the server's own overview.
+    let overview = s.call("orient", json!({"project": project}))?;
+    let receipts: Vec<String> = overview.split_whitespace().filter(|w| w.starts_with("r:")).map(str::to_string).collect();
+    if receipts.is_empty() {
+        return Err(Fail::new("probe_no_receipts", format!("orient returned no receipts: {}", overview.lines().next().unwrap_or("")), "run `astrolabe enrich <project>`"));
+    }
     let mut open_ms = Vec::new();
     let mut text_ms = Vec::new();
+    let (mut explain_ms, mut trace_ms, mut locate_ms, mut orient_ms) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut statuses: Vec<String> = Vec::new();
     for round in 0..40u64 {
+        let r = &receipts[(round as usize) % receipts.len()];
+        let timed = |s: &mut Server, tool: &str, args: Value, into: &mut Vec<f64>| -> Res<String> {
+            let t = Instant::now();
+            let pk = s.call(tool, args)?;
+            into.push(t.elapsed().as_secs_f64() * 1000.0);
+            Ok(status_of(&pk))
+        };
+        statuses.push(timed(&mut s, "explain", json!({"project": project, "atom": r, "resend": true}), &mut explain_ms)?);
+        statuses.push(timed(&mut s, "trace", json!({"project": project, "from": r, "direction": "up", "depth": 2}), &mut trace_ms)?);
+        statuses.push(timed(&mut s, "locate", json!({"project": project, "text": format!("{} {}", words[(round as usize) % words.len()], words[(round as usize + 1) % words.len()])}), &mut locate_ms)?);
+        statuses.push(timed(&mut s, "orient", json!({"project": project}), &mut orient_ms)?);
         let t = Instant::now();
         let pk = s.call("open", json!({"project": project, "file": file, "start": 1 + round * 5, "end": 60 + round * 5}))?;
         open_ms.push(t.elapsed().as_secs_f64() * 1000.0);
@@ -44,6 +62,18 @@ pub fn run(args: &[String]) -> Res<Value> {
         text_ms.push(t.elapsed().as_secs_f64() * 1000.0);
         statuses.push(status_of(&pk));
     }
+    // The ledger: the same card twice in one session.
+    let mut first = String::new();
+    let mut second = String::new();
+    for r in &receipts {
+        first = s.call("explain", json!({"project": project, "atom": r, "resend": true}))?;
+        if first.len() > 600 {
+            second = s.call("explain", json!({"project": project, "atom": r}))?;
+            break;
+        }
+    }
+    let saved: usize = second.split("saved ").nth(1).and_then(|t| t.split_whitespace().next()).and_then(|t| t.parse().ok()).unwrap_or(0);
+    let ledger_ok = second.contains("already sent") && saved > 0 && second.len() < first.len();
     let served = os::mem(pid).ok_or_else(|| Fail::new("probe_os", "could not read the server's memory", "retry"))?;
     let after_children = os::descendants(pid);
     s.stop();
@@ -60,9 +90,14 @@ pub fn run(args: &[String]) -> Res<Value> {
         check("child processes after serving", after_children.is_empty(), json!(after_children.len()), json!(0)),
         check("open warm p95 ms", open_p95 <= P95_MS, json!(round1(open_p95)), json!(P95_MS)),
         check("text query warm p95 ms", text_p95 <= P95_MS, json!(round1(text_p95)), json!(P95_MS)),
+        check("explain warm p95 ms", p95(&mut explain_ms[1..]) <= P95_MS, json!(round1(p95(&mut explain_ms[1..]))), json!(P95_MS)),
+        check("trace (up, depth 2) warm p95 ms", p95(&mut trace_ms[1..]) <= P95_MS, json!(round1(p95(&mut trace_ms[1..]))), json!(P95_MS)),
+        check("locate warm p95 ms", p95(&mut locate_ms[1..]) <= P95_MS, json!(round1(p95(&mut locate_ms[1..]))), json!(P95_MS)),
+        check("orient warm p95 ms", p95(&mut orient_ms[1..]) <= P95_MS, json!(round1(p95(&mut orient_ms[1..]))), json!(P95_MS)),
+        check("a card already sent is replaced by its receipt", ledger_ok, json!({"saved_tokens": saved, "first_bytes": first.len(), "second_bytes": second.len()}), json!("saved > 0")),
     ];
     Ok(record("budget", checks, json!({
-        "project": project, "file": file, "calls": 80,
+        "project": project, "file": file, "calls": 243,
         "idle_private_mb": os::mb(idle.private), "served_private_mb": os::mb(served.private),
         "served_working_set_mb": os::mb(served.working_set),
         "open_first_call_ms": round1(open_first), "statuses_seen": statuses,

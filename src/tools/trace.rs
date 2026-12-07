@@ -13,6 +13,8 @@ use std::collections::{HashMap, VecDeque};
 
 /// Most atoms one trace may expand. Each expansion is one index range read per edge type.
 const VISIT_CAP: usize = 20_000;
+/// Most edge rows read per atom and edge type.
+const FAN: usize = 60;
 
 fn edge_types(via: &str) -> Res<&'static [&'static str]> {
     Ok(match via {
@@ -68,6 +70,8 @@ pub fn call(args: &Value) -> Res<String> {
         None => None,
     };
 
+    // A tree is printed to a budget, so it is not expanded far past what can be shown.
+    let visit_cap = if goal.is_some() { VISIT_CAP } else { (cap / 30).max(120) };
     let mut seen: HashMap<i64, Step> = HashMap::new();
     let mut order: Vec<i64> = Vec::new();
     let mut queue: VecDeque<(i64, u32)> = VecDeque::new();
@@ -77,11 +81,11 @@ pub fn call(args: &Value) -> Res<String> {
         if d >= depth {
             continue;
         }
-        for nb in atom::neighbours(&ctx.p, id, types, down, 200)? {
-            if (!nb.firm && !guess) || nb.id == start.id || seen.contains_key(&nb.id) {
+        for nb in atom::neighbours(&ctx.p, id, types, down, FAN, !guess)? {
+            if nb.id == start.id || seen.contains_key(&nb.id) {
                 continue;
             }
-            if seen.len() >= VISIT_CAP {
+            if seen.len() >= visit_cap {
                 capped = true;
                 break 'bfs;
             }
@@ -109,7 +113,7 @@ pub fn call(args: &Value) -> Res<String> {
     if let Some(g) = &goal {
         if !found {
             let (status, why) = if capped {
-                (Status::Partial, format!("search stopped after {VISIT_CAP} atoms without reaching {}; narrow with `via` or a smaller `depth`", g.short()))
+                (Status::Partial, format!("search stopped after {visit_cap} atoms without reaching {}; narrow with `via` or a smaller `depth`", g.short()))
             } else {
                 (Status::NotInIndex, format!("no path {} {} to {} over {scope}", if down { "from" } else { "into" }, start.short(), g.short()))
             };
@@ -168,8 +172,8 @@ pub fn call(args: &Value) -> Res<String> {
         body.push_str(&format!("{scope}\n"));
     }
     if capped {
-        body.push_str(&format!("stopped after {VISIT_CAP} atoms\n"));
+        body.push_str(&format!("stopped expanding at {visit_cap} atoms; lower `depth` or start nearer\n"));
     }
-    let status = if capped { Status::Partial } else if any_soft { Status::Candidate } else { Status::Exact };
+    let status = if any_soft { Status::Candidate } else { Status::Exact };
     Ok(Packet::new(status, shown, &ctx.p.generation, body).emit(args, budget))
 }
