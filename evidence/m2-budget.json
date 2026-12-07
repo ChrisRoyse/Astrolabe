@@ -26,46 +26,46 @@
     },
     {
       "check": "open warm p95 ms",
-      "measured": 1.15,
+      "measured": 1.02,
       "threshold": 20.0,
       "verdict": "met"
     },
     {
       "check": "text query warm p95 ms",
-      "measured": 27.08,
+      "measured": 27.69,
       "threshold": 20.0,
       "verdict": "missed"
     },
     {
       "check": "explain warm p95 ms",
-      "measured": 3.53,
+      "measured": 3.55,
       "threshold": 20.0,
       "verdict": "met"
     },
     {
       "check": "trace (up, depth 2) warm p95 ms",
-      "measured": 11.8,
+      "measured": 4.02,
       "threshold": 20.0,
       "verdict": "met"
     },
     {
       "check": "locate warm p95 ms",
-      "measured": 7.96,
+      "measured": 7.9,
       "threshold": 20.0,
       "verdict": "met"
     },
     {
       "check": "orient warm p95 ms",
-      "measured": 1.87,
+      "measured": 2.31,
       "threshold": 20.0,
       "verdict": "met"
     },
     {
       "check": "a card already sent is replaced by its receipt",
       "measured": {
-        "first_bytes": 1185,
-        "saved_tokens": 339,
-        "second_bytes": 180
+        "first_bytes": 1248,
+        "saved_tokens": 361,
+        "second_bytes": 177
       },
       "threshold": "saved > 0",
       "verdict": "met"
@@ -75,9 +75,9 @@
     "calls": 243,
     "file": "pkg/kubelet/kubelet.go",
     "idle_private_mb": 0.8,
-    "open_first_call_ms": 0.95,
+    "open_first_call_ms": 0.97,
     "project": "qual-kubernetes",
-    "served_private_mb": 3.7,
+    "served_private_mb": 3.9,
     "served_working_set_mb": 8.0,
     "source": "operating-system process counters read by the probe process",
     "statuses_seen": [

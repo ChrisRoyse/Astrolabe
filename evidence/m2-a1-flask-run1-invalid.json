@@ -1,0 +1,516 @@
+{
+ "suite": "A1",
+ "project": "qual-flask",
+ "resolver": "jedi 0.20.1",
+ "edges": 1359,
+ "threshold": {
+  "wrong_rate_max": 0.01,
+  "upper95_max": 0.02
+ },
+ "groups": {
+  "soft": {
+   "wrong_rate": {
+    "k": 52,
+    "n": 90,
+    "rate": 0.5778,
+    "ci95": [
+     0.4691,
+     0.6812
+    ]
+   },
+   "unknown": 806
+  },
+  "firm": {
+   "wrong_rate": {
+    "k": 96,
+    "n": 326,
+    "rate": 0.2945,
+    "ci95": [
+     0.2455,
+     0.3472
+    ]
+   },
+   "unknown": 137
+  }
+ },
+ "by_strategy": {
+  "field_type_hint": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0.0,
+     1.0
+    ]
+   },
+   "unknown": 29
+  },
+  "import_map": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 3,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.7076
+    ]
+   },
+   "unknown": 74
+  },
+  "lsp_builtin": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 25,
+    "n": 25,
+    "rate": 1.0,
+    "ci95": [
+     0.8628,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 43,
+    "n": 43,
+    "rate": 1.0,
+    "ci95": [
+     0.9178,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 6,
+    "n": 6,
+    "rate": 1.0,
+    "ci95": [
+     0.5407,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_callable_alias": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 34,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1028
+    ]
+   },
+   "unknown": 11
+  },
+  "lsp_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 21,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1611
+    ]
+   },
+   "unknown": 19
+  },
+  "lsp_direct": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 38,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0925
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_generic_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 14,
+    "n": 14,
+    "rate": 1.0,
+    "ci95": [
+     0.7684,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 1,
+    "n": 127,
+    "rate": 0.0079,
+    "ci95": [
+     0.0002,
+     0.0431
+    ]
+   },
+   "unknown": 11
+  },
+  "none": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0.0,
+     1.0
+    ]
+   },
+   "unknown": 614
+  },
+  "qualified_suffix": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 4,
+    "n": 4,
+    "rate": 1.0,
+    "ci95": [
+     0.3976,
+     1.0
+    ]
+   },
+   "unknown": 22
+  },
+  "same_module": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 3,
+    "n": 11,
+    "rate": 0.2727,
+    "ci95": [
+     0.0602,
+     0.6097
+    ]
+   },
+   "unknown": 0
+  },
+  "suffix_match": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 25,
+    "n": 30,
+    "rate": 0.8333,
+    "ci95": [
+     0.6528,
+     0.9436
+    ]
+   },
+   "unknown": 60
+  },
+  "unique_name": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 27,
+    "n": 60,
+    "rate": 0.45,
+    "ci95": [
+     0.3212,
+     0.5839
+    ]
+   },
+   "unknown": 103
+  }
+ },
+ "verdict": "missed",
+ "wrong_examples": [
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_helpers.py:360",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_method",
+   "site": "tests/conftest.py:76",
+   "callee": "leaks.append",
+   "base_target": "<python-builtins>:1 append",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1075 append"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_views.py:267",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_appctx.py:105",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin",
+   "site": "tests/test_appctx.py:130",
+   "callee": "len",
+   "base_target": "<python-builtins>:1 len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1515 len"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_appctx.py:132",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_appctx.py:155",
+   "callee": "list",
+   "base_target": "<python-builtins>:1 list",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1069 list"
+  },
+  {
+   "strategy": "lsp_builtin_method",
+   "site": "tests/test_appctx.py:208",
+   "callee": "called.append",
+   "base_target": "<python-builtins>:1 append",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1075 append"
+  },
+  {
+   "strategy": "lsp_builtin",
+   "site": "tests/test_appctx.py:250",
+   "callee": "len",
+   "base_target": "<python-builtins>:1 len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1515 len"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:112",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:139",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:193",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:232",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:257",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:468",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:321",
+   "callee": "super().__init__",
+   "base_target": "src/flask/ctx.py:300 __init__",
+   "jedi": "src\\flask\\sansio\\app.py:280 __init__"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "src/flask/app.py:386",
+   "callee": "int",
+   "base_target": "<python-builtins>:1 int",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:255 int"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/app.py:441",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/app.py:463",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "src/flask/app.py:479",
+   "callee": "dict",
+   "base_target": "<python-builtins>:1 dict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1124 dict"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "src/flask/app.py:744",
+   "callee": "int",
+   "base_target": "<python-builtins>:1 int",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:255 int"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:1202",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "lsp_builtin",
+   "site": "src/flask/app.py:1329",
+   "callee": "len",
+   "base_target": "<python-builtins>:1 len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1515 len"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:1665",
+   "callee": "response",
+   "base_target": "src/flask/json/provider.py:189 response",
+   "jedi": "src\\flask\\app.py:1658 response"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_blueprints.py:275",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_blueprints.py:953",
+   "callee": "dict",
+   "base_target": "<python-builtins>:1 dict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1124 dict"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_json.py:200",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_json.py:186",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_json.py:236",
+   "callee": "len",
+   "base_target": "<python-builtins>:1 len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1515 len"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_json.py:273",
+   "callee": "range",
+   "base_target": "<python-builtins>:1 range",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1277 range"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_regression.py:10",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_generic_method",
+   "site": "src/flask/debughelpers.py:40",
+   "callee": "buf.append",
+   "base_target": "<python-builtins>:1 append",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1075 append"
+  },
+  {
+   "strategy": "lsp_generic_method",
+   "site": "src/flask/debughelpers.py:66",
+   "callee": "buf.append",
+   "base_target": "<python-builtins>:1 append",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1075 append"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/debughelpers.py:78",
+   "callee": "super().__init__",
+   "base_target": "src/flask/blueprints.py:19 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:2015 __init__"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/debughelpers.py:140",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "lsp_generic_method",
+   "site": "src/flask/debughelpers.py:151",
+   "callee": "info.append",
+   "base_target": "<python-builtins>:1 append",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1075 append"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_config.py:151",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_config.py:166",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_config.py:178",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  },
+  {
+   "strategy": "lsp_builtin_constructor",
+   "site": "tests/test_config.py:190",
+   "callee": "str",
+   "base_target": "<python-builtins>:1 str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:480 str"
+  }
+ ]
+}

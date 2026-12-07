@@ -116,7 +116,7 @@ fn facts(p: &Project, side: &Connection) -> Res<()> {
         }
         Ok(())
     };
-    let firm = "(json_extract(properties,'$.strategy') like 'lsp_%' or json_extract(properties,'$.strategy') in ('import_map','same_module','qualified_suffix'))";
+    let firm = "(json_extract(properties,'$.strategy') like 'lsp_%' or json_extract(properties,'$.strategy') = 'import_map')";
     let fanin = format!(
         "select n.name, c.k, n.id from (select target_id t, count(*) k from edges where project = ?1 and type = 'CALLS' and {firm}          group by target_id order by k desc limit 400) c join nodes n on n.id = c.t          where coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and n.file_path <> ''          and n.label in ('Function','Method','Class','Struct','Interface') order by c.k desc limit 200"
     );

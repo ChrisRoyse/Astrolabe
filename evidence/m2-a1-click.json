@@ -1,0 +1,1636 @@
+{
+ "suite": "A1",
+ "project": "qual-click",
+ "resolver": "jedi 0.20.1",
+ "edges": 2238,
+ "threshold": {
+  "wrong_rate_max": 0.01,
+  "upper95_max": 0.02
+ },
+ "groups": {
+  "soft": {
+   "wrong_rate": {
+    "k": 426,
+    "n": 499,
+    "rate": 0.8537,
+    "ci95": [
+     0.8196,
+     0.8835
+    ]
+   },
+   "unknown": 735
+  },
+  "firm": {
+   "wrong_rate": {
+    "k": 2,
+    "n": 732,
+    "rate": 0.0027,
+    "ci95": [
+     0.0003,
+     0.0098
+    ]
+   },
+   "unknown": 272
+  }
+ },
+ "by_strategy": {
+  "import_map": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 19,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1765
+    ]
+   },
+   "unknown": 6
+  },
+  "lsp_builtin": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 45,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0787
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 92,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0393
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 30,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1157
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_callable_alias": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 59,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0606
+    ]
+   },
+   "unknown": 22
+  },
+  "lsp_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 71,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0506
+    ]
+   },
+   "unknown": 171
+  },
+  "lsp_direct": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 1,
+    "n": 158,
+    "rate": 0.0063,
+    "ci95": [
+     0.0002,
+     0.0348
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_generic_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 19,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1765
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 1,
+    "n": 202,
+    "rate": 0.005,
+    "ci95": [
+     0.0001,
+     0.0273
+    ]
+   },
+   "unknown": 73
+  },
+  "lsp_method_union": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 1,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.975
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_super": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 23,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1482
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_super_init": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 13,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.2471
+    ]
+   },
+   "unknown": 0
+  },
+  "same_module": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 5,
+    "n": 30,
+    "rate": 0.1667,
+    "ci95": [
+     0.0564,
+     0.3472
+    ]
+   },
+   "unknown": 0
+  },
+  "suffix_match": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 416,
+    "n": 417,
+    "rate": 0.9976,
+    "ci95": [
+     0.9867,
+     0.9999
+    ]
+   },
+   "unknown": 40
+  },
+  "unique_name": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 5,
+    "n": 52,
+    "rate": 0.0962,
+    "ci95": [
+     0.032,
+     0.2103
+    ]
+   },
+   "unknown": 695
+  }
+ },
+ "verdict": "met",
+ "wrong_examples": [
+  {
+   "strategy": "suffix_match",
+   "site": "tests/typing/typing_help_option.py:6",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_abort_interrupt.py:56",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_abort_interrupt.py:65",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_abort_interrupt.py:122",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_abort_interrupt.py:157",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/typing/typing_password_option.py:7",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/termui/termui.py:8",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/termui/termui.py:163",
+   "callee": "click.getchar",
+   "base_target": "src/click/_termui_impl.py:962 getchar",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:874 getchar"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_shell_completion.py:580",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_shell_completion.py:583",
+   "callee": "click.group",
+   "base_target": "src/click/core.py:1893 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:15",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:28",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:51",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:65",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:72",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:99",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:217",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:336",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:360",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:375",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:389",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:408",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:434",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:447",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:470",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:492",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:503",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:508",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:521",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:551",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:566",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:588",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:599",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:649",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:660",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:679",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:694",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:716",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:730",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:752",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:785",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:797",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:823",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:838",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:851",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:909",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:935",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:951",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:964",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1010",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1088",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1100",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1112",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1131",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1163",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1182",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_arguments.py:1219",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:16",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:48",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:69",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:95",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:108",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:136",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_chain.py:145",
+   "callee": "processor",
+   "base_target": "examples/imagepipe/imagepipe.py:42 processor",
+   "jedi": "tests\\test_chain.py:144 processor"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:171",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:207",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_chain.py:223",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/click/core.py:1671",
+   "callee": "shell_complete",
+   "base_target": "src/click/core.py:1439 shell_complete",
+   "jedi": "src\\click\\shell_completion.py:19 shell_complete"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/click/core.py:1876",
+   "callee": "command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "src\\click\\decorators.py:164 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/click/core.py:1928",
+   "callee": "group",
+   "base_target": "src/click/core.py:1893 group",
+   "jedi": "src\\click\\decorators.py:289 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/click/core.py:2768",
+   "callee": "convert",
+   "base_target": "src/click/types.py:841 convert",
+   "jedi": "src\\click\\core.py:2751 convert"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/click/core.py:3563",
+   "callee": "self.make_metavar",
+   "base_target": "src/click/core.py:3924 make_metavar",
+   "jedi": "src\\click\\core.py:2608 make_metavar"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_command_decorators.py:23",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_command_decorators.py:65",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_command_decorators.py:91",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_types/test_ParamType.py:22",
+   "callee": "DoublingType",
+   "base_target": "tests/typing/typing_prompt.py:32 DoublingType",
+   "jedi": "tests\\test_types\\test_ParamType.py:16 DoublingType"
+  },
+  {
+   "strategy": "lsp_method",
+   "site": "src/click/shell_completion.py:48",
+   "callee": "comp.source",
+   "base_target": "src/click/shell_completion.py:427 source",
+   "jedi": "src\\click\\shell_completion.py:338 source"
+  },
+  {
+   "strategy": "same_module",
+   "site": "src/click/shell_completion.py:365",
+   "callee": "obj.shell_complete",
+   "base_target": "src/click/shell_completion.py:19 shell_complete",
+   "jedi": "src\\click\\core.py:3017 shell_complete"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:13",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:76",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:93",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:110",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:114",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:128",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:138",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:166",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:178",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:198",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:221",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:247",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:272",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:304",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:326",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:343",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:400",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:416",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:459",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:503",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:475",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:484",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:516",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:537",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:563",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:592",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:616",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:656",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:673",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:684",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:711",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:722",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:739",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:776",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:787",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:801",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:820",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:875",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:901",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:924",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:936",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:947",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:9",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:67",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:105",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:130",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:147",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:153",
+   "callee": "super().__init__",
+   "base_target": "examples/aliases/aliases.py:10 __init__",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\core.py:988 __init__"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_commands.py:169",
+   "callee": "self.parser.format_help",
+   "base_target": "src/click/core.py:1282 format_help",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\optparse.py:1617 format_help"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:213",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:268",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:280",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:316",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:335",
+   "callee": "super().resolve_command",
+   "base_target": "examples/aliases/aliases.py:70 resolve_command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\core.py:1946 resolve_command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:338",
+   "callee": "AliasedGroup",
+   "base_target": "examples/aliases/aliases.py:37 AliasedGroup",
+   "jedi": "tests\\test_commands.py:330 AliasedGroup"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:479",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:537",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:555",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:573",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:588",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:604",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:616",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:629",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:653",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_commands.py:676",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/validation/validation.py:19",
+   "callee": "self.fail",
+   "base_target": "src/click/core.py:834 fail",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\types.py:152 fail"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/validation/validation.py:27",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/inout/inout.py:4",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/complex/complex/cli.py:48",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/aliases/aliases.py:30",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "examples/aliases/aliases.py:62",
+   "callee": "self.list_commands",
+   "base_target": "examples/complex/complex/cli.py:32 list_commands",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\core.py:1823 list_commands"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:28",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:51",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:76",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:113",
+   "callee": "click.group",
+   "base_target": "examples/completion/completion.py:32 group",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:293 group"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:220",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:258",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:286",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:321",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:362",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:400",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:437",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:486",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:524",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_defaults.py:539",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:47",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:79",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:91",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:102",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:243",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:265",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:286",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:321",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:344",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:358",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:394",
+   "callee": "click.getchar",
+   "base_target": "src/click/_termui_impl.py:962 getchar",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:874 getchar"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:409",
+   "callee": "click.getchar",
+   "base_target": "src/click/_termui_impl.py:962 getchar",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:874 getchar"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:421",
+   "callee": "click.getchar",
+   "base_target": "src/click/_termui_impl.py:962 getchar",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:874 getchar"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:426",
+   "callee": "click.edit",
+   "base_target": "src/click/_termui_impl.py:749 edit",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:782 edit"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:436",
+   "callee": "click.edit",
+   "base_target": "src/click/_termui_impl.py:749 edit",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:782 edit"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:440",
+   "callee": "open",
+   "base_target": "examples/termui/termui.py:105 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:459",
+   "callee": "click.edit",
+   "base_target": "src/click/_termui_impl.py:749 edit",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:782 edit"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:694",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:801",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:934",
+   "callee": "super().__init__",
+   "base_target": "src/click/_termui_impl.py:682 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_io.pyi:276 __init__"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:939",
+   "callee": "super().write",
+   "base_target": "src/click/_termui_impl.py:401 write",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_io.pyi:208 write"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:980",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1000",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1024",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1051",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1082",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1096",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1127",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1158",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1187",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1246",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1307",
+   "callee": "click.get_pager_file",
+   "base_target": "src/click/_termui_impl.py:495 get_pager_file",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\termui.py:301 get_pager_file"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1340",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1367",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1391",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1436",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_termui.py:1448",
+   "callee": "click.command",
+   "base_target": "src/click/core.py:1844 command",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\decorators.py:168 command"
+  }
+ ]
+}

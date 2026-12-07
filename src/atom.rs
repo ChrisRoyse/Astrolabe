@@ -195,7 +195,7 @@ pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, f
     let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
     let firm = "case when e.type <> 'CALLS' then 1 \
                 when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
-                when json_extract(e.properties,'$.strategy') in ('import_map','same_module','qualified_suffix') then 1 else 0 end";
+                when json_extract(e.properties,'$.strategy') = 'import_map' then 1 else 0 end";
     let q = format!(
         "select n.id, n.name, n.file_path, n.start_line, {firm} from edges e join nodes n on n.id = e.{there} \
          where e.{here} = ?1 and e.type = ?2 {} limit ?3",

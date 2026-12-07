@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "check": "tool count",
+      "measured": 6,
+      "threshold": "1..=12",
+      "verdict": "met"
+    },
+    {
+      "check": "manifest tokens (bytes / 3, rounded up)",
+      "measured": 1120,
+      "threshold": 2500,
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "bytes": 3360,
+    "source": "tools/list over stdio from a spawned server",
+    "tools": [
+      {
+        "bytes": 981,
+        "name": "orient",
+        "tokens_estimate": 327
+      },
+      {
+        "bytes": 378,
+        "name": "locate",
+        "tokens_estimate": 126
+      },
+      {
+        "bytes": 550,
+        "name": "explain",
+        "tokens_estimate": 184
+      },
+      {
+        "bytes": 606,
+        "name": "trace",
+        "tokens_estimate": 202
+      },
+      {
+        "bytes": 365,
+        "name": "open",
+        "tokens_estimate": 122
+      },
+      {
+        "bytes": 480,
+        "name": "query",
+        "tokens_estimate": 160
+      }
+    ]
+  },
+  "probe": "manifest",
+  "version": "0.1.0"
+}

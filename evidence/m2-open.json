@@ -96,13 +96,13 @@
       },
       {
         "action": "open with budget_tokens 60",
-        "after": "status exact · 1 items · 50 tok · index 7ce0e31.1 (clean)",
+        "after": "status exact · 1 items · 50 tok · index 78ac98c.1 (clean)",
         "before": "3-line file",
         "boundary": "budget of 60 tokens"
       }
     ],
     "indexed": {
-      "base_wall_ms": 1280,
+      "base_wall_ms": 1285,
       "declared_peak_mb": 256,
       "edges": 41,
       "enrich": {
@@ -110,15 +110,15 @@
         "files": 3,
         "files_changed": 0,
         "files_skipped": 0,
-        "project": "fsv-open-42504",
+        "project": "fsv-open-28324",
         "sidecar_bytes": 16384,
         "source_bytes_read": 360,
         "spans": 8,
-        "wall_ms": 14
+        "wall_ms": 13
       },
       "files": 3,
       "nodes": 26,
-      "project": "fsv-open-42504"
+      "project": "fsv-open-28324"
     },
     "source": "working-tree files read and hashed by the probe; packets from the spawned server"
   },

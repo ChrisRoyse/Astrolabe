@@ -1,0 +1,530 @@
+{
+ "suite": "A1",
+ "project": "qual-flask",
+ "resolver": "jedi 0.20.1",
+ "edges": 1359,
+ "threshold": {
+  "wrong_rate_max": 0.01,
+  "upper95_max": 0.02
+ },
+ "groups": {
+  "soft": {
+   "wrong_rate": {
+    "k": 34,
+    "n": 90,
+    "rate": 0.3778,
+    "ci95": [
+     0.2777,
+     0.4862
+    ]
+   },
+   "unknown": 806
+  },
+  "firm": {
+   "wrong_rate": {
+    "k": 8,
+    "n": 326,
+    "rate": 0.0245,
+    "ci95": [
+     0.0107,
+     0.0478
+    ]
+   },
+   "unknown": 137
+  }
+ },
+ "by_strategy": {
+  "field_type_hint": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0.0,
+     1.0
+    ]
+   },
+   "unknown": 29
+  },
+  "import_map": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 3,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.7076
+    ]
+   },
+   "unknown": 74
+  },
+  "lsp_builtin": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 25,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1372
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 43,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0822
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 6,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.4593
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_callable_alias": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 34,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1028
+    ]
+   },
+   "unknown": 11
+  },
+  "lsp_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 21,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.1611
+    ]
+   },
+   "unknown": 19
+  },
+  "lsp_direct": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 38,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0925
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_generic_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 14,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.2316
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 1,
+    "n": 127,
+    "rate": 0.0079,
+    "ci95": [
+     0.0002,
+     0.0431
+    ]
+   },
+   "unknown": 11
+  },
+  "none": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0.0,
+     1.0
+    ]
+   },
+   "unknown": 614
+  },
+  "qualified_suffix": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 4,
+    "n": 4,
+    "rate": 1.0,
+    "ci95": [
+     0.3976,
+     1.0
+    ]
+   },
+   "unknown": 22
+  },
+  "same_module": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 3,
+    "n": 11,
+    "rate": 0.2727,
+    "ci95": [
+     0.0602,
+     0.6097
+    ]
+   },
+   "unknown": 0
+  },
+  "suffix_match": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 25,
+    "n": 30,
+    "rate": 0.8333,
+    "ci95": [
+     0.6528,
+     0.9436
+    ]
+   },
+   "unknown": 60
+  },
+  "unique_name": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 9,
+    "n": 60,
+    "rate": 0.15,
+    "ci95": [
+     0.071,
+     0.2657
+    ]
+   },
+   "unknown": 103
+  }
+ },
+ "verdict": "missed",
+ "wrong_examples": [
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:112",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:139",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:193",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:232",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:257",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/ctx.py:468",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:321",
+   "callee": "super().__init__",
+   "base_target": "src/flask/ctx.py:300 __init__",
+   "jedi": "src\\flask\\sansio\\app.py:280 __init__"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/app.py:441",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/app.py:463",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:1202",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/app.py:1665",
+   "callee": "response",
+   "base_target": "src/flask/json/provider.py:189 response",
+   "jedi": "src\\flask\\app.py:1658 response"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/debughelpers.py:78",
+   "callee": "super().__init__",
+   "base_target": "src/flask/blueprints.py:19 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:2015 __init__"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/debughelpers.py:140",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_config.py:205",
+   "callee": "Flask",
+   "base_target": "src/flask/app.py:108 Flask",
+   "jedi": "tests\\test_config.py:202 Flask"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/blueprints.py:126",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/json/__init__.py:170",
+   "callee": "current_app.json.response",
+   "base_target": "src/flask/json/provider.py:189 response",
+   "jedi": "src\\flask\\json\\provider.py:89 response"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/helpers.py:127",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/helpers.py:275",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/helpers.py:298",
+   "callee": "_cv_app.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\_contextvars.pyi:25 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/helpers.py:348",
+   "callee": "session.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\typing.pyi:790 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/helpers.py:393",
+   "callee": "session.pop",
+   "base_target": "src/flask/ctx.py:446 pop",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\typing.pyi:808 pop"
+  },
+  {
+   "strategy": "same_module",
+   "site": "tests/test_cli.py:31",
+   "callee": "Path.cwd",
+   "base_target": "tests/test_cli.py:31 cwd",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\pathlib\\__init__.py:930 cwd"
+  },
+  {
+   "strategy": "same_module",
+   "site": "tests/test_cli.py:543",
+   "callee": "Path.cwd",
+   "base_target": "tests/test_cli.py:31 cwd",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\pathlib\\__init__.py:930 cwd"
+  },
+  {
+   "strategy": "same_module",
+   "site": "tests/test_cli.py:564",
+   "callee": "Path.cwd",
+   "base_target": "tests/test_cli.py:31 cwd",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\pathlib\\__init__.py:930 cwd"
+  },
+  {
+   "strategy": "qualified_suffix",
+   "site": "src/flask/json/provider.py:179",
+   "callee": "json.dumps",
+   "base_target": "src/flask/json/__init__.py:13 dumps",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\json\\__init__.py:183 dumps"
+  },
+  {
+   "strategy": "qualified_suffix",
+   "site": "src/flask/json/provider.py:187",
+   "callee": "json.loads",
+   "base_target": "src/flask/json/__init__.py:77 loads",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\json\\__init__.py:299 loads"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/config.py:208",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/config.py:293",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_basic.py:300",
+   "callee": "self.app",
+   "base_target": "examples/javascript/js_example/__init__.py:3 app",
+   "jedi": "tests\\test_basic.py:295 app"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_basic.py:1874",
+   "callee": "View",
+   "base_target": "src/flask/views.py:16 View",
+   "jedi": "tests\\test_basic.py:1866 View"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/cli.py:342",
+   "callee": "self.create_app",
+   "base_target": "examples/celery/src/task_app/__init__.py:7 create_app",
+   "jedi": "src\\flask\\cli.py:316 create_app"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/cli.py:587",
+   "callee": "super().__init__",
+   "base_target": "src/flask/cli.py:788 __init__",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\core.py:1595 __init__"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/flask/cli.py:1021",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/testing.py:273",
+   "callee": "super().__init__",
+   "base_target": "src/flask/cli.py:305 __init__",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\site-packages\\click\\testing.py:324 __init__"
+  },
+  {
+   "strategy": "lsp_method",
+   "site": "src/flask/json/tag.py:293",
+   "callee": "tag.tag",
+   "base_target": "src/flask/json/tag.py:87 tag",
+   "jedi": "src\\flask\\json\\tag.py:291 tag"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_reqctx.py:116",
+   "callee": "index",
+   "base_target": "examples/javascript/js_example/views.py:10 index",
+   "jedi": "tests\\test_reqctx.py:108 index"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_reqctx.py:144",
+   "callee": "index",
+   "base_target": "examples/javascript/js_example/views.py:10 index",
+   "jedi": "tests\\test_reqctx.py:136 index"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/sessions.py:30",
+   "callee": "self.get",
+   "base_target": "src/flask/ctx.py:68 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\typing.pyi:790 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/flask/sessions.py:80",
+   "callee": "super().__init__",
+   "base_target": "src/flask/json/tag.py:249 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:118 __init__"
+  },
+  {
+   "strategy": "qualified_suffix",
+   "site": "examples/tutorial/tests/test_blog.py:11",
+   "callee": "auth.login",
+   "base_target": "examples/tutorial/flaskr/auth.py:85 login",
+   "jedi": "examples\\tutorial\\tests\\conftest.py:51 login"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "examples/tutorial/tests/conftest.py:11",
+   "callee": "open",
+   "base_target": "src/flask/testing.py:204 open",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1739 open"
+  },
+  {
+   "strategy": "qualified_suffix",
+   "site": "examples/tutorial/tests/test_auth.py:44",
+   "callee": "auth.login",
+   "base_target": "examples/tutorial/flaskr/auth.py:85 login",
+   "jedi": "examples\\tutorial\\tests\\conftest.py:51 login"
+  }
+ ]
+}

@@ -1,0 +1,1636 @@
+{
+ "suite": "A1",
+ "project": "qual-requests",
+ "resolver": "jedi 0.20.1",
+ "edges": 874,
+ "threshold": {
+  "wrong_rate_max": 0.01,
+  "upper95_max": 0.02
+ },
+ "groups": {
+  "firm": {
+   "wrong_rate": {
+    "k": 126,
+    "n": 542,
+    "rate": 0.2325,
+    "ci95": [
+     0.1975,
+     0.2704
+    ]
+   },
+   "unknown": 32
+  },
+  "soft": {
+   "wrong_rate": {
+    "k": 279,
+    "n": 296,
+    "rate": 0.9426,
+    "ci95": [
+     0.9096,
+     0.9662
+    ]
+   },
+   "unknown": 4
+  }
+ },
+ "by_strategy": {
+  "field_type_hint": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 63,
+    "n": 63,
+    "rate": 1.0,
+    "ci95": [
+     0.9431,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "import_map": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 8,
+    "n": 40,
+    "rate": 0.2,
+    "ci95": [
+     0.0905,
+     0.3565
+    ]
+   },
+   "unknown": 9
+  },
+  "lsp_builtin": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 48,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.074
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 61,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0587
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_builtin_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 11,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.2849
+    ]
+   },
+   "unknown": 1
+  },
+  "lsp_callable_alias": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 66,
+    "n": 117,
+    "rate": 0.5641,
+    "ci95": [
+     0.4693,
+     0.6555
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_constructor": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 42,
+    "n": 102,
+    "rate": 0.4118,
+    "ci95": [
+     0.3152,
+     0.5136
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_direct": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 41,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.086
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_generic_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 1,
+    "n": 16,
+    "rate": 0.0625,
+    "ci95": [
+     0.0016,
+     0.3023
+    ]
+   },
+   "unknown": 0
+  },
+  "lsp_method": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 9,
+    "n": 104,
+    "rate": 0.0865,
+    "ci95": [
+     0.0403,
+     0.1579
+    ]
+   },
+   "unknown": 2
+  },
+  "lsp_operator_dunder": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0.0,
+     1.0
+    ]
+   },
+   "unknown": 20
+  },
+  "lsp_super_init": {
+   "group": "firm",
+   "wrong_rate": {
+    "k": 0,
+    "n": 2,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.8419
+    ]
+   },
+   "unknown": 0
+  },
+  "same_module": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 0,
+    "n": 9,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.3363
+    ]
+   },
+   "unknown": 0
+  },
+  "suffix_match": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 37,
+    "n": 37,
+    "rate": 1.0,
+    "ci95": [
+     0.9051,
+     1.0
+    ]
+   },
+   "unknown": 0
+  },
+  "unique_name": {
+   "group": "soft",
+   "wrong_rate": {
+    "k": 179,
+    "n": 187,
+    "rate": 0.9572,
+    "ci95": [
+     0.9174,
+     0.9814
+    ]
+   },
+   "unknown": 4
+  }
+ },
+ "verdict": "missed",
+ "wrong_examples": [
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_lowlevel.py:32",
+   "callee": "requests.post",
+   "base_target": "src/requests/api.py:117 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:59",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_lowlevel.py:73",
+   "callee": "requests.post",
+   "base_target": "src/requests/api.py:117 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_lowlevel.py:91",
+   "callee": "requests.post",
+   "base_target": "src/requests/api.py:117 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:123",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_lowlevel.py:150",
+   "callee": "requests.auth.HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:181",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_lowlevel.py:206",
+   "callee": "requests.auth.HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:231",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_lowlevel.py:249",
+   "callee": "requests.auth.HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:268",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:299",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:332",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:349",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:393",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_lowlevel.py:422",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/requests/exceptions.py:35",
+   "callee": "super().__init__",
+   "base_target": "src/requests/exceptions.py:45 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:2015 __init__"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:64",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:70",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:83",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:96",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:99",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:112",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:125",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:129",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:137",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:143",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:147",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:153",
+   "callee": "super_len",
+   "base_target": "src/requests/utils.py:160 super_len",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:136 super_len"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_utils.py:195",
+   "callee": "to_key_val_list",
+   "base_target": "src/requests/utils.py:376 to_key_val_list",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:335 to_key_val_list"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_utils.py:199",
+   "callee": "to_key_val_list",
+   "base_target": "src/requests/utils.py:376 to_key_val_list",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:335 to_key_val_list"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:214",
+   "callee": "unquote_header_value",
+   "base_target": "src/requests/utils.py:475 unquote_header_value",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:432 unquote_header_value"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:217",
+   "callee": "unquote_header_value",
+   "base_target": "src/requests/utils.py:475 unquote_header_value",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:432 unquote_header_value"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:242",
+   "callee": "get_environ_proxies",
+   "base_target": "src/requests/utils.py:873 get_environ_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:816 get_environ_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:253",
+   "callee": "get_environ_proxies",
+   "base_target": "src/requests/utils.py:873 get_environ_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:816 get_environ_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:265",
+   "callee": "get_environ_proxies",
+   "base_target": "src/requests/utils.py:873 get_environ_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:816 get_environ_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:282",
+   "callee": "get_environ_proxies",
+   "base_target": "src/requests/utils.py:873 get_environ_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:816 get_environ_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:287",
+   "callee": "is_ipv4_address",
+   "base_target": "src/requests/utils.py:752 is_ipv4_address",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:698 is_ipv4_address"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:291",
+   "callee": "is_ipv4_address",
+   "base_target": "src/requests/utils.py:752 is_ipv4_address",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:698 is_ipv4_address"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:296",
+   "callee": "is_valid_cidr",
+   "base_target": "src/requests/utils.py:763 is_valid_cidr",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:709 is_valid_cidr"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:309",
+   "callee": "is_valid_cidr",
+   "base_target": "src/requests/utils.py:763 is_valid_cidr",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:709 is_valid_cidr"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:314",
+   "callee": "address_in_network",
+   "base_target": "src/requests/utils.py:726 address_in_network",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:672 address_in_network"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:317",
+   "callee": "address_in_network",
+   "base_target": "src/requests/utils.py:726 address_in_network",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:672 address_in_network"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:326",
+   "callee": "guess_filename",
+   "base_target": "src/requests/utils.py:283 guess_filename",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:251 guess_filename"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:337",
+   "callee": "guess_filename",
+   "base_target": "src/requests/utils.py:283 guess_filename",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:251 guess_filename"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:353",
+   "callee": "extract_zipped_paths",
+   "base_target": "src/requests/utils.py:290 extract_zipped_paths",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:258 extract_zipped_paths"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:362",
+   "callee": "extract_zipped_paths",
+   "base_target": "src/requests/utils.py:290 extract_zipped_paths",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:258 extract_zipped_paths"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:373",
+   "callee": "extract_zipped_paths",
+   "base_target": "src/requests/utils.py:290 extract_zipped_paths",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:258 extract_zipped_paths"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:378",
+   "callee": "get_encodings_from_content",
+   "base_target": "src/requests/utils.py:522 get_encodings_from_content",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:479 get_encodings_from_content"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:395",
+   "callee": "get_encodings_from_content",
+   "base_target": "src/requests/utils.py:522 get_encodings_from_content",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:479 get_encodings_from_content"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:405",
+   "callee": "get_encodings_from_content",
+   "base_target": "src/requests/utils.py:522 get_encodings_from_content",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:479 get_encodings_from_content"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:424",
+   "callee": "guess_json_utf",
+   "base_target": "src/requests/utils.py:1008 guess_json_utf",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:947 guess_json_utf"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:427",
+   "callee": "guess_json_utf",
+   "base_target": "src/requests/utils.py:1008 guess_json_utf",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:947 guess_json_utf"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:440",
+   "callee": "guess_json_utf",
+   "base_target": "src/requests/utils.py:1008 guess_json_utf",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:947 guess_json_utf"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:473",
+   "callee": "get_auth_from_url",
+   "base_target": "src/requests/utils.py:1070 get_auth_from_url",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:1008 get_auth_from_url"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:493",
+   "callee": "requote_uri",
+   "base_target": "src/requests/utils.py:704 requote_uri",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:650 requote_uri"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:512",
+   "callee": "unquote_unreserved",
+   "base_target": "src/requests/utils.py:680 unquote_unreserved",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:626 unquote_unreserved"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:524",
+   "callee": "dotted_netmask",
+   "base_target": "src/requests/utils.py:741 dotted_netmask",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:687 dotted_netmask"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:565",
+   "callee": "select_proxy",
+   "base_target": "src/requests/utils.py:885 select_proxy",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:828 select_proxy"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:576",
+   "callee": "parse_dict_header",
+   "base_target": "src/requests/utils.py:440 parse_dict_header",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:397 parse_dict_header"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:636",
+   "callee": "_parse_content_type_header",
+   "base_target": "src/requests/utils.py:547 _parse_content_type_header",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:504 _parse_content_type_header"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_utils.py:642",
+   "callee": "CaseInsensitiveDict",
+   "base_target": "src/requests/structures.py:20 CaseInsensitiveDict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:13 CaseInsensitiveDict"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:655",
+   "callee": "get_encoding_from_headers",
+   "base_target": "src/requests/utils.py:569 get_encoding_from_headers",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:529 get_encoding_from_headers"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_utils.py:672",
+   "callee": "iter_slices",
+   "base_target": "src/requests/utils.py:621 iter_slices",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:571 iter_slices"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:697",
+   "callee": "parse_header_links",
+   "base_target": "src/requests/utils.py:965 parse_header_links",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:904 parse_header_links"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:714",
+   "callee": "prepend_scheme_if_needed",
+   "base_target": "src/requests/utils.py:1040 prepend_scheme_if_needed",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:979 prepend_scheme_if_needed"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:741",
+   "callee": "urldefragauth",
+   "base_target": "src/requests/utils.py:1122 urldefragauth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:1054 urldefragauth"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:771",
+   "callee": "should_bypass_proxies",
+   "base_target": "src/requests/utils.py:810 should_bypass_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:755 should_bypass_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:792",
+   "callee": "should_bypass_proxies",
+   "base_target": "src/requests/utils.py:810 should_bypass_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:755 should_bypass_proxies"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_utils.py:800",
+   "callee": "RequestsCookieJar",
+   "base_target": "src/requests/cookies.py:191 RequestsCookieJar",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\cookies.py:176 RequestsCookieJar"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:808",
+   "callee": "add_dict_to_cookiejar",
+   "base_target": "src/requests/utils.py:511 add_dict_to_cookiejar",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:468 add_dict_to_cookiejar"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:822",
+   "callee": "unicode_is_ascii",
+   "base_target": "src/requests/_internal_utils.py:39 unicode_is_ascii",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\_internal_utils.py:38 unicode_is_ascii"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:844",
+   "callee": "should_bypass_proxies",
+   "base_target": "src/requests/utils.py:810 should_bypass_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:755 should_bypass_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:867",
+   "callee": "should_bypass_proxies",
+   "base_target": "src/requests/utils.py:810 should_bypass_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:755 should_bypass_proxies"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_utils.py:920",
+   "callee": "should_bypass_proxies",
+   "base_target": "src/requests/utils.py:810 should_bypass_proxies",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:755 should_bypass_proxies"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_utils.py:968",
+   "callee": "set_environ",
+   "base_target": "src/requests/utils.py:788 set_environ",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:734 set_environ"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_utils.py:978",
+   "callee": "set_environ",
+   "base_target": "src/requests/utils.py:788 set_environ",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\utils.py:734 set_environ"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_adapters.py:6",
+   "callee": "requests.adapters.HTTPAdapter",
+   "base_target": "src/requests/adapters.py:158 HTTPAdapter",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\adapters.py:143 HTTPAdapter"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_help.py:8",
+   "callee": "info",
+   "base_target": "src/requests/help.py:67 info",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\help.py:69 info"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_help.py:21",
+   "callee": "info",
+   "base_target": "src/requests/help.py:67 info",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\help.py:69 info"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_help.py:27",
+   "callee": "info",
+   "base_target": "src/requests/help.py:67 info",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\help.py:69 info"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_structures.py:10",
+   "callee": "CaseInsensitiveDict",
+   "base_target": "src/requests/structures.py:20 CaseInsensitiveDict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:13 CaseInsensitiveDict"
+  },
+  {
+   "strategy": "lsp_method",
+   "site": "tests/test_structures.py:30",
+   "callee": "self.case_insensitive_dict.lower_items",
+   "base_target": "src/requests/structures.py:76 lower_items",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:63 lower_items"
+  },
+  {
+   "strategy": "lsp_method",
+   "site": "tests/test_structures.py:38",
+   "callee": "self.case_insensitive_dict.copy",
+   "base_target": "src/requests/structures.py:89 copy",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:76 copy"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_structures.py:58",
+   "callee": "LookupDict",
+   "base_target": "src/requests/structures.py:96 LookupDict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:83 LookupDict"
+  },
+  {
+   "strategy": "lsp_method",
+   "site": "tests/test_structures.py:78",
+   "callee": "self.lookup_dict.get",
+   "base_target": "src/requests/structures.py:129 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\structures.py:98 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_hooks.py:18",
+   "callee": "hooks.dispatch_hook",
+   "base_target": "src/requests/hooks.py:32 dispatch_hook",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\hooks.py:22 dispatch_hook"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_hooks.py:22",
+   "callee": "hooks.default_hooks",
+   "base_target": "src/requests/hooks.py:25 default_hooks",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\hooks.py:15 default_hooks"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_testserver.py:92",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "lsp_generic_method",
+   "site": "src/requests/cookies.py:161",
+   "callee": "r.get_new_headers().get",
+   "base_target": "<python-builtins>:1 get",
+   "jedi": "src\\requests\\cookies.py:98 get_new_headers"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "src/requests/adapters.py:126",
+   "callee": "super().__init__",
+   "base_target": "src/requests/models.py:765 __init__",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:118 __init__"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/testserver/server.py:38",
+   "callee": "super().__init__",
+   "base_target": "src/requests/adapters.py:125 __init__",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\threading.py:879 __init__"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/testserver/server.py:80",
+   "callee": "self.stop_event.set",
+   "base_target": "src/requests/cookies.py:229 set",
+   "jedi": "..\\..\\..\\..\\..\\..\\Python314\\Lib\\threading.py:630 set"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "src/requests/hooks.py:45",
+   "callee": "hook",
+   "base_target": "tests/test_hooks.py:6 hook",
+   "jedi": "src\\requests\\hooks.py:44 hook"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:90",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:113",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:116",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:126",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:131",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:136",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:141",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:146",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:164",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:171",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:172",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:179",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:185",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:192",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:197",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:201",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:206",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:207",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:215",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:221",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:229",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:241",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:253",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:263",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:278",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:285",
+   "callee": "requests.head",
+   "base_target": "src/requests/sessions.py:684 head",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:88 head"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:293",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:300",
+   "callee": "requests.head",
+   "base_target": "src/requests/sessions.py:684 head",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:88 head"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:307",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:314",
+   "callee": "requests.head",
+   "base_target": "src/requests/sessions.py:684 head",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:88 head"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:322",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:323",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:332",
+   "callee": "next",
+   "base_target": "src/requests/models.py:892 next",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1658 next"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:339",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:340",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:345",
+   "callee": "requests.Response",
+   "base_target": "src/requests/models.py:732 Response",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:640 Response"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:355",
+   "callee": "next",
+   "base_target": "src/requests/models.py:892 next",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1658 next"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:362",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:371",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:379",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:385",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:391",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:397",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:407",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:412",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:418",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:426",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_requests.py:433",
+   "callee": "cookiejar_from_dict",
+   "base_target": "src/requests/cookies.py:579 cookiejar_from_dict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\cookies.py:521 cookiejar_from_dict"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:434",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_requests.py:444",
+   "callee": "cookiejar_from_dict",
+   "base_target": "src/requests/cookies.py:579 cookiejar_from_dict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\cookies.py:521 cookiejar_from_dict"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:445",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "import_map",
+   "site": "tests/test_requests.py:456",
+   "callee": "cookiejar_from_dict",
+   "base_target": "src/requests/cookies.py:579 cookiejar_from_dict",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\cookies.py:521 cookiejar_from_dict"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:457",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:461",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:469",
+   "callee": "next",
+   "base_target": "src/requests/models.py:892 next",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\jedi\\third_party\\typeshed\\stdlib\\builtins.pyi:1658 next"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:483",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:492",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:498",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:500",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:506",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:514",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:528",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:532",
+   "callee": "requests.head",
+   "base_target": "src/requests/sessions.py:684 head",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:88 head"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:536",
+   "callee": "requests.put",
+   "base_target": "src/requests/sessions.py:714 put",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:118 put"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:546",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:549",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:567",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "lsp_callable_alias",
+   "site": "tests/test_requests.py:570",
+   "callee": "_basic_auth_str",
+   "base_target": "src/requests/auth.py:34 _basic_auth_str",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:25 _basic_auth_str"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:577",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:595",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:612",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:620",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:621",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:627",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:628",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:635",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:638",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:644",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:650",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:655",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:672",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:677",
+   "callee": "requests.Request",
+   "base_target": "src/requests/models.py:284 Request",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\models.py:230 Request"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:698",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:705",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:742",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:761",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:756",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:760",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:768",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:769",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:778",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:779",
+   "callee": "requests.Session",
+   "base_target": "src/requests/sessions.py:395 Session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:356 Session"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:785",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:788",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:796",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:802",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "unique_name",
+   "site": "tests/test_requests.py:805",
+   "callee": "requests.session",
+   "base_target": "src/requests/sessions.py:908 session",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\sessions.py:819 session"
+  },
+  {
+   "strategy": "lsp_constructor",
+   "site": "tests/test_requests.py:812",
+   "callee": "HTTPDigestAuth",
+   "base_target": "src/requests/auth.py:124 HTTPDigestAuth",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\auth.py:107 HTTPDigestAuth"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:815",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:820",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:837",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:878",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:884",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:921",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "suffix_match",
+   "site": "tests/test_requests.py:928",
+   "callee": "requests.post",
+   "base_target": "src/requests/sessions.py:695 post",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:103 post"
+  },
+  {
+   "strategy": "field_type_hint",
+   "site": "tests/test_requests.py:931",
+   "callee": "requests.get",
+   "base_target": "src/requests/cookies.py:211 get",
+   "jedi": "..\\..\\..\\..\\AppData\\Roaming\\Python\\Python314\\site-packages\\requests\\api.py:62 get"
+  }
+ ]
+}

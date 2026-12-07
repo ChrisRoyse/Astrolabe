@@ -73,7 +73,10 @@ fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split
         into.push_str(&format!("   {label}{}\n", names(&firm, more(&firm), !hub)));
     }
     if !soft.is_empty() {
-        into.push_str(&format!("   {label}?{}\n", names(&soft, more(&soft), !hub)));
+        // Name-matched call edges were wrong far more often than right when checked (suite A1),
+        // so they are counted, not listed.
+        into.push_str(&format!("   {label}?  {} name-matched, unverified (`trace guess=true` lists them)
+", soft.len()));
     }
     if hub {
         into.push_str(&format!("   {label}: {} edges in all, first {read} read\n", beyond + read));

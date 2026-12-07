@@ -1,0 +1,177 @@
+{
+ "tokenizer": "cl100k_base",
+ "questions": 27,
+ "astrolabe_tokens": 10399,
+ "base_tokens": 14106,
+ "ratio_base_over_astrolabe": 1.36,
+ "astrolabe_smaller_in": 18,
+ "manifest_tokens": {
+  "astrolabe": 975,
+  "base": 6094
+ },
+ "rows": [
+  {
+   "project": "qual-flask",
+   "question": "what is this repository",
+   "astrolabe": 357,
+   "base": 573
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "what is this repository",
+   "astrolabe": 575,
+   "base": 1175
+  },
+  {
+   "project": "qual-tokio",
+   "question": "what is this repository",
+   "astrolabe": 481,
+   "base": 888
+  },
+  {
+   "project": "qual-flask",
+   "question": "where is dispatch_request",
+   "astrolabe": 136,
+   "base": 204
+  },
+  {
+   "project": "qual-flask",
+   "question": "what does dispatch_request use and who uses it",
+   "astrolabe": 126,
+   "base": 207
+  },
+  {
+   "project": "qual-flask",
+   "question": "what reaches dispatch_request within two calls",
+   "astrolabe": 103,
+   "base": 207
+  },
+  {
+   "project": "qual-flask",
+   "question": "show the source of dispatch_request",
+   "astrolabe": 439,
+   "base": 207
+  },
+  {
+   "project": "qual-flask",
+   "question": "where is url_for",
+   "astrolabe": 139,
+   "base": 248
+  },
+  {
+   "project": "qual-flask",
+   "question": "what does url_for use and who uses it",
+   "astrolabe": 263,
+   "base": 104
+  },
+  {
+   "project": "qual-flask",
+   "question": "what reaches url_for within two calls",
+   "astrolabe": 265,
+   "base": 104
+  },
+  {
+   "project": "qual-flask",
+   "question": "show the source of url_for",
+   "astrolabe": 1036,
+   "base": 104
+  },
+  {
+   "project": "qual-tokio",
+   "question": "where is spawn_blocking",
+   "astrolabe": 402,
+   "base": 1249
+  },
+  {
+   "project": "qual-tokio",
+   "question": "what does spawn_blocking use and who uses it",
+   "astrolabe": 173,
+   "base": 514
+  },
+  {
+   "project": "qual-tokio",
+   "question": "what reaches spawn_blocking within two calls",
+   "astrolabe": 77,
+   "base": 514
+  },
+  {
+   "project": "qual-tokio",
+   "question": "show the source of spawn_blocking",
+   "astrolabe": 411,
+   "base": 550
+  },
+  {
+   "project": "qual-tokio",
+   "question": "where is block_on",
+   "astrolabe": 422,
+   "base": 1647
+  },
+  {
+   "project": "qual-tokio",
+   "question": "what does block_on use and who uses it",
+   "astrolabe": 111,
+   "base": 515
+  },
+  {
+   "project": "qual-tokio",
+   "question": "what reaches block_on within two calls",
+   "astrolabe": 66,
+   "base": 515
+  },
+  {
+   "project": "qual-tokio",
+   "question": "show the source of block_on",
+   "astrolabe": 201,
+   "base": 597
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "where is SyncPod",
+   "astrolabe": 530,
+   "base": 1580
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "what does SyncPod use and who uses it",
+   "astrolabe": 401,
+   "base": 343
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "what reaches SyncPod within two calls",
+   "astrolabe": 579,
+   "base": 343
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "show the source of SyncPod",
+   "astrolabe": 1163,
+   "base": 562
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "where is doProbe",
+   "astrolabe": 71,
+   "base": 229
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "what does doProbe use and who uses it",
+   "astrolabe": 285,
+   "base": 375
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "what reaches doProbe within two calls",
+   "astrolabe": 957,
+   "base": 94
+  },
+  {
+   "project": "qual-kubernetes",
+   "question": "show the source of doProbe",
+   "astrolabe": 630,
+   "base": 458
+  }
+ ],
+ "caveat": "answer size only; the two tools do not return identical information, and A8 is the test of usefulness"
+}
