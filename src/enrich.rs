@@ -116,9 +116,11 @@ fn facts(p: &Project, side: &Connection) -> Res<()> {
         }
         Ok(())
     };
-    run("fanin", "select n.name, c.k, n.id from (select target_id t, count(*) k from edges where project = ?1 and type = 'CALLS' \
-                  group by target_id order by k desc limit 400) c join nodes n on n.id = c.t \
-                  where coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and n.file_path <> ''                   and n.label in ('Function','Method','Class','Struct','Interface') order by c.k desc limit 200")?;
+    let firm = "(json_extract(properties,'$.strategy') like 'lsp_%' or json_extract(properties,'$.strategy') in ('import_map','same_module','qualified_suffix'))";
+    let fanin = format!(
+        "select n.name, c.k, n.id from (select target_id t, count(*) k from edges where project = ?1 and type = 'CALLS' and {firm}          group by target_id order by k desc limit 400) c join nodes n on n.id = c.t          where coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and n.file_path <> ''          and n.label in ('Function','Method','Class','Struct','Interface') order by c.k desc limit 200"
+    );
+    run("fanin", &fanin)?;
     run("entry", "select file_path, 1, id from nodes where project = ?1 and label in ('Function','Method') \
                   and properties like '%\"is_entry_point\":true%' order by file_path, start_line limit 200")?;
     run("hot", "select file_path, cast(json_extract(properties,'$.change_count') as integer) c, id from nodes \

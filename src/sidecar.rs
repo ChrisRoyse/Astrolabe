@@ -7,7 +7,7 @@ use crate::paths;
 use rusqlite::{Connection, OpenFlags};
 use std::path::PathBuf;
 
-pub const ENRICH_VERSION: &str = "3";
+pub const ENRICH_VERSION: &str = "4";
 
 pub const SCHEMA: &str = "
 create table meta(k text primary key, v text not null) without rowid;
