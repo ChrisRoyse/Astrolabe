@@ -1,4 +1,4 @@
-//! Probe: the boundaries of `history`, `impact` and `record`. A repository with no git
+//! Probe: the boundaries of `history`, `impact`, `record`, `check` and `context`. A repository with no git
 //! history, an unknown atom, an empty change, an over-long note, and a note that must survive
 //! a re-index. The notes file is read back directly, not through the server.
 
@@ -61,6 +61,26 @@ pub fn run() -> Res<Value> {
     let pk = s.call("impact", arg(json!({"diff": ""})))?;
     audits.push(json!({"boundary": "empty diff", "before": "no files, no atoms", "action": "impact diff=\"\"", "after": pk}));
     checks.push(check("an empty diff is refused", status_of(&pk) == "error" && pk.contains("bad_args"), json!(first_line(&pk)), json!("error bad_args")));
+
+    // The same boundaries for `check` and `context`.
+    let pk = s.call("check", arg(json!({})))?;
+    let pk2 = s.call("context", arg(json!({})))?;
+    audits.push(json!({"boundary": "no arguments", "before": "nothing passed", "action": "check and context", "after": [first_line(&pk), first_line(&pk2)]}));
+    checks.push(check("check and context refuse an empty request", status_of(&pk) == "error" && status_of(&pk2) == "error" && pk.contains("bad_args") && pk2.contains("bad_args"), json!([first_line(&pk), first_line(&pk2)]), json!("error bad_args")));
+    let pk = s.call("check", arg(json!({"files": ["no/such/file.py"]})))?;
+    let pk2 = s.call("context", arg(json!({"task": "zqxv wkjq"})))?;
+    audits.push(json!({"boundary": "nothing known", "before": "file and words absent from the index", "action": "check and context", "after": [first_line(&pk), first_line(&pk2)]}));
+    checks.push(check("an unknown file or task is not_in_index", status_of(&pk) == "not_in_index" && status_of(&pk2) == "not_in_index", json!([status_of(&pk), status_of(&pk2)]), json!("not_in_index")));
+    let pk = s.call("check", arg(json!({"files": ["app.py"]})))?;
+    audits.push(json!({"boundary": "no git history", "before": {"commits_read_by_enrich": commits}, "action": "check files=[app.py]", "after": pk}));
+    checks.push(check("check without git history says companions are unknown", pk.contains("no git history was read"), json!(first_line(&pk)), json!("names the gap")));
+    let pk = s.call("context", arg(json!({"task": "handler", "budget_tokens": 10})))?;
+    audits.push(json!({"boundary": "budget of 10 tokens", "before": "default is 1500", "action": "context", "after": first_line(&pk)}));
+    checks.push(check("a budget too small for any answer is refused", status_of(&pk) == "error" && pk.contains("over_budget"), json!(first_line(&pk)), json!("error over_budget")));
+    let pk = s.call("context", arg(json!({"task": "handler helper", "budget_tokens": 120})))?;
+    let stated: usize = pk.split(" tok").next().and_then(|h| h.rsplit(' ').next()).and_then(|t| t.parse().ok()).unwrap_or(usize::MAX);
+    audits.push(json!({"boundary": "budget of 120 tokens", "before": "default is 1500", "action": "context", "after": {"first_line": first_line(&pk), "bytes": pk.len()}}));
+    checks.push(check("context stays within a small budget", stated <= 120 && pk.len().div_ceil(3) <= 120, json!({"stated_tokens": stated, "bytes": pk.len()}), json!(120)));
 
     // Boundary 4: a note over the limit writes nothing.
     let before = notes_rows(&notes_file).len();

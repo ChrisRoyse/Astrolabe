@@ -16,7 +16,8 @@ use crate::packet::{bytes_for, Packet, OVERHEAD};
 use crate::pathkind::{content_words, words};
 use serde_json::Value;
 
-const SEEDS: usize = 6;
+const SEEDS: usize = 8;
+const Q: char = '"';
 const EXPAND: usize = 4;
 const FAN: usize = 25;
 const JOINED: usize = 6;
@@ -82,7 +83,8 @@ pub fn call(args: &Value) -> Res<String> {
         }
     }
     if !task.is_empty() {
-        let (hits, common) = locate::search(&ctx, task, SEEDS)?;
+        // A sentence gets its word search below; a short phrase may be a name, so it gets `locate`'s too.
+        let (hits, common) = locate::search(&ctx, task, SEEDS, task_words.len() <= 4)?;
         let mut leads: Vec<Seed> = Vec::new();
         for h in hits {
             let seed = Seed { atom: h.atom, why: h.why, sure: h.sure };
@@ -111,8 +113,18 @@ pub fn call(args: &Value) -> Res<String> {
                     }
                 }
                 found.sort_by_key(|x| std::cmp::Reverse(x.0));
+                found.truncate(SEEDS / 2);
                 leads.splice(0..0, found.into_iter().map(|x| x.1));
             }
+        }
+        // Then the task's uncommon words anywhere in an atom's indexed text, best match first.
+        let rare: Vec<String> = task_words.iter().filter(|w| locate::commonness(p, w) <= COMMON).map(|w| format!("{Q}{w}{Q}")).collect();
+        if !rare.is_empty() {
+            let mut text: Vec<locate::Hit> = Vec::new();
+            locate::fts_hits(p, &rare.join(" OR "), "text has some words", 2 * SEEDS, &mut text)?;
+            // Code before prose, keeping the rank order within each.
+            text.sort_by_key(|h| !matches!(h.atom.label.as_str(), "Function" | "Method" | "Class" | "Struct" | "Interface" | "Enum" | "Type"));
+            leads.extend(text.into_iter().filter(|h| !h.atom.is_test() && !crate::pathkind::is_test(&h.atom.file)).map(|h| Seed { atom: h.atom, why: h.why, sure: false }));
         }
         for lead in leads {
             if seeds.len() < SEEDS && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {

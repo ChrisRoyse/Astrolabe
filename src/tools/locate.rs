@@ -15,6 +15,10 @@ use serde_json::Value;
 
 /// A term matching more rows than this is too common to rank on its own.
 const COMMON: i64 = 3000;
+/// A text of more words than this is read as a description, not as a name.
+const NAME_WORDS: usize = 4;
+/// Most FTS matches scored by one tier.
+const SCAN: usize = 2000;
 
 pub struct Hit {
     pub atom: Atom,
@@ -98,9 +102,9 @@ fn name_hits(p: &Project, name: &str, why: &str, sure: bool, hits: &mut Vec<Hit>
     Ok(())
 }
 
-/// How many rows hold `term` in the busiest column, from the FTS vocabulary.
-fn commonness(p: &Project, term: &str) -> i64 {
-    let made = p.con.execute_batch("create virtual table if not exists temp.astro_vocab using fts5vocab(main, nodes_fts, col)").is_ok();
+/// How many rows hold `term`, from the FTS vocabulary (the per-row form: a third of the cost of the per-column one).
+pub fn commonness(p: &Project, term: &str) -> i64 {
+    let made = p.con.execute_batch("create virtual table if not exists temp.astro_vocab using fts5vocab(main, nodes_fts, row)").is_ok();
     if !made {
         return i64::MAX;
     }
@@ -109,22 +113,30 @@ fn commonness(p: &Project, term: &str) -> i64 {
         .unwrap_or(i64::MAX)
 }
 
-fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
-    let mut st = p
-        .con
-        .prepare_cached("select f.rowid from nodes_fts f join nodes n on n.id = f.rowid where nodes_fts match ?1 and n.project = ?2 and n.label not in ('Folder','Project','Branch') order by f.rank limit ?3")
-        .map_err(|e| sql("search", e))?;
-    let ids: Vec<i64> = st.query_map(params![expr, p.name, limit as i64], |r| r.get(0)).map_err(|e| sql("search", e))?.filter_map(Result::ok).collect();
-    for id in ids {
+pub fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
+    // FTS5 scores every match before it can order them, so only the first `SCAN` are scored.
+    let mut st = p.con.prepare_cached("select f.rowid, f.rank from nodes_fts f where nodes_fts match ?1 limit ?2").map_err(|e| sql("search", e))?;
+    let mut scored: Vec<(f64, i64)> = st.query_map(params![expr, SCAN as i64], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?))).map_err(|e| sql("search", e))?.filter_map(Result::ok).collect();
+    scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+    let mut taken = 0;
+    for (_, id) in scored {
+        if taken >= limit {
+            break;
+        }
         if let Some(a) = atom::by_id(p, id)? {
-            push(hits, a, why.to_string(), false);
+            if !matches!(a.label.as_str(), "Folder" | "Project" | "Branch") {
+                push(hits, a, why.to_string(), false);
+                taken += 1;
+            }
         }
     }
     Ok(())
 }
 
-/// The ranked hits for a text, and the words that were too common to rank alone.
-pub fn search(ctx: &Ctx, text: &str, limit: usize) -> Res<(Vec<Hit>, Vec<String>)> {
+/// The ranked hits for a text, and the words that were too common to rank alone. With `weak`
+/// off only the certain tiers run (frames, exact and joined names), for a caller that does
+/// its own word search.
+pub fn search(ctx: &Ctx, text: &str, limit: usize, weak: bool) -> Res<(Vec<Hit>, Vec<String>)> {
     let p = &ctx.p;
     let mut hits: Vec<Hit> = Vec::new();
     let ws = words(text);
@@ -136,9 +148,10 @@ pub fn search(ctx: &Ctx, text: &str, limit: usize) -> Res<(Vec<Hit>, Vec<String>
     }
     // Several words may be one identifier written apart: try them joined, whole then pairwise.
     let lower: Vec<String> = ws.iter().map(|w| w.to_lowercase()).collect();
-    if lower.len() > 1 {
+    if lower.len() > 1 && lower.len() <= NAME_WORDS {
         name_hits(p, &lower.concat(), "joined name", true, &mut hits)?;
         name_hits(p, &lower.join("_"), "joined name", true, &mut hits)?;
+        // A sentence is a description, not a name written apart: no pairwise joins past four words.
         if lower.len() > 2 {
             for pair in lower.windows(2) {
                 name_hits(p, &pair.concat(), "joined pair", false, &mut hits)?;
@@ -147,10 +160,10 @@ pub fn search(ctx: &Ctx, text: &str, limit: usize) -> Res<(Vec<Hit>, Vec<String>
         }
     }
     let mut too_common: Vec<String> = Vec::new();
-    let rare: Vec<&String> = ws.iter().filter(|w| commonness(p, w) <= COMMON).collect();
     // A frame or an exact name already answers; weaker tiers would only add noise. A joined
     // pair of words is only a lead, so the tiers below still run after it.
-    if !hits.iter().any(|h| h.sure) && !ws.is_empty() {
+    if weak && !hits.iter().any(|h| h.sure) && !ws.is_empty() {
+        let rare: Vec<&String> = ws.iter().filter(|w| commonness(p, w) <= COMMON).collect();
         let quoted: Vec<String> = ws.iter().map(|w| format!("\"{w}\"")).collect();
         // Words inside names: `volume manager` finds `VolumeManager` and `volume_manager.go`.
         if let Some(side) = ctx.side.as_ref() {
@@ -170,7 +183,7 @@ pub fn search(ctx: &Ctx, text: &str, limit: usize) -> Res<(Vec<Hit>, Vec<String>
                 fts_hits(p, &quoted.join(" AND "), "all words", limit, &mut hits)?;
             }
         }
-        for w in ws.iter().filter(|w| w.len() >= 3 && !single) {
+        for w in ws.iter().filter(|w| w.len() >= 3 && !single && ws.len() <= NAME_WORDS) {
             if hits.len() >= limit {
                 break;
             }
@@ -195,7 +208,7 @@ pub fn call(args: &Value) -> Res<String> {
     let limit = args["limit"].as_u64().unwrap_or(10).clamp(1, 50) as usize;
     let ctx = Ctx::open(args)?;
     let p = &ctx.p;
-    let (hits, too_common) = search(&ctx, text, limit)?;
+    let (hits, too_common) = search(&ctx, text, limit, true)?;
     if hits.is_empty() {
         let mut body = format!("nothing in project {} matches `{}`\n", p.name, text.chars().take(80).collect::<String>());
         if !too_common.is_empty() {

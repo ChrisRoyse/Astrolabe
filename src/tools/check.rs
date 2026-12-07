@@ -8,16 +8,17 @@ use crate::atom::{self, rid, Atom};
 use crate::base::adapter::Project;
 use crate::fail::{sql, Fail, Res};
 use crate::gate::Status;
-use crate::motifs::alone_at;
 use crate::packet::{bytes_for, Packet, OVERHEAD};
-use crate::pathkind::{area, base, dir, is_test, role, stem_ext, test_names};
+use crate::pathkind::{area, base, dir, is_test, stem_ext, test_names};
 use crate::sidecar::Side;
 use rusqlite::params;
 use serde_json::Value;
 
 const MAX_FILES: usize = 40;
 
-/// Companion files and recipe roles that the change does not touch.
+/// Companion files that the change does not touch. Role-level recipe findings were tried
+/// and dropped: in suite A6 they fired on half of all commits and were borne out no more
+/// often than chance (tokio 0.87 against a control of 0.86).
 fn companions(p: &Project, side: &Side, files: &[String], out: &mut Vec<String>) -> Res<usize> {
     let mut checked = 0;
     let mut named: Vec<String> = Vec::new();
@@ -42,20 +43,6 @@ fn companions(p: &Project, side: &Side, files: &[String], out: &mut Vec<String>)
                 say(target.clone(), format!("  {target}  a {} changes with a {} in its folder: {} of {} times\n", m.b, base(f), m.support, m.total), out);
             }
         }
-    }
-    // A recipe that the change follows in all but one of its steps.
-    let alone = alone_at(side.count("commits"));
-    let roles: Vec<String> = files.iter().map(|f| role(f, side.file_id(f).map(|id| side.file_commits(id)).unwrap_or(0), alone)).collect();
-    for r in side.recipes()? {
-        checked += 1;
-        let missing: Vec<usize> = (0..r.steps.len()).filter(|i| !roles.contains(&r.steps[*i])).collect();
-        if missing.len() != 1 || r.steps.len() < 2 {
-            continue;
-        }
-        let i = missing[0];
-        let example = r.files.get(i).cloned().unwrap_or_default();
-        let seen = side.commit(r.commit_id).map(|(h, s)| format!(", as in {h} {}", s.chars().take(60).collect::<String>())).unwrap_or_default();
-        say(r.steps[i].clone(), format!("  {}  {} commits changed it together with the rest of this change (e.g. {example}{seen})\n", r.steps[i], r.n), out);
     }
     Ok(checked)
 }
