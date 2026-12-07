@@ -12,6 +12,11 @@
  *  4. After each turn: names the model used in its reasoning or text that it has not been told
  *     about are looked up (`explain`), and the exact ones are placed before its next thought.
  *
+ *  5. Before the run ends: if files were changed and no test command ran after the last change,
+ *     the tests that reach those files are named and the model is asked, once, to run them. If a
+ *     failure was fixed in this run, it is asked, once, to record the cause in one sentence so a
+ *     later session starts knowing it.
+ *
  * Nothing here calls a model, and nothing is injected twice. Set ASTROLABE_COPILOT=off to
  * disable, or use /astrolabe off inside a session. A line of counts per run is appended to
  * ~/.cache/astrolabe/harness/log.jsonl.
@@ -28,6 +33,7 @@ const SESSION_CHARS = 36_000; // most text injected in one session (about 9,000 
 const FAILED = /(Traceback \(most recent call last\)|\bFAILED\b|\b\d+ failed\b|AssertionError|panicked at|--- FAIL|error\[E\d+\]|^E {3}|\berror TS\d+|Exception in thread)/m;
 const PASSED = /(\b\d+ passed\b|^ok\b|test result: ok|\bPASS\b)/m;
 const NAME = /`([A-Za-z_][\w.:]{3,60})`|\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+){1,5})\b/g;
+const TEST_COMMAND = /(pytest|py\.test|unittest|cargo (test|nextest)|go test|npm (run )?test|pnpm (run )?test|yarn test|jest|vitest|mocha|make (test|check)|tox|ctest|dotnet test|mvn (test|verify)|gradle(w)? test|rspec|phpunit)/;
 const COMMON = new Set(["file_path", "tool_call", "tool_calls", "to_string", "is_error", "new_string", "old_string"]);
 
 type Packet = { text: string; status: string; items: number };
@@ -66,7 +72,10 @@ export default function (pi: ExtensionAPI) {
 	let used = 0;
 	const told = new Set<string>();
 	const failing = new Map<string, string>(); // command -> receipt or "" of the code it failed in
-	const counts = { brief: 0, edit: 0, failure: 0, fixed: 0, thought: 0, chars: 0 };
+	const counts = { brief: 0, edit: 0, failure: 0, fixed: 0, thought: 0, verify: 0, chars: 0 };
+	const edited = new Set<string>(); // files changed since a test command last ran
+	let fixedThisRun = false;
+	let nudged = false;
 
 	const room = (text: string) => on && used + text.length <= SESSION_CHARS;
 	const spend = (kind: keyof typeof counts, text: string) => {
@@ -101,6 +110,8 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.on("before_agent_start", async (event: any, ctx) => {
+		nudged = false;
+		fixedThisRun = false;
 		if (!on || event.messageType !== "user") return;
 		const prompt = String(event.prompt ?? "").trim();
 		if (prompt.length < 15 || prompt.startsWith("/") || !project(ctx.cwd)) return;
@@ -136,6 +147,7 @@ export default function (pi: ExtensionAPI) {
 		if (event.toolName === "edit" || event.toolName === "write") {
 			const file = rel(ctx.cwd, String(input.path ?? input.file_path ?? ""));
 			if (!file) return;
+			edited.add(file);
 			const lines: string[] = [];
 			for (const [tool, keep] of [
 				["check", /^(usually changes too|departs from a convention)/],
@@ -159,6 +171,7 @@ export default function (pi: ExtensionAPI) {
 			const out = textOf(event.content);
 			const cmd = String(input.command ?? "").slice(0, 300);
 			if (!cmd || !project(ctx.cwd)) return;
+			if (TEST_COMMAND.test(cmd)) edited.clear();
 			if (FAILED.test(out)) {
 				const p = call(ctx.cwd, "locate", { text: out.slice(-2500), limit: 4, budget_tokens: 260 });
 				const frames = p && p.items > 0 ? body(p).split("\n").filter((l) => l.includes("[frame ")) : [];
@@ -178,6 +191,7 @@ export default function (pi: ExtensionAPI) {
 				call(ctx.cwd, "record", { kind: "test", outcome: "fixed", text: `${cmd} :: passes`.slice(0, 500), ...(receipt ? { atom: receipt } : {}) });
 				failing.delete(cmd);
 				counts.fixed += 1;
+				fixedThisRun = true;
 				return;
 			} else return;
 		} else return;
@@ -205,6 +219,32 @@ export default function (pi: ExtensionAPI) {
 		if (!room(text)) return;
 		spend("thought", text);
 		return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }] };
+	});
+
+	pi.on("agent_before_settle", async (event: any, ctx) => {
+		if (!on || nudged || !project(ctx.cwd)) return;
+		const asks: string[] = [];
+		if (edited.size) {
+			const files = [...edited].slice(0, 8);
+			const p = call(ctx.cwd, "impact", { files, budget_tokens: 320 });
+			const tests: string[] = [];
+			let keeping = false;
+			for (const l of p ? body(p).split("\n") : []) {
+				if (!l.startsWith(" ")) keeping = l.startsWith("tests to run");
+				else if (keeping && !l.includes("left out")) tests.push(l);
+			}
+			asks.push(
+				`You changed ${files.join(", ")} and no test command has run since. ` +
+					(tests.length ? `Tests the index says reach that code:\n${tests.join("\n")}\nRun them (or the project's test command) now and fix what fails.` : "The index records no test reaching that code; run the project's tests or exercise the change directly, and say plainly if it could not be verified."),
+			);
+		}
+		if (fixedThisRun) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed, and one sentence saying what the cause was, so a later session starts knowing it.");
+		if (!asks.length) return;
+		nudged = true;
+		const text = `[astrolabe, automatic] Before you finish:\n${asks.join("\n")}`;
+		if (!room(text)) return;
+		spend("verify", text);
+		return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }], continue: true };
 	});
 
 	pi.on("agent_settled", async (_e: any, ctx) => {
