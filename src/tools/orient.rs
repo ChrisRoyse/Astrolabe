@@ -188,6 +188,15 @@ fn area(p: &Project, prefix: &str) -> Res<(String, usize)> {
 
 pub fn call(args: &Value) -> Res<String> {
     let budget = budget_of(args)?;
+    // A refresh runs before any handle on the database is opened.
+    let mut refreshed = String::new();
+    if args["area"].as_str() == Some("index") && args["refresh"].as_bool() == Some(true) {
+        let dir = match args["project"].as_str() {
+            Some(name) => crate::base::resolve(Some(name))?.root.clone(),
+            None => std::env::current_dir().map_err(|e| crate::fail::io("no_cwd", "read the working directory", e, "pass `project`"))?,
+        };
+        refreshed = format!("{}\n", crate::refresh::ensure_line(&dir, true)?);
+    }
     let ctx = Ctx::open(args)?;
     let side = ctx.side.as_ref().ok_or_else(|| Fail::new("sidecar_stale", format!("project {} has no current sidecar", ctx.p.name), format!("run `astrolabe enrich {}`", ctx.p.name)))?;
     let mut stale = Vec::new();
@@ -196,7 +205,7 @@ pub fn call(args: &Value) -> Res<String> {
         Some("index") => {
             let (b, n, changed) = index_state(&ctx.p, side)?;
             stale = changed;
-            (b, n)
+            (format!("{refreshed}{b}"), n)
         }
         Some(prefix) => area(&ctx.p, prefix)?,
     };

@@ -18,15 +18,16 @@ mod os;
 mod packet;
 mod pathkind;
 mod paths;
+mod refresh;
 mod session;
 mod sidecar;
 mod tools;
 
 use fail::{Fail, Res};
-use serde_json::json;
 
 const HELP: &str = "astrolabe            serve MCP on stdio
 astrolabe index <path> [--name <name>]   index a repository with the base
+astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
 astrolabe forget <project>               delete a project's index and sidecar
 astrolabe projects                       list indexed projects
@@ -37,25 +38,17 @@ astrolabe --version";
 fn index(args: &[String]) -> Res<String> {
     let path = args.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe index <path> [--name <name>]", "pass the repository root"))?;
     let name = args.iter().position(|a| a == "--name").and_then(|i| args.get(i + 1)).map(String::as_str);
-    let r = base::child::index(std::path::Path::new(path), name)?;
-    let e = enrich_project(&r.name)?;
-    Ok(json!({"project": r.name, "nodes": r.nodes, "edges": r.edges, "files": r.files,
-              "declared_peak_mb": r.declared_mb, "base_wall_ms": r.wall_ms as u64, "enrich": e}).to_string())
+    refresh::index_path(std::path::Path::new(path), name).map(|v| v.to_string())
 }
 
 fn enrich_project(name: &str) -> Res<serde_json::Value> {
-    let p = base::resolve(Some(name))?;
-    let e = enrich::run(&p)?;
-    let size = std::fs::metadata(sidecar::path(name)?).map(|m| m.len()).unwrap_or(0);
-    Ok(json!({"project": name, "files": e.files, "files_changed": e.files_changed, "files_skipped": e.files_skipped,
-              "spans": e.spans, "source_bytes_read": e.bytes, "commits": e.history.commits, "touches": e.history.touches,
-              "cochange_pairs": e.history.pairs, "hunk_commits": e.history.hunk_commits, "sidecar_bytes": size, "wall_ms": e.wall_ms as u64,
-              "kernel": {"symbols": e.kernel.symbols, "connected": e.kernel.connected, "size": e.kernel.size, "train_cover": e.kernel.train_cover,
-                         "heldout_recall": e.kernel.recall, "heldout_recall_low": e.kernel.recall_low, "heldout_queries": e.kernel.queries,
-                         "admitted": e.kernel.admitted, "reason": e.kernel.reason},
-              "conventions": {"companion": e.motifs.companion, "folder_companion": e.motifs.folder_companion, "sibling_test": e.motifs.sibling_test,
-                              "extends": e.motifs.extends, "recipes": e.motifs.recipes, "names": e.motifs.names},
-              "declared_peak_mb": enrich::DECLARED_PEAK_MB}))
+    refresh::enrich_project(name)
+}
+
+/// `astrolabe ensure [path]`: index the repository there if it is new or has changed.
+fn ensure(args: &[String]) -> Res<String> {
+    let dir = args.first().map(std::path::PathBuf::from).or_else(|| std::env::current_dir().ok()).ok_or_else(|| Fail::new("no_cwd", "no directory to index", "pass a path"))?;
+    refresh::ensure_line(&dir, args.iter().any(|a| a == "--force"))
 }
 
 fn forget(name: &str) -> Res<String> {
@@ -90,6 +83,7 @@ fn main() {
         "serve" => std::process::exit(mcp::serve()),
         "fsv" => std::process::exit(fsv::run(rest)),
         "index" => index(rest),
+        "ensure" => ensure(rest),
         "enrich" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe enrich <project>", "name an indexed project"))
             .and_then(|n| enrich_project(n)).map(|v| v.to_string()),
         "forget" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe forget <project>", "name an indexed project"))

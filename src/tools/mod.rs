@@ -29,7 +29,7 @@ pub struct Ctx {
 
 impl Ctx {
     pub fn open(args: &Value) -> Res<Ctx> {
-        let p = base::resolve(args["project"].as_str())?;
+        let p = base::resolve(args["project"].as_str()).map_err(crate::refresh::hint)?;
         let side = sidecar::open(&p).ok();
         Ok(Ctx { p, side })
     }
@@ -61,8 +61,8 @@ pub fn manifest() -> Vec<Value> {
     let i = || json!({"type": "integer"});
     let b = || json!({"type": "boolean"});
     vec![
-        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
-            &[], json!({"area": s()})),
+        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now (use when it is not indexed, or after edits made answers `stale`).\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
+            &[], json!({"area": s(), "refresh": b()})),
         tool("locate", "Where is the code for this? `text`: a name, words describing it, an error message or a pasted stack trace. Returns atoms with the reason each matched in brackets.",
             &["text"], json!({"text": s(), "limit": i()})),
         tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",

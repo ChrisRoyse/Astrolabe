@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$json = $exe -replace '\', '\'
+$json = $exe.Replace([char]92, [char]47)
 Write-Host ''
 Write-Host 'Index a repository once (re-run after large changes):'
 Write-Host "  & `"$exe`" index <path-to-repository>"
