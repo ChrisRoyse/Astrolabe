@@ -17,7 +17,7 @@ It starts again from `codebase-memory-mcp` (the upstream code-graph engine) and 
 Four properties define it:
 
 1. **Meaning per token.** Every answer is a compact packet built to a token budget the caller sets. The headline metric is tokens spent per correct answer.
-2. **Light.** One process. No daemon, no background workers, no GPU by default. Idle memory under 60 MB. Anything that touches the GPU fits in 1 GiB of VRAM, so it runs beside a local model that fills the rest of the card.
+2. **Light, and no GPU needed.** Astrolabe installs, indexes and serves in full on a machine with no GPU (decision #1169). One process. No daemon, no background workers, no GPU by default. Idle memory under 60 MB. Anything that touches the GPU fits in 1 GiB of VRAM, so it runs beside a local model that fills the rest of the card.
 3. **Grounded.** Every fact carries a receipt (file, byte span, content hash, commit). Every answer has a typed status. When the index cannot support an answer, the tool says so instead of guessing.
 4. **General.** It serves every coding task (finding, understanding, changing, reviewing, debugging, testing) in every language the base parses, for any model that speaks MCP.
 
