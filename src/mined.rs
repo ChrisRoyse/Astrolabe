@@ -7,6 +7,8 @@ use rusqlite::params;
 
 /// Most name matches scored for one search (see `Project::search`).
 const NAME_SCAN: usize = 2000;
+/// File-name matches scored per search; these are the last and weakest leads a packet carries.
+const FILE_SCAN: usize = 800;
 
 pub struct Motif {
     pub b: String,
@@ -83,7 +85,7 @@ impl Side {
     pub fn file_ids(&self, expr: &str, limit: usize) -> Res<Vec<i64>> {
         let mut st = self.con.prepare_cached("select rowid, rank from filewords where filewords match ?1 limit ?2").map_err(|x| e("search file words", x))?;
         let mut scored: Vec<(f64, i64)> = st
-            .query_map(params![expr, NAME_SCAN as i64], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?)))
+            .query_map(params![expr, FILE_SCAN as i64], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?)))
             .map_err(|x| e("search file words", x))?
             .filter_map(Result::ok)
             .collect();
@@ -93,10 +95,15 @@ impl Side {
 
     /// How many names hold a word, from the FTS vocabulary of the split names.
     pub fn name_common(&self, word: &str) -> i64 {
+        // The vocabulary table is made once per connection; the lookup is a cached statement.
+        let ask = |c: &rusqlite::Connection| c.prepare_cached("select coalesce(max(doc), 0) from temp.astro_name_vocab where term = ?1").and_then(|mut s| s.query_row([word.to_lowercase()], |r| r.get(0)));
+        if let Ok(n) = ask(&self.con) {
+            return n;
+        }
         if self.con.execute_batch("create virtual table if not exists temp.astro_name_vocab using fts5vocab(main, names, row)").is_err() {
             return i64::MAX;
         }
-        self.con.query_row("select coalesce(max(doc), 0) from temp.astro_name_vocab where term = ?1", [word.to_lowercase()], |r| r.get(0)).unwrap_or(i64::MAX)
+        ask(&self.con).unwrap_or(i64::MAX)
     }
 
     /// `(short hash, subject)` of a commit in the history that was read.

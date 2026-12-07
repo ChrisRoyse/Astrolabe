@@ -41,6 +41,7 @@ pub fn run(args: &[String]) -> Res<Value> {
     let (mut explain_ms, mut trace_ms, mut locate_ms, mut orient_ms) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let (mut history_ms, mut impact_ms, mut impact_file_ms) = (Vec::new(), Vec::new(), Vec::new());
     let (mut check_ms, mut context_ms) = (Vec::new(), Vec::new());
+    let (mut diagnose_ms, mut diagnose_file_ms) = (Vec::new(), Vec::new());
     let mut statuses: Vec<String> = Vec::new();
     for round in 0..40u64 {
         let r = &receipts[(round as usize) % receipts.len()];
@@ -60,6 +61,8 @@ pub fn run(args: &[String]) -> Res<Value> {
         statuses.push(timed(&mut s, "check", json!({"project": project, "files": [file]}), &mut check_ms)?);
         let task = format!("change how the {} handles a {} when the {} fails", words[(round as usize) % words.len()], words[(round as usize + 1) % words.len()], words[(round as usize + 2) % words.len()]);
         statuses.push(timed(&mut s, "context", json!({"project": project, "task": task}), &mut context_ms)?);
+        statuses.push(timed(&mut s, "diagnose", json!({"project": project}), &mut diagnose_ms)?);
+        statuses.push(timed(&mut s, "diagnose", json!({"project": project, "files": [file]}), &mut diagnose_file_ms)?);
         let t = Instant::now();
         let pk = s.call("open", json!({"project": project, "file": file, "start": 1 + round * 5, "end": 60 + round * 5}))?;
         open_ms.push(t.elapsed().as_secs_f64() * 1000.0);
@@ -107,6 +110,8 @@ pub fn run(args: &[String]) -> Res<Value> {
         check("impact (one file) warm p95 ms", p95(&mut impact_file_ms[1..]) <= P95_MS, json!(round1(p95(&mut impact_file_ms[1..]))), json!(P95_MS)),
         check("check (one file) warm p95 ms", p95(&mut check_ms[1..]) <= P95_MS, json!(round1(p95(&mut check_ms[1..]))), json!(P95_MS)),
         check("context (a task sentence) warm p95 ms", p95(&mut context_ms[1..]) <= P95_MS, json!(round1(p95(&mut context_ms[1..]))), json!(P95_MS)),
+        check("diagnose (repository) warm p95 ms", p95(&mut diagnose_ms[1..]) <= P95_MS, json!(round1(p95(&mut diagnose_ms[1..]))), json!(P95_MS)),
+        check("diagnose (one file) warm p95 ms", p95(&mut diagnose_file_ms[1..]) <= P95_MS, json!(round1(p95(&mut diagnose_file_ms[1..]))), json!(P95_MS)),
         check("a card already sent is replaced by its receipt", ledger_ok, json!({"saved_tokens": saved, "first_bytes": first.len(), "second_bytes": second.len()}), json!("saved > 0")),
     ];
     Ok(record("budget", checks, json!({

@@ -34,47 +34,47 @@
   },
   "astrolabe": {
    "tasks": 150,
-   "found": 118,
-   "found_rate": 0.7867,
+   "found": 115,
+   "found_rate": 0.7667,
    "found_ci95": [
-    0.7124,
-    0.8493
+    0.6907,
+    0.8318
    ],
    "first": 55,
    "first_rate": 0.3667,
-   "tokens_mean": 695.3,
-   "tokens_per_found": 883.9
+   "tokens_mean": 563.1,
+   "tokens_per_found": 734.5
   }
  },
  "astrolabe_minus_base": {
   "found": {
-   "mean": 0.2067,
+   "mean": 0.1867,
    "ci95": [
-    0.12,
-    0.2933
+    0.1,
+    0.2733
    ]
   },
   "tokens": {
-   "mean": 109.82,
+   "mean": -22.4267,
    "ci95": [
-    67.7133,
-    149.5467
+    -60.2667,
+    16.04
    ]
   }
  },
  "astrolabe_minus_file_tools": {
   "found": {
-   "mean": -0.0333,
+   "mean": -0.0533,
    "ci95": [
-    -0.1133,
-    0.0467
+    -0.14,
+    0.0267
    ]
   },
   "tokens": {
-   "mean": -3743.1867,
+   "mean": -3875.4333,
    "ci95": [
-    -4778.8667,
-    -2878.04
+    -4911.1467,
+    -2998.8533
    ]
   }
  },

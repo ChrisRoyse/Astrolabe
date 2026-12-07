@@ -13,14 +13,19 @@
  *  read     the first time it opens a source file: the tests that reach that file and failures
  *           recorded against it (`impact`, `diagnose`)
  *  thought  after each turn: questions in its reasoning (who calls X, where is X, which tests,
- *           why did X change) and names it used without having been told about them are answered
- *           (`trace`, `explain`, `impact`, `history`)
+ *           why did X change) are answered (`trace`, `explain`, `impact`, `history`). A name
+ *           it merely used is not a question and is not looked up.
  *  edit     after a successful edit: what usually changes with that file and is absent, callers
  *           outside the change, tests to run (`check`, `impact`)
- *  failure  after a command that failed: the functions the stack frames point at (`locate`); the
+ *  failure  after a command that failed: the functions the stack frames point at (`locate`), and
+ *           which of the failing tests are recorded as failing here before any change; the
  *           failure is recorded, and recorded as fixed when the same command later passes
  *  verify   before the run ends: if files changed and no test ran since, the tests that reach
  *           them are named and the model is asked, once, to run them
+ *
+ * It also learns the repository's working knowledge and gives it to later sessions through the
+ * brief: the first test command that passes is recorded (`howto`), and tests that fail while the
+ * tree is unchanged, or stashed, are recorded as failing before any change (`baseline`).
  *
  * Nothing is said twice, every injection is capped, and the session has a total cap. For each
  * injection the extension notes the files it named and counts whether the model then opened
@@ -52,8 +57,9 @@ const POLICY_RATE = 0.05;
 const FAILED = /(Traceback \(most recent call last\)|\bFAILED\b|\b\d+ failed\b|AssertionError|panicked at|--- FAIL|error\[E\d+\]|^E {3}|\berror TS\d+|Exception in thread)/m;
 const PASSED = /(\b\d+ passed\b|^ok\b|test result: ok|\bPASS\b)/m;
 const NAME = /`([A-Za-z_][\w.:]{3,60})`|\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+){1,5})\b/g;
-const TEST_COMMAND = /(pytest|py\.test|unittest|cargo (test|nextest)|go test|npm (run )?test|pnpm (run )?test|yarn test|jest|vitest|mocha|make (test|check)|tox|ctest|dotnet test|mvn (test|verify)|gradle(w)? test|rspec|phpunit)/;
+const TEST_COMMAND = /(pytest|py\.test|unittest|cargo (test|nextest)|go test|npm (run )?test|pnpm (run )?test|yarn test|jest|vitest|mocha|make (test|check)|tox|ctest|dotnet test|mvn (test|verify)|gradle(w)? test|rspec|phpunit|doctest|bin\/test|\.test\(|\btest_\w+\.\w+|\w+_test\.\w+|(^|[\s"'\/])tests?\/)/;
 const SHELL_SEARCH = /(?:^|[|;&]\s*)(?:grep|rg|ag|findstr|Select-String)\s+(?:-{1,2}[\w-]+(?:[= ]\d+)?\s+)*(?:"([^"]+)"|'([^']+)'|([^\s|;&"']+))/;
+const FAILED_IDS = /^(?:FAILED|ERROR) (\S+)|^test (\S+) \.\.\. FAILED|^--- FAIL: (\S+)/gm;
 const COMMON = new Set(["file_path", "tool_call", "tool_calls", "to_string", "is_error", "new_string", "old_string", "self", "None", "True", "False"]);
 const FILE = /(?:^|[\s(,])([\w./@+-]+\/[\w.@+-]+\.\w{1,6}|[\w@+-]+\.(?:py|rs|go|ts|tsx|js|jsx|java|rb|c|h|cpp|cs|php|rst|md|toml|cfg|json|ya?ml))\b/g;
 
@@ -147,6 +153,8 @@ export default function (pi: ExtensionAPI) {
 	const marks: { kind: Kind; files: string[]; used: boolean }[] = []; // injections and the files they named
 	const by: Record<string, { n: number; chars: number; used: number; hit: number }> = {};
 	let fixed = 0;
+	const baseline = new Set<string>(); // tests recorded as failing here before any change
+	let howto = false; // a passing test command was recorded in this session
 
 	/** Admits an injection if its kind is on and there is room; trims it to its cap; notes what it named. */
 	function admit(kind: Kind, text: string): string | null {
@@ -202,11 +210,28 @@ export default function (pi: ExtensionAPI) {
 		return out.startsWith("..") ? null : out;
 	}
 
+	/** True when git reports no tracked file as changed: whatever fails now failed before this work. */
+	function clean(cwd: string): boolean {
+		try {
+			return execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd, timeout: 4000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() === "";
+		} catch {
+			return false;
+		}
+	}
+
 	/** Lines not yet given, remembered as given. */
 	const fresh = (lines: string[]) => lines.filter((l) => l && !told.has(l) && (told.add(l), true));
 
+	/** Test lines whose test file has not been named yet; each file is named once in a session. */
+	const freshTests = (lines: string[]) =>
+		lines.filter((l) => {
+			const f = l.trim().split(/\s/)[0];
+			return f && !told.has(`test:${f}`) && (told.add(`test:${f}`), true);
+		});
+
 	/** Where a name is defined, what calls it and which tests reach it; null if the index has no single answer. */
 	function card(cwd: string, name: string, lead: string, more = false): string | null {
+		if (/^(__\w+__|test_\w+|Test[A-Z]\w*)$/.test(name.split(".").pop() ?? "")) return null;
 		const p = call(cwd, "explain", { atom: name, detail: 2, budget_tokens: 200 }, 3000);
 		if (!p || (p.status !== "exact" && p.status !== "ambiguous") || p.items === 0) return null;
 		const lines = body(p)
@@ -214,6 +239,8 @@ export default function (pi: ExtensionAPI) {
 			.map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230));
 		const give = fresh(lines).slice(0, 4);
 		if (!give.length || !give.some((l) => /^\w+ [\w./@+-]+:\d+/.test(l))) return null;
+		const places = give.map((l) => l.match(/^\w+ ([\w./@+-]+):\d+/)?.[1]).filter(Boolean) as string[];
+		if (!more && (places.every((f) => seen.has(f)) || p.status !== "exact" || !give[0].includes(name.split(".").pop() ?? name))) return null; // already read, or not one exact answer
 		if (more && p.status === "exact" && !give.some((l) => /^(used|tests|notes?|recorded) /.test(l))) return null;
 		return `${lead}${p.status === "ambiguous" ? ` (${p.items} definitions)` : ""}:\n${give.join("\n")}`;
 	}
@@ -226,6 +253,7 @@ export default function (pi: ExtensionAPI) {
 		if (task.length < 15 || task.startsWith("/") || !project(ctx.cwd)) return;
 		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 850 });
 		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return;
+		for (const l of body(c)) if (l.startsWith("fails-before-any-change  ")) for (const id of l.slice(25).replace(/ {2}\(seen .*$/, "").split(" ; ")) baseline.add(id.trim());
 		const parts = [`[astrolabe] Where the code for this task is, from the index (${c.status === "exact" ? "recorded" : "leads; confirm by reading"}):`, ...fresh(body(c))];
 		const files = [...new Set([...c.text.matchAll(/^\w+ {2}([\w./@+-]+\.\w+):\d+/gm)].map((m) => m[1]))].slice(0, 3);
 		const d = files.length ? call(ctx.cwd, "diagnose", { files, budget_tokens: 300 }) : null;
@@ -248,11 +276,12 @@ export default function (pi: ExtensionAPI) {
 			touch(file);
 			edited.add(file);
 			changed.add(file);
+			const impact = call(ctx.cwd, "impact", { files: [file], budget_tokens: 300 });
 			const lines = [
 				...sections(call(ctx.cwd, "check", { files: [file], budget_tokens: 300 }), /^(usually changes too|departs from a convention)/, 3),
-				...sections(call(ctx.cwd, "impact", { files: [file], budget_tokens: 300 }), /^(callers outside the change|tests to run)/, 5),
+				...sections(impact, /^callers outside the change/, 4),
 			].filter((l) => ![...changed, ...seen].some((f) => l.startsWith(f)));
-			const give = fresh(lines);
+			const give = [...fresh(lines), ...freshTests(sections(impact, /^tests to run/, 2))];
 			if (give.length) add = admit("edit", `[astrolabe] ${file} changed. Recorded before this edit, not yet touched by you:\n${give.join("\n")}`);
 		} else if (event.toolName === "read") {
 			const file = rel(ctx.cwd, String(input.path ?? input.file_path ?? ""));
@@ -260,10 +289,10 @@ export default function (pi: ExtensionAPI) {
 			const first = !seen.has(file);
 			touch(file);
 			if (!first || /(^|\/)(tests?|testing)\/|(^|\/)test_|_test\.|\.(md|rst|txt|toml|cfg|json|ya?ml|lock)$/.test(file)) return;
-			const tests = sections(call(ctx.cwd, "impact", { files: [file], budget_tokens: 260 }), /^tests to run/, 3).map((l) => l.replace(/ {2}reaches (\d+) atoms of .*/, " ($1)"));
+			const tests = freshTests(sections(call(ctx.cwd, "impact", { files: [file], budget_tokens: 260 }), /^tests to run/, 3)).map((l) => l.replace(/ {2}reaches (\d+) atoms of .*/, " ($1)"));
 			const d = call(ctx.cwd, "diagnose", { files: [file], budget_tokens: 260 });
 			const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")).map((l) => l.trim()) : [];
-			const lines = [...(fresh(tests).length ? [`tests that reach ${file}: ${tests.join(", ")}`] : []), ...fresh(recorded)];
+			const lines = [...(tests.length ? [`tests that reach ${file}: ${tests.join(", ")}`] : []), ...fresh(recorded)];
 			if (lines.length) add = admit("read", `[astrolabe] ${lines.join("\n")}`);
 		} else if (event.toolName === "grep" || event.toolName === "find" || shell) {
 			const cmd = shell ? String(input.command ?? "").slice(0, 300) : "";
@@ -273,7 +302,25 @@ export default function (pi: ExtensionAPI) {
 					edited.clear();
 					for (const m of marks) if (m.kind === "verify" && !m.used) (m.used = true), (by.verify.used += 1);
 				}
+				const ids = [...new Set([...out.matchAll(FAILED_IDS)].map((m) => (m[1] ?? m[2] ?? m[3]).replace(/\s+-\s.*$/, "")))].slice(0, 6);
+				const tested = TEST_COMMAND.test(cmd);
+				// A test that fails while nothing is changed, or while the changes are stashed, failed before this work.
+				if (tested && ids.length && (clean(ctx.cwd) || /\bgit stash\b(?! pop)/.test(cmd))) {
+					for (const id of ids.filter((i) => !baseline.has(i)).slice(0, 4)) {
+						call(ctx.cwd, "record", { kind: "baseline", outcome: "known", text: id.slice(0, 200) });
+						baseline.add(id);
+					}
+				}
+				if (tested && !howto && !FAILED.test(out) && PASSED.test(out)) {
+					howto = true;
+					const r = (project(ctx.cwd) ?? "").replace(/\\/g, "/");
+					const drive = r.replace(/^([A-Za-z]):/, (_m, d) => `/${d.toLowerCase()}`);
+					const how = cmd.replace(/\\/g, "/").split(r).join(".").split(drive).join(".").replace(/^cd \.\s*&&\s*/, "").trim();
+					if (how.length <= 240) call(ctx.cwd, "record", { kind: "howto", outcome: "pass", text: how });
+				}
 				if (FAILED.test(out)) {
+					const before = ids.filter((i) => baseline.has(i) && changed.size > 0 && !told.has(`base:${i}`));
+					before.forEach((i) => told.add(`base:${i}`));
 					const p = call(ctx.cwd, "locate", { text: out.slice(-2500), limit: 4, budget_tokens: 260 });
 					const frames = p && p.items > 0 ? body(p).filter((l) => l.includes("[frame ")) : [];
 					const receipt = frames[0]?.match(/\br:[0-9a-z]+\b/)?.[0] ?? "";
@@ -283,7 +330,11 @@ export default function (pi: ExtensionAPI) {
 						failing.set(cmd, receipt);
 					}
 					const give = fresh(frames);
-					if (give.length) add = admit("failure", `[astrolabe] The failure's stack frames are inside:\n${give.join("\n")}`);
+					const lines = [
+						...(before.length ? [`recorded as failing here before any change (not caused by your edit): ${before.join(", ")}`] : []),
+						...(give.length ? ["the failure's stack frames are inside:", ...give] : []),
+					];
+					if (lines.length) add = admit("failure", `[astrolabe] ${lines.join("\n")}`);
 				} else if (failing.has(cmd) && PASSED.test(out)) {
 					const receipt = failing.get(cmd) ?? "";
 					call(ctx.cwd, "record", { kind: "test", outcome: "fixed", text: `${cmd} :: passes`.slice(0, 500), ...(receipt ? { atom: receipt } : {}) });
@@ -320,7 +371,7 @@ export default function (pi: ExtensionAPI) {
 			const name = named(sentence).find((n) => !told.has(`${ask}:${n}`));
 			if (ask === "tests") {
 				const files = (name ? [] : [...changed, ...seen].filter((f) => /\.\w+$/.test(f) && !/(^|\/)tests?\//.test(f))).slice(-2);
-				const lines = fresh(sections(call(ctx.cwd, "impact", name ? { atoms: [name], budget_tokens: 260 } : { files, budget_tokens: 260 }), /^tests to run/, 4));
+				const lines = freshTests(sections(call(ctx.cwd, "impact", name ? { atoms: [name], budget_tokens: 260 } : { files, budget_tokens: 260 }), /^tests to run/, 4));
 				if (lines.length) answers.push(`tests that reach ${name ?? files.join(", ")}:\n${lines.join("\n")}`);
 				continue;
 			}
@@ -340,14 +391,6 @@ export default function (pi: ExtensionAPI) {
 				if (c) answers.push(c);
 			}
 		}
-		// Then names it reasoned with and has not been told about or shown.
-		for (const n of named(said).slice(0, 12)) {
-			if (answers.length >= 3) break;
-			if (told.has(n) || shown.includes(n)) continue;
-			told.add(n);
-			const c = card(ctx.cwd, n, `\`${n}\``);
-			if (c) answers.push(c);
-		}
 		if (!answers.length) return;
 		const text = admit("thought", `[astrolabe] From the index, on what you are working out:\n${answers.join("\n")}`);
 		if (text) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }] };
@@ -357,12 +400,14 @@ export default function (pi: ExtensionAPI) {
 		if (!on || nudged || !project(ctx.cwd)) return;
 		const asks: string[] = [];
 		if (edited.size) {
-			const files = [...edited].slice(0, 8);
-			const tests = sections(call(ctx.cwd, "impact", { files, budget_tokens: 320 }), /^tests to run/, 5);
-			asks.push(
-				`You changed ${files.join(", ")} and no test command has run since. ` +
-					(tests.length ? `Tests the index says reach that code:\n${tests.join("\n")}\nRun them now and fix what fails.` : "The index records no test reaching that code; exercise the change directly, and say plainly if it could not be verified."),
-			);
+			const files = [...edited].filter((f) => !/(^|\/)(tests?\/|test_)|_test\./.test(f)).slice(0, 6);
+			const top = files.length ? sections(call(ctx.cwd, "impact", { files, budget_tokens: 320 }), /^tests to run/, 1)[0] : undefined;
+			if (files.length) {
+				asks.push(
+					`You changed ${files.join(", ")} and nothing that runs tests has run since. ` +
+						(top ? `The test file that reaches most of that code is ${top.split(/\s/)[0]}. Run it and fix what your change broke.` : "The index records no test reaching that code; exercise the change directly, and say plainly if it could not be verified."),
+				);
+			}
 		}
 		if (fixedThisRun) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");
 		if (!asks.length) return;

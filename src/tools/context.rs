@@ -21,6 +21,8 @@ const Q: char = '"';
 const NL: char = '\n';
 /// Most files named by sub-word match.
 const FILES: usize = 6;
+/// Most names read back when picking seeds by the words in them.
+const NAME_LEADS: usize = 40;
 const EXPAND: usize = 4;
 const FAN: usize = 25;
 const JOINED: usize = 6;
@@ -98,6 +100,8 @@ pub fn call(args: &Value) -> Res<String> {
     let side = ctx.side.as_ref();
     let task_words = content_words(task);
 
+    // How many names hold each word of the task: asked once per word, used by two passes below.
+    let in_names: Vec<i64> = task_words.iter().map(|w| side.map(|sd| sd.name_common(w)).unwrap_or(i64::MAX)).collect();
     let mut seeds: Vec<Seed> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     for f in &focus {
@@ -134,12 +138,12 @@ pub fn call(args: &Value) -> Res<String> {
         }
         // Words of the task inside names, the uncommon ones only; names holding more of them first.
         if let Some(sd) = side {
-            let rare: Vec<&String> = task_words.iter().filter(|w| (1..=COMMON).contains(&sd.name_common(w))).collect();
+            let rare: Vec<&String> = task_words.iter().zip(&in_names).filter(|(_, n)| (1..=COMMON).contains(*n)).map(|(w, _)| w).collect();
             if !rare.is_empty() {
                 let expr = rare.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(" OR ");
                 let need = if rare.len() >= 3 { 2 } else { 1 };
                 let mut found: Vec<(usize, Seed)> = Vec::new();
-                for id in sd.name_ids(&expr, 60)?.0 {
+                for id in sd.name_ids(&expr, NAME_LEADS)?.0 {
                     let Some(a) = atom::by_id(p, id)? else { continue };
                     if a.is_test() || crate::pathkind::is_test(&a.file) {
                         continue;
@@ -165,7 +169,8 @@ pub fn call(args: &Value) -> Res<String> {
             leads.extend(text.into_iter().filter(|h| !h.atom.is_test() && !crate::pathkind::is_test(&h.atom.file)).map(|h| Seed { atom: h.atom, why: h.why, sure: false }));
         }
         // Where the task names its code, word matches are only a few extra leads.
-        let most = if named > 0 { (named + 3).min(SEEDS) } else { SEEDS };
+        let named_code = seeds.iter().any(|s| s.why == "named in the task" && callable(&s.atom));
+        let most = if named_code { (named + 1).min(SEEDS) } else if named > 0 { (named + 3).min(SEEDS) } else { SEEDS };
         for lead in one_of.into_iter().chain(leads) {
             if seeds.len() < most && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {
                 seeds.push(lead);
@@ -186,7 +191,7 @@ pub fn call(args: &Value) -> Res<String> {
     for s in seeds.iter().filter(|s| callable(&s.atom)).take(EXPAND) {
         for (out, how) in [(true, "called by"), (false, "calls")] {
             for nb in atom::neighbours(p, s.atom.id, &["CALLS"], out, FAN, true)? {
-                if seeds.iter().any(|x| x.atom.id == nb.id) || nb.file.is_empty() || crate::pathkind::is_test(&nb.file) {
+                if seeds.iter().any(|x| x.atom.id == nb.id) || nb.file.is_empty() || nb.file.starts_with('<') || crate::pathkind::is_test(&nb.file) {
                     continue;
                 }
                 if let Some(j) = joined.iter_mut().find(|j| j.id == nb.id) {
@@ -252,9 +257,11 @@ pub fn call(args: &Value) -> Res<String> {
             }
         }
     }
-    // Files whose path and symbol names hold parts of the task's uncommon words.
-    if let Some(sd) = side {
-        let parts: Vec<String> = task_words.iter().filter(|w| w.len() >= 3 && sd.name_common(w) <= COMMON).take(10).map(|w| format!("{Q}{w}{Q}")).collect();
+    // Files whose path and symbol names hold parts of the task's uncommon words. Left out when
+    // the task names its code: the named code is the answer and these would only be filler.
+    let names_code = seeds.iter().any(|s| s.why == "named in the task" && callable(&s.atom));
+    if let Some(sd) = side.filter(|_| !names_code) {
+        let parts: Vec<String> = task_words.iter().zip(&in_names).filter(|(w, n)| w.len() >= 3 && **n <= COMMON).take(10).map(|(w, _)| format!("{Q}{w}{Q}")).collect();
         if !parts.is_empty() {
             let mut files: Vec<String> = Vec::new();
             for id in sd.file_ids(&parts.join(" OR "), 24)? {
@@ -269,6 +276,16 @@ pub fn call(args: &Value) -> Res<String> {
         }
     }
     notes.iter().for_each(|n| tail.push_str(n));
+    // Working knowledge recorded in earlier sessions: a test command that worked here, and
+    // what fails on an unchanged tree.
+    if let Some(n) = crate::notes::of_kind(&p.name, "howto", 1)?.first() {
+        tail.push_str(&format!("ran-here  {}  (worked {})\n", n.text.chars().take(220).collect::<String>(), crate::notes::day(n.at)));
+    }
+    let base = crate::notes::of_kind(&p.name, "baseline", 5)?;
+    if let Some(first) = base.first() {
+        let ids: Vec<String> = base.iter().map(|n| n.text.chars().take(110).collect()).collect();
+        tail.push_str(&format!("fails-before-any-change  {}  (seen {})\n", ids.join(" ; "), crate::notes::day(first.at)));
+    }
 
     // Seeds, then bodies with what is left.
     let heads: usize = seeds.iter().map(|s| card::brief(&s.atom, 1).len() + s.why.len() + 6).sum();

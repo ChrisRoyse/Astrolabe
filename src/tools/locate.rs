@@ -104,13 +104,32 @@ fn name_hits(p: &Project, name: &str, why: &str, sure: bool, hits: &mut Vec<Hit>
 
 /// How many rows hold `term`, from the FTS vocabulary (the per-row form: a third of the cost of the per-column one).
 pub fn commonness(p: &Project, term: &str) -> i64 {
-    let made = p.con.execute_batch("create virtual table if not exists temp.astro_vocab using fts5vocab(main, nodes_fts, row)").is_ok();
-    if !made {
-        return i64::MAX;
+    // The count for a word does not change until the project is indexed again, and the
+    // vocabulary lookup costs about half a millisecond on a large index, so it is remembered
+    // for the life of the process, keyed by the index generation.
+    static SEEN: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, i64>>> = std::sync::OnceLock::new();
+    let key = format!("{}|{}|{}", p.name, p.generation, term.to_lowercase());
+    let seen = SEEN.get_or_init(Default::default);
+    if let Some(n) = seen.lock().ok().and_then(|m| m.get(&key).copied()) {
+        return n;
     }
-    p.con
-        .query_row("select coalesce(max(doc), 0) from temp.astro_vocab where term = ?1", [term.to_lowercase()], |r| r.get(0))
-        .unwrap_or(i64::MAX)
+    let ask = || p.con.prepare_cached("select coalesce(max(doc), 0) from temp.astro_vocab where term = ?1").and_then(|mut s| s.query_row([term.to_lowercase()], |r| r.get(0)));
+    let n = match ask() {
+        Ok(n) => n,
+        Err(_) => {
+            if p.con.execute_batch("create virtual table if not exists temp.astro_vocab using fts5vocab(main, nodes_fts, row)").is_err() {
+                return i64::MAX;
+            }
+            ask().unwrap_or(i64::MAX)
+        }
+    };
+    if let Ok(mut m) = seen.lock() {
+        if m.len() > 8192 {
+            m.clear();
+        }
+        m.insert(key, n);
+    }
+    n
 }
 
 pub fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {

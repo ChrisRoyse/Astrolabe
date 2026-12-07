@@ -1,0 +1,133 @@
+{
+  "checks": [
+    {
+      "check": "idle working set MB",
+      "measured": 4.3,
+      "threshold": 60.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes while idle",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "peak working set while serving MB",
+      "measured": 19.6,
+      "threshold": 150.0,
+      "verdict": "met"
+    },
+    {
+      "check": "child processes after serving",
+      "measured": 0,
+      "threshold": 0,
+      "verdict": "met"
+    },
+    {
+      "check": "open warm p95 ms",
+      "measured": 1.39,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "text query warm p95 ms",
+      "measured": 7.38,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "explain warm p95 ms",
+      "measured": 3.77,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "trace (up, depth 2) warm p95 ms",
+      "measured": 3.93,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "locate warm p95 ms",
+      "measured": 11.61,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "orient warm p95 ms",
+      "measured": 8.19,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "history warm p95 ms",
+      "measured": 3.14,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "impact (one atom) warm p95 ms",
+      "measured": 4.34,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "impact (one file) warm p95 ms",
+      "measured": 3.91,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "check (one file) warm p95 ms",
+      "measured": 3.1,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "context (a task sentence) warm p95 ms",
+      "measured": 19.08,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "diagnose (repository) warm p95 ms",
+      "measured": 6.11,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "diagnose (one file) warm p95 ms",
+      "measured": 6.99,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "a card already sent is replaced by its receipt",
+      "measured": {
+        "first_bytes": 1169,
+        "saved_tokens": 335,
+        "second_bytes": 177
+      },
+      "threshold": "saved > 0",
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "calls": 443,
+    "file": "pkg/kubelet/kubelet.go",
+    "idle_private_mb": 0.9,
+    "open_first_call_ms": 1.11,
+    "project": "qual-kubernetes",
+    "served_private_mb": 3.4,
+    "served_working_set_mb": 8.4,
+    "source": "operating-system process counters read by the probe process",
+    "statuses_seen": [
+      "candidate",
+      "exact",
+      "partial"
+    ]
+  },
+  "probe": "budget",
+  "version": "0.1.0"
+}

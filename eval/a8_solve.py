@@ -10,6 +10,11 @@ commit's tests are put back exactly as the authors wrote them and run: solved me
   tools     the same with the automatic injection switched off
   without   the same harness with no Astrolabe server and the earlier system prompt
 By default the tests are hidden: the agent is told the change to make, not which tests judge it.
+Every arm runs sealed (eval/sealed.ts): no network, no reading of commits other than those behind
+HEAD, no reading of installed packages. By default each arm keeps one checkout path for the whole
+run, so what Astrolabe records about the repository in one task (a test command that worked, what
+fails before any change) is there for that arm's later tasks; the notes are deleted when a run
+starts. SOLVE_LEARN=0 gives every task a fresh project with no notes.
 Tokens are what the agent reports per model turn, summed. One run per task and arm.
 Usage: python eval/a8_solve.py <tasks.json> <python-with-deps> <out.json> [n_tasks]
 """
@@ -31,6 +36,19 @@ PI = os.environ.get("SOLVE_PI", "pi.cmd" if os.name == "nt" else "pi")
 ARMS = os.environ.get("SOLVE_ARMS", "copilot,tools,without").split(",")
 # Hidden: the agent is given the change to make and is not told which tests will judge it.
 HIDDEN = os.environ.get("SOLVE_HIDDEN", "1") == "1"
+SCRATCH_OUT = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve", "out")
+# Whether an arm's notes about the repository carry from one task to its later tasks.
+LEARN = os.environ.get("SOLVE_LEARN", "1") == "1"
+SIDE = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "side")
+
+
+def drop_notes(project):
+    for end in ("", "-wal", "-shm"):
+        note = os.path.join(SIDE, f"{project}.notes.db{end}")
+        if os.path.exists(note):
+            os.remove(note)
+
+
 # Every arm runs sealed: no network and no reading of commits other than those behind HEAD.
 SEAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sealed.ts")
 # Where each run's assistant and tool messages are kept, for reading what the agent did.
@@ -41,6 +59,7 @@ def prompt(task, python):
     if HIDDEN:
         return (f"Make this change in this repository: {task['subject']}\n{task['body']}\n\n"
                 "Change the source code only; do not add or edit tests. Keep the change small and in the style of the code around it. "
+                f'The Python interpreter that has the dependencies of this repository is "{python}". '
                 "When you are done, say which files you changed.")
     tests = " ".join(task["tests"])
     path = "src" if task.get("src_layout") else "."
@@ -53,13 +72,24 @@ def agent(tree, text, agent_dir, copilot, tag=""):
     env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1", ASTROLABE_COPILOT="on" if copilot else "off")
     t = time.time()
     used = {"tokens": 0, "turns": 0, "tool_calls": 0, "astrolabe_calls": 0, "timed_out": False}
-    try:
-        r = subprocess.run([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", text],
-                           cwd=tree, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=TIMEOUT)
-        out = r.stdout
-    except subprocess.TimeoutExpired as e:
-        used["timed_out"] = True
-        out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+    # Output goes to a file, and a timeout kills the whole process tree: `pi.cmd` starts node as a
+    # child, and killing only the wrapper leaves the agent running and the pipe open.
+    log = os.path.join(SCRATCH_OUT, f"{tag or 'run'}.out")
+    os.makedirs(SCRATCH_OUT, exist_ok=True)
+    with open(log, "w", encoding="utf-8") as sink:
+        p = subprocess.Popen([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", text],
+                             cwd=tree, stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.DEVNULL, env=env)
+        try:
+            p.wait(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            used["timed_out"] = True
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+            else:
+                p.kill()
+            p.wait()
+    out = open(log, encoding="utf-8", errors="replace").read()
+    os.remove(log)
     ends = [l for l in out.split("\n") if l.startswith('{"type":"message_end"')]
     if KEEP and tag:
         os.makedirs(KEEP, exist_ok=True)
@@ -83,7 +113,7 @@ def agent(tree, text, agent_dir, copilot, tag=""):
 
 
 def one(root, task, python, arm, idx):
-    tree = worktree(root, task["commit"] + "~1", f"t{idx}-{arm}")
+    tree = worktree(root, task["commit"] + "~1", f"w-{arm}" if LEARN else f"t{idx}-{arm}")
     project = None
     try:
         if not HIDDEN:
@@ -101,11 +131,9 @@ def one(root, task, python, arm, idx):
     finally:
         if project:
             subprocess.run([BIN, "forget", project], capture_output=True)
-            # Notes outlive an index by design; a benchmark run must not hand its notes to the next.
-            for end in ("", "-wal", "-shm"):
-                note = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "side", f"{project}.notes.db{end}")
-                if os.path.exists(note):
-                    os.remove(note)
+            # Notes outlive an index by design. Without learning, a task must not hand its notes on.
+            if not LEARN:
+                drop_notes(project)
         drop(root, tree)
 
 
@@ -118,6 +146,9 @@ def main(tasks_file, python, out, n):
     if os.path.exists(out + ".partial"):
         rows = json.load(open(out + ".partial"))["runs"]
     done = {(r["commit"], r["arm"]) for r in rows}
+    if not rows:
+        for arm in ARMS:
+            drop_notes(f"w-{arm}")
     for i, task in enumerate(tasks):
         arms = ARMS[i % len(ARMS):] + ARMS[:i % len(ARMS)]
         for arm in arms:
@@ -148,7 +179,7 @@ def main(tasks_file, python, out, n):
         return {"mean": round(sum(d) / len(d), 4), "ci95": [round(means[50], 4), round(means[1949], 4)], "n": len(d)}
 
     report = {"suite": "A8 solving arm", "repository": root, "model": "qwen4-35b-a3b via the Pi harness", "seed": SEED, "timeout_s": TIMEOUT,
-              "hidden_tests": HIDDEN, "arms": {a: summary(a) for a in ARMS},
+              "hidden_tests": HIDDEN, "notes_carry_between_tasks": LEARN, "arms": {a: summary(a) for a in ARMS},
               "differences": {f"{a}_minus_{b}": {k: paired(a, b, k) for k in ("solved", "tokens", "seconds")} for a, b in (("copilot", "without"), ("copilot", "tools"), ("tools", "without")) if a in ARMS and b in ARMS},
               "sealed": "web tools, network commands and git commands that read other commits are refused for every arm (eval/sealed.ts)",
               "caveat": "one run per task and arm; tasks are from one repository's history", "runs": rows}

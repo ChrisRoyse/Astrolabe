@@ -84,6 +84,7 @@ def show(path, full):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     target, full = sys.argv[1], "--full" in sys.argv
     if os.path.isdir(target):
         for f in sorted(os.listdir(target)):

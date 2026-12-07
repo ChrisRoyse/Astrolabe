@@ -15,7 +15,10 @@ fn command() -> Res<Command> {
     let runtime = store.join("run");
     std::fs::create_dir_all(&runtime).map_err(|e| io("cache_unwritable", "create the base runtime directory", e, "check ASTROLABE_HOME"))?;
     let mut c = Command::new(paths::base_bin()?);
-    c.env("CBM_CACHE_DIR", &store).env("CBM_RUNTIME_DIR", &runtime).stdin(Stdio::null());
+    // The base reads a `--name` that is also a directory under its working directory as a path
+    // and names the project after that path instead. Its children run from the runtime
+    // directory, where no such directory exists.
+    c.env("CBM_CACHE_DIR", &store).env("CBM_RUNTIME_DIR", &runtime).current_dir(&runtime).stdin(Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -113,6 +116,9 @@ pub fn index(repo: &Path, name: Option<&str>) -> Res<Indexed> {
     let held = lease::admit_index(lease::base_index_peak_mb(files), paths::base_index_max_mb())?;
     configure()?;
     let name = name.map(str::to_string).unwrap_or_else(|| default_name(repo));
+    // The child does not run from here, so the path it is given must not depend on here.
+    let full = std::fs::canonicalize(repo).map_err(|e| io("repo_missing", "resolve the repository path", e, "pass the repository root"))?;
+    let repo = &std::path::PathBuf::from(full.to_string_lossy().trim_start_matches(r"\\?\").to_string());
     let mut c = command()?;
     c.args(["cli", "--quiet", "index_repository", "--repo-path"]).arg(repo).args(["--name", &name, "--mode", "full"]);
     let t = std::time::Instant::now();
@@ -130,6 +136,8 @@ pub fn index(repo: &Path, name: Option<&str>) -> Res<Indexed> {
         ));
     }
     let p = payload.unwrap_or_default();
+    // The base says which name it stored the project under; that name is the one that resolves.
+    let name = p["project"].as_str().filter(|n| !n.is_empty()).map(str::to_string).unwrap_or(name);
     Ok(Indexed {
         name,
         nodes: p["nodes"].as_i64().unwrap_or(-1),

@@ -1,0 +1,252 @@
+{
+  "checks": [
+    {
+      "check": "history without git history is underpowered",
+      "measured": "underpowered",
+      "threshold": "underpowered",
+      "verdict": "met"
+    },
+    {
+      "check": "impact without git history says co-change is unknown",
+      "measured": "status exact · 1 items · 52 tok · index db2b46c.1 (clean)",
+      "threshold": "names the gap",
+      "verdict": "met"
+    },
+    {
+      "check": "an unknown atom is not_in_index in history and impact",
+      "measured": [
+        "not_in_index",
+        "not_in_index"
+      ],
+      "threshold": "not_in_index",
+      "verdict": "met"
+    },
+    {
+      "check": "an empty diff is refused",
+      "measured": "status error · 0 items · code bad_args",
+      "threshold": "error bad_args",
+      "verdict": "met"
+    },
+    {
+      "check": "check and context refuse an empty request",
+      "measured": [
+        "status error · 0 items · code bad_args",
+        "status error · 0 items · code bad_args"
+      ],
+      "threshold": "error bad_args",
+      "verdict": "met"
+    },
+    {
+      "check": "an unknown file or task is not_in_index",
+      "measured": [
+        "not_in_index",
+        "not_in_index"
+      ],
+      "threshold": "not_in_index",
+      "verdict": "met"
+    },
+    {
+      "check": "check without git history says companions are unknown",
+      "measured": "status exact · 1 items · 72 tok · index db2b46c.1 (clean)",
+      "threshold": "names the gap",
+      "verdict": "met"
+    },
+    {
+      "check": "a budget too small for any answer is refused",
+      "measured": "status error · 0 items · code over_budget",
+      "threshold": "error over_budget",
+      "verdict": "met"
+    },
+    {
+      "check": "context stays within a small budget",
+      "measured": {
+        "bytes": 310,
+        "stated_tokens": 104
+      },
+      "threshold": 120,
+      "verdict": "met"
+    },
+    {
+      "check": "a note over 600 bytes is refused and nothing is written",
+      "measured": {
+        "rows": 0,
+        "status": "error"
+      },
+      "threshold": {
+        "rows": 0,
+        "status": "error"
+      },
+      "verdict": "met"
+    },
+    {
+      "check": "a recorded note is in the notes file",
+      "measured": 1,
+      "threshold": 1,
+      "verdict": "met"
+    },
+    {
+      "check": "record p95 ms",
+      "measured": 7.01,
+      "threshold": 20.0,
+      "verdict": "met"
+    },
+    {
+      "check": "the note is shown after a re-index",
+      "measured": true,
+      "threshold": true,
+      "verdict": "met"
+    },
+    {
+      "check": "probe files are removed",
+      "measured": [
+        false,
+        false
+      ],
+      "threshold": [
+        false,
+        false
+      ],
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "history handler",
+        "after": "status underpowered · 0 items · 51 tok · index db2b46c.1 (clean)",
+        "before": {
+          "commits_read_by_enrich": 0
+        },
+        "boundary": "no git history"
+      },
+      {
+        "action": "impact files=[app.py]",
+        "after": "status exact · 1 items · 52 tok · index db2b46c.1 (clean)\ntests to run\n  test_app.py  covers app.py\nno git history was read, so co-change is unknown\n",
+        "before": {
+          "commits_read_by_enrich": 0
+        },
+        "boundary": "no git history"
+      },
+      {
+        "action": "history and impact",
+        "after": [
+          "status not_in_index · 0 items · 49 tok · index db2b46c.1 (clean)",
+          "status not_in_index · 0 items · 69 tok · index db2b46c.1 (clean)"
+        ],
+        "before": "absent from the index",
+        "boundary": "unknown atom"
+      },
+      {
+        "action": "impact diff=\"\"",
+        "after": "status error · 0 items · code bad_args\nmessage  nothing to assess\nfix  pass `diff` (unified diff text), `files` or `atoms`\n",
+        "before": "no files, no atoms",
+        "boundary": "empty diff"
+      },
+      {
+        "action": "check and context",
+        "after": [
+          "status error · 0 items · code bad_args",
+          "status error · 0 items · code bad_args"
+        ],
+        "before": "nothing passed",
+        "boundary": "no arguments"
+      },
+      {
+        "action": "check and context",
+        "after": [
+          "status not_in_index · 0 items · 83 tok · index db2b46c.1 (clean)",
+          "status not_in_index · 0 items · 42 tok · index db2b46c.1 (clean)"
+        ],
+        "before": "file and words absent from the index",
+        "boundary": "nothing known"
+      },
+      {
+        "action": "check files=[app.py]",
+        "after": "status exact · 1 items · 72 tok · index db2b46c.1 (clean)\nno test reaches\n  app.py  1 of 2 functions: helper\nchecked 0 conventions that apply to 1 files\nno git history was read, so companion changes are unknown\n",
+        "before": {
+          "commits_read_by_enrich": 0
+        },
+        "boundary": "no git history"
+      },
+      {
+        "action": "context",
+        "after": "status error · 0 items · code over_budget",
+        "before": "default is 1500",
+        "boundary": "budget of 10 tokens"
+      },
+      {
+        "action": "context",
+        "after": {
+          "bytes": 310,
+          "first_line": "status candidate · 3 items · 104 tok · index db2b46c.1 (clean)"
+        },
+        "before": "default is 1500",
+        "boundary": "budget of 120 tokens"
+      },
+      {
+        "action": "record",
+        "after": {
+          "packet": "status error · 0 items · code bad_args",
+          "rows": 0
+        },
+        "before": {
+          "rows": 0
+        },
+        "boundary": "note of 601 bytes"
+      },
+      {
+        "action": "record",
+        "after": {
+          "packet": "status exact · 1 items · 34 tok · index db2b46c.1 (clean)",
+          "rows_in_file": [
+            [
+              "decision",
+              "fsv-history-13712.app.handler",
+              "handler must stay pure; probe 13712"
+            ]
+          ]
+        },
+        "before": {
+          "rows": 0
+        },
+        "boundary": "note stored"
+      },
+      {
+        "action": "edit app.py, index again, explain handler",
+        "after": {
+          "err": "",
+          "exit": 0,
+          "new_symbol": "status exact · 1 items · 51 tok · index 40701a4.1 (clean)",
+          "packet": "status exact · 1 items · 88 tok · index 40701a4.1 (clean)\nFunction  app.py:5-6  handler(x)  r:7\n   uses  helper\n   used  added\n   tests  test_handler\n   note  2026-12-07 decision   handler must stay pure; probe 13712  n:1\nnext  trace from=r:7 · open r=r:7\n"
+        },
+        "before": "status exact · 1 items · 83 tok · index db2b46c.1 (clean)",
+        "boundary": "re-index after an edit"
+      }
+    ],
+    "record_ms_sorted": [
+      6.13,
+      6.13,
+      6.14,
+      6.18,
+      6.21,
+      6.27,
+      6.4,
+      6.41,
+      6.5,
+      6.51,
+      6.51,
+      6.53,
+      6.6,
+      6.71,
+      6.73,
+      6.75,
+      6.82,
+      6.92,
+      7.01,
+      7.05
+    ],
+    "source": "packets from the server; rows of the notes file read directly; files in the base store"
+  },
+  "probe": "history",
+  "version": "0.1.0"
+}

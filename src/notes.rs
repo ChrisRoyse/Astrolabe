@@ -6,6 +6,10 @@ use crate::fail::{io, Fail, Res};
 use crate::paths;
 use rusqlite::{params, Connection};
 
+/// Kinds that hold working knowledge about the repository rather than an event:
+/// `howto` (a command that worked here) and `baseline` (something that fails on an unchanged tree).
+pub const STANDING: &[&str] = &["howto", "baseline"];
+
 pub struct Note {
     pub id: i64,
     pub at: i64,
@@ -39,6 +43,14 @@ fn open(project: &str, create: bool) -> Res<Option<Connection>> {
 pub fn add(project: &str, kind: &str, subject: &str, file: &str, outcome: &str, text: &str) -> Res<i64> {
     let con = open(project, true)?.ok_or_else(|| Fail::new("notes_failed", "could not create the notes file", "check the cache root is writable"))?;
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    // Working knowledge is one row per distinct text: saying it again only refreshes its time.
+    if STANDING.contains(&kind) {
+        let known: Option<i64> = con.query_row("select id from notes where kind = ?1 and body = ?2 limit 1", params![kind, text], |r| r.get(0)).ok();
+        if let Some(id) = known {
+            con.execute("update notes set at = ?1, outcome = ?2 where id = ?3", params![at, outcome, id]).map_err(|err| e("refresh a note", err))?;
+            return Ok(id);
+        }
+    }
     con.execute("insert into notes(at, kind, subject, file, outcome, body) values (?1,?2,?3,?4,?5,?6)", params![at, kind, subject, file, outcome, text])
         .map_err(|err| e("write a note", err))?;
     Ok(con.last_insert_rowid())
@@ -97,4 +109,14 @@ pub fn problems(project: &str, file: Option<&str>, limit: usize) -> Res<Vec<Prob
         })
         .map_err(|err| e("read problems", err))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|err| e("read problems", err))
+}
+
+/// The newest notes of one kind for the whole project, most recently confirmed first.
+pub fn of_kind(project: &str, kind: &str, limit: usize) -> Res<Vec<Note>> {
+    let Some(con) = open(project, false)? else { return Ok(Vec::new()) };
+    let mut st = con.prepare("select id, at, kind, outcome, body from notes where kind = ?1 order by at desc, id desc limit ?2").map_err(|err| e("read notes", err))?;
+    let rows = st
+        .query_map(params![kind, limit as i64], |r| Ok(Note { id: r.get(0)?, at: r.get(1)?, kind: r.get(2)?, outcome: r.get(3)?, text: r.get(4)? }))
+        .map_err(|err| e("read notes", err))?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|err| e("read notes", err))
 }
