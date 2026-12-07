@@ -47,7 +47,6 @@ fn unsupported(found: String) -> Fail {
 pub fn open(db: &Path, name: &str) -> Res<Project> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let con = Connection::open_with_flags(db, flags).map_err(|e| sql("open project database", e))?;
-    con.pragma_update(None, "query_only", 1).map_err(|e| sql("set query_only", e))?;
     con.pragma_update(None, "cache_size", -2048).map_err(|e| sql("set cache_size", e))?;
     let uv: i64 = con.query_row("pragma user_version", [], |r| r.get(0)).map_err(|e| sql("read user_version", e))?;
     if uv != USER_VERSION {

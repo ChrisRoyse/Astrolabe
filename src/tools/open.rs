@@ -21,26 +21,38 @@ fn clean_rel(raw: &str) -> Res<String> {
 /// Declared peak: one 64 KiB read buffer plus at most `budget_tokens × 3` bytes of output.
 /// The file is streamed once; the hash covers every byte, the output only the asked lines.
 pub fn call(args: &Value) -> Res<String> {
-    let file = args["file"].as_str().ok_or_else(|| Fail::new("bad_args", "`file` is required", "pass file, and optionally start and end lines"))?;
-    let rel = clean_rel(file)?;
-    let start = args["start"].as_u64().unwrap_or(1).max(1);
-    let end = args["end"].as_u64().unwrap_or(u64::MAX);
+    let p = base::resolve(args["project"].as_str())?;
+    let (file, span) = match args["r"].as_str() {
+        Some(r) => {
+            let id = crate::atom::parse_rid(r).ok_or_else(|| Fail::new("bad_args", format!("`{r}` is not a receipt"), "pass a receipt like r:1x9k"))?;
+            let Some(a) = crate::atom::by_id(&p, id)? else {
+                let body = format!("{r}  is not an atom in this index
+");
+                return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body, saved: 0, next: vec![] }.render());
+            };
+            let span = if a.start > 0 { Some((a.start as u64, a.end.max(a.start) as u64)) } else { None };
+            (a.file, span)
+        }
+        None => (args["file"].as_str().ok_or_else(|| Fail::new("bad_args", "pass `r` or `file`", "a receipt, or a file with optional start and end lines"))?.to_string(), None),
+    };
+    let rel = clean_rel(&file)?;
+    let start = args["start"].as_u64().or(span.map(|s| s.0)).unwrap_or(1).max(1);
+    let end = args["end"].as_u64().or(span.map(|s| s.1)).unwrap_or(u64::MAX);
     if end < start {
         return Err(Fail::new("bad_args", format!("end {end} is before start {start}"), "pass start <= end"));
     }
     let budget = args["budget_tokens"].as_u64().unwrap_or(1500) as usize;
-    let p = base::resolve(args["project"].as_str())?;
     let gen = p.generation.clone();
     let Some(row) = p.file(&rel)? else {
         let body = format!("{rel}  is not a file in this index\n");
-        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: gen, stale_files: vec![], body }.render());
+        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render());
     };
     let path = p.root.join(&rel);
     let mut f = match std::fs::File::open(&path) {
         Ok(f) => f,
         Err(_) => {
             let body = "the file is gone from the working tree; re-index\n".to_string();
-            return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body }.render());
+            return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![] }.render());
         }
     };
     let cap = bytes_for(budget).saturating_sub(120);
@@ -74,7 +86,7 @@ pub fn call(args: &Value) -> Res<String> {
     let sha = hex(&h.finalize());
     if sha != row.sha256 {
         let body = format!("indexed {}  now {}  the file changed after indexing; re-index or read it directly\n", &row.sha256[..8], &sha[..8]);
-        return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body }.render());
+        return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![] }.render());
     }
     if start > total_lines {
         return Err(Fail::new("span_outside_file", format!("{rel} has {total_lines} lines; start is {start}"), "pass a start line inside the file"));
@@ -98,5 +110,5 @@ pub fn call(args: &Value) -> Res<String> {
     if cut {
         body.push_str(&format!("cut  at line {shown_end}; next open start={}\n", shown_end + 1));
     }
-    Ok(Packet { status: Status::Exact, items: 1, generation: gen, stale_files: vec![], body }.render())
+    Ok(Packet { status: Status::Exact, items: 1, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render())
 }

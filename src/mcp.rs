@@ -1,5 +1,6 @@
 //! The stdio MCP loop: newline-delimited JSON-RPC, one request at a time, one thread.
 
+use crate::session::Session;
 use crate::tools;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
@@ -15,7 +16,7 @@ fn error(id: &Value, code: i64, message: &str) -> Value {
 }
 
 /// Handles one message. Returns `None` for notifications.
-pub fn handle(msg: &Value) -> Option<Value> {
+pub fn handle(msg: &Value, sess: &mut Session) -> Option<Value> {
     let id = msg.get("id")?;
     let method = msg["method"].as_str().unwrap_or("");
     Some(match method {
@@ -33,7 +34,7 @@ pub fn handle(msg: &Value) -> Option<Value> {
             let name = msg["params"]["name"].as_str().unwrap_or("");
             let empty = json!({});
             let args = msg["params"].get("arguments").unwrap_or(&empty);
-            match tools::call(name, args) {
+            match tools::call(name, args, sess) {
                 Ok(text) => reply(id, json!({"content": [{"type": "text", "text": text}]})),
                 Err(f) => reply(id, json!({"content": [{"type": "text", "text": f.packet()}], "isError": true})),
             }
@@ -45,6 +46,7 @@ pub fn handle(msg: &Value) -> Option<Value> {
 pub fn serve() -> i32 {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
+    let mut sess = Session::default();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         let line = line.trim();
@@ -52,7 +54,7 @@ pub fn serve() -> i32 {
             continue;
         }
         let answer = match serde_json::from_str::<Value>(line) {
-            Ok(msg) => handle(&msg),
+            Ok(msg) => handle(&msg, &mut sess),
             Err(_) => Some(error(&Value::Null, -32700, "parse error")),
         };
         if let Some(a) = answer {

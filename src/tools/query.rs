@@ -37,7 +37,7 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     }
     if hits.is_empty() {
         let body = format!("no atom matches `{text}` in project {}\n", p.name);
-        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body }.render());
+        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body, saved: 0, next: vec![] }.render());
     }
     let cap = bytes_for(budget).saturating_sub(160);
     let mut body = format!("match {matched} · lexical rank, uncalibrated\n");
@@ -61,7 +61,7 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
         body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
     }
     let status = if stale.is_empty() { Status::Candidate } else { Status::Stale };
-    Ok(Packet { status, items: shown, generation: p.generation.clone(), stale_files: stale, body }.render())
+    Ok(Packet { status, items: shown, generation: p.generation.clone(), stale_files: stale, body, saved: 0, next: vec![] }.render())
 }
 
 fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
@@ -93,7 +93,7 @@ fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
     if dropped > 0 {
         body.push_str(&format!("left out {dropped} lines for the budget\n"));
     }
-    Ok(Packet { status: Status::Candidate, items, generation: gen, stale_files: vec![], body }.render())
+    Ok(Packet { status: Status::Candidate, items, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render())
 }
 
 pub fn call(args: &Value) -> Res<String> {

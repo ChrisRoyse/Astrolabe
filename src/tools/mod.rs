@@ -1,47 +1,82 @@
 //! The tool surface: the manifest the model sees and the dispatch behind it.
 
+pub mod explain;
+pub mod locate;
 pub mod open;
+pub mod orient;
 pub mod query;
+pub mod trace;
 
+use crate::base::{self, adapter::Project};
 use crate::fail::{Fail, Res};
-use serde_json::{json, Value};
+use crate::session::Session;
+use crate::sidecar::{self, Side};
+use serde_json::{json, Map, Value};
 
 pub const MAX_TOOLS: usize = 12;
 pub const MAX_MANIFEST_TOKENS: usize = 2500;
 
-/// Every tool with its description and input schema. Field names cost tokens on every
-/// session, so descriptions are short and the packet format is stated once, in `open`.
+/// One call's view of a project: the base graph and, when current, the sidecar.
+pub struct Ctx {
+    pub p: Project,
+    pub side: Option<Side>,
+}
+
+impl Ctx {
+    pub fn open(args: &Value) -> Res<Ctx> {
+        let p = base::resolve(args["project"].as_str())?;
+        let side = sidecar::open(&p).ok();
+        Ok(Ctx { p, side })
+    }
+}
+
+pub fn budget_of(args: &Value) -> Res<usize> {
+    let b = args["budget_tokens"].as_u64().unwrap_or(1500) as usize;
+    if b < 80 {
+        return Err(Fail::new("over_budget", format!("budget_tokens {b} is too small for any answer"), "pass at least 80"));
+    }
+    Ok(b)
+}
+
+pub fn detail_of(args: &Value, default: u8) -> u8 {
+    args["detail"].as_u64().map(|d| d.min(3) as u8).unwrap_or(default)
+}
+
+fn tool(name: &str, description: &str, required: &[&str], props: Value) -> Value {
+    let mut p: Map<String, Value> = props.as_object().cloned().unwrap_or_default();
+    p.insert("project".into(), json!({"type": "string"}));
+    p.insert("budget_tokens".into(), json!({"type": "integer"}));
+    json!({"name": name, "description": description, "inputSchema": {"type": "object", "required": required, "properties": p}})
+}
+
+/// Every tool with its description and input schema. The packet format and the shared
+/// arguments are explained once, in `orient`, because every session pays for every word.
 pub fn manifest() -> Vec<Value> {
-    let common = |mut props: serde_json::Map<String, Value>| {
-        props.insert("project".into(), json!({"type": "string", "description": "Indexed project name; default is the one containing the working directory."}));
-        props.insert("budget_tokens".into(), json!({"type": "integer", "description": "Most tokens to return (default 1500)."}));
-        props
-    };
-    let obj = |v: Value| v.as_object().cloned().unwrap_or_default();
+    let s = || json!({"type": "string"});
+    let i = || json!({"type": "integer"});
+    let b = || json!({"type": "boolean"});
     vec![
-        json!({
-            "name": "open",
-            "description": "Exact bytes of a file span from the indexed project, re-hashed against the index. Every Astrolabe answer starts `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded fact), candidate (a lead to verify), not_in_index (absent from the index, do not invent it), stale (file changed since indexing; re-index or read it directly), busy (retry), error (follow the `fix` line).",
-            "inputSchema": {"type": "object", "required": ["file"], "properties": common(obj(json!({
-                "file": {"type": "string", "description": "Path relative to the project root."},
-                "start": {"type": "integer", "description": "First line, 1-based (default 1)."},
-                "end": {"type": "integer", "description": "Last line, inclusive (default end of file)."}
-            })))}
-        }),
-        json!({
-            "name": "query",
-            "description": "Escape hatch. `text`: lexical search over symbol names, paths and bodies; returns `<kind> <file>:<lines> <name>` lines. `cypher`: a graph query in the base engine's Cypher dialect over nodes (Function, Method, Class, File, ...) and edges (CALLS, IMPORTS, IMPLEMENTS, TESTS, ...). Pass exactly one.",
-            "inputSchema": {"type": "object", "properties": common(obj(json!({
-                "text": {"type": "string"},
-                "cypher": {"type": "string"},
-                "limit": {"type": "integer", "description": "Most rows (default 20 text, 50 cypher)."}
-            })))}
-        }),
+        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
+            &[], json!({"area": s()})),
+        tool("locate", "Where is the code for this? `text`: a name, words describing it, an error message or a pasted stack trace. Returns atoms with the reason each matched in brackets.",
+            &["text"], json!({"text": s(), "limit": i()})),
+        tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",
+            &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b()})),
+        tool("trace", "Follow edges from an atom. With `to`: the shortest path between two atoms. Without: the tree it reaches (`direction: down`) or that reaches it (`up`). `via`: calls (default), imports, types, deploy. `->` is a resolver-backed edge, `~>` a name-matched one (shown only with `guess: true`).",
+            &["from"], json!({"from": s(), "to": s(), "direction": s(), "via": s(), "depth": i(), "guess": b()})),
+        tool("open", "Exact bytes, re-hashed against the index. Pass a receipt `r`, or `file` with optional `start` and `end` lines.",
+            &[], json!({"r": s(), "file": s(), "start": i(), "end": i()})),
+        tool("query", "Escape hatch. `text`: lexical search over names, paths and bodies. `cypher`: a graph query in the base engine's Cypher dialect over nodes (Function, Method, Class, File, ...) and edges (CALLS, IMPORTS, IMPLEMENTS, TESTS, ...). Pass exactly one.",
+            &[], json!({"text": s(), "cypher": s(), "limit": i()})),
     ]
 }
 
-pub fn call(name: &str, args: &Value) -> Res<String> {
-    match name {
+pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
+    let out = match name {
+        "orient" => orient::call(args),
+        "locate" => locate::call(args),
+        "explain" => explain::call(args, sess),
+        "trace" => trace::call(args),
         "open" => open::call(args),
         "query" => query::call(args),
         other => Err(Fail::new(
@@ -49,5 +84,7 @@ pub fn call(name: &str, args: &Value) -> Res<String> {
             format!("there is no tool named `{other}`"),
             format!("use one of: {}", manifest().iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>().join(", ")),
         )),
-    }
+    }?;
+    sess.tokens_sent += crate::packet::tokens(out.len());
+    Ok(out)
 }
