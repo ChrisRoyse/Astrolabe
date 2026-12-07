@@ -1,0 +1,125 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 1234864,
+   "turns": 32,
+   "tool_calls": 35,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "seconds": 180.4,
+   "arm": "with",
+   "commit": "5fc3423ae5",
+   "subject": "Hide UNSET values in Context.invoke",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/core.py",
+    "tests/test_commands.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 683746,
+   "turns": 20,
+   "tool_calls": 24,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "seconds": 118.7,
+   "arm": "without",
+   "commit": "5fc3423ae5",
+   "subject": "Hide UNSET values in Context.invoke",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/core.py",
+    "tests/test_commands.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 635728,
+   "turns": 17,
+   "tool_calls": 22,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "seconds": 118.7,
+   "arm": "without",
+   "commit": "71f2bafa54",
+   "subject": "Strip all ANSI sequences",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "src/click/_compat.py",
+    "tests/test_compat.py",
+    "tests/test_formatting.py",
+    "tests/test_utils/test_style.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1065556,
+   "turns": 25,
+   "tool_calls": 33,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "seconds": 165.6,
+   "arm": "with",
+   "commit": "71f2bafa54",
+   "subject": "Strip all ANSI sequences",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.md",
+    "src/click/_compat.py",
+    "tests/test_compat.py",
+    "tests/test_formatting.py",
+    "tests/test_utils/test_style.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 925224,
+   "turns": 26,
+   "tool_calls": 33,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "seconds": 154.1,
+   "arm": "with",
+   "commit": "fcd85032cf",
+   "subject": "Add functionality to hide the progress bar #2609 (#2727)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/_termui_impl.py",
+    "src/click/termui.py",
+    "tests/test_termui.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 586868,
+   "turns": 19,
+   "tool_calls": 26,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "seconds": 123.1,
+   "arm": "without",
+   "commit": "fcd85032cf",
+   "subject": "Add functionality to hide the progress bar #2609 (#2727)",
+   "solved": true,
+   "indexed": true,
+   "files_changed": [
+    "CHANGES.rst",
+    "src/click/_termui_impl.py",
+    "src/click/termui.py",
+    "tests/test_termui.py"
+   ],
+   "touched_true_source": true
+  }
+ ]
+}

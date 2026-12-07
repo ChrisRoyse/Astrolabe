@@ -18,6 +18,9 @@ use serde_json::Value;
 
 const SEEDS: usize = 8;
 const Q: char = '"';
+const NL: char = '\n';
+/// Most files named by sub-word match.
+const FILES: usize = 6;
 const EXPAND: usize = 4;
 const FAN: usize = 25;
 const JOINED: usize = 6;
@@ -209,6 +212,22 @@ pub fn call(args: &Value) -> Res<String> {
             tail.push_str(&format!("recipe  {} commits changed these together{seen}\n", r.n));
             for (i, step) in r.steps.iter().enumerate() {
                 tail.push_str(&format!("  {}. {step}  e.g. {}\n", i + 1, r.files.get(i).map(String::as_str).unwrap_or("")));
+            }
+        }
+    }
+    // Files whose path and symbol names hold parts of the task's uncommon words.
+    if let Some(sd) = side {
+        let parts: Vec<String> = task_words.iter().filter(|w| w.len() >= 3 && sd.name_common(w) <= COMMON).take(10).map(|w| format!("{Q}{w}{Q}")).collect();
+        if !parts.is_empty() {
+            let mut files: Vec<String> = Vec::new();
+            for id in sd.file_ids(&parts.join(" OR "), 24)? {
+                let Some(a) = atom::by_id(p, id)? else { continue };
+                if files.len() < FILES && !seed_files.contains(&a.file.as_str()) && !crate::pathkind::is_test(&a.file) && !files.contains(&a.file) {
+                    files.push(a.file);
+                }
+            }
+            if !files.is_empty() {
+                tail.push_str(&format!("files-by-name  {}{NL}", files.join("  ")));
             }
         }
     }

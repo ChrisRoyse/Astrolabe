@@ -28,7 +28,7 @@ pub fn enrich_project(name: &str) -> Res<Value> {
                          "heldout_recall": e.kernel.recall, "heldout_recall_low": e.kernel.recall_low, "heldout_queries": e.kernel.queries,
                          "admitted": e.kernel.admitted, "reason": e.kernel.reason},
               "conventions": {"companion": e.motifs.companion, "folder_companion": e.motifs.folder_companion, "sibling_test": e.motifs.sibling_test,
-                              "extends": e.motifs.extends, "recipes": e.motifs.recipes, "names": e.motifs.names},
+                              "extends": e.motifs.extends, "recipes": e.motifs.recipes, "names": e.motifs.names, "filewords": e.motifs.filewords},
               "declared_peak_mb": enrich::DECLARED_PEAK_MB}))
 }
 

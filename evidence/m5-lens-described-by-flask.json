@@ -1,0 +1,86 @@
+{
+ "suite": "lens admission: described-by for context",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "tasks": 150,
+ "top": 10,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "found_in_top_10": {
+  "lexical": 0.58,
+  "exact": 0.6867,
+  "lens": 0.6067,
+  "exact+lens": 0.7933,
+  "lexical+lens": 0.7533,
+  "control:trigram-bm25": 0.74,
+  "exact+control:trigram-bm25": 0.78,
+  "lexical+control:trigram-bm25": 0.8,
+  "control:control_untrained.i8": 0.5733,
+  "exact+control:control_untrained.i8": 0.7933,
+  "lexical+control:control_untrained.i8": 0.78,
+  "control:control_shuffled.i8": 0.7333,
+  "exact+control:control_shuffled.i8": 0.8733,
+  "lexical+control:control_shuffled.i8": 0.8533
+ },
+ "exact+lens_minus_exact": {
+  "mean": 0.1067,
+  "ci95": [
+   0.06,
+   0.16
+  ]
+ },
+ "exact+lens_minus_lexical": {
+  "mean": 0.2133,
+  "ci95": [
+   0.1267,
+   0.2933
+  ]
+ },
+ "controls_minus_exact": {
+  "control:trigram-bm25": {
+   "mean": 0.0933,
+   "ci95": [
+    0.0467,
+    0.14
+   ]
+  },
+  "control:control_untrained.i8": {
+   "mean": 0.1067,
+   "ci95": [
+    0.06,
+    0.16
+   ]
+  },
+  "control:control_shuffled.i8": {
+   "mean": 0.1867,
+   "ci95": [
+    0.1267,
+    0.2467
+   ]
+  }
+ },
+ "lens_minus_each_control": {
+  "control:trigram-bm25": {
+   "mean": 0.0133,
+   "ci95": [
+    -0.04,
+    0.0667
+   ]
+  },
+  "control:control_untrained.i8": {
+   "mean": 0.0,
+   "ci95": [
+    -0.0533,
+    0.0533
+   ]
+  },
+  "control:control_shuffled.i8": {
+   "mean": -0.08,
+   "ci95": [
+    -0.1467,
+    -0.02
+   ]
+  }
+ },
+ "verdict": "not admitted: a control with nothing learned does as well",
+ "restore_exit": 0
+}

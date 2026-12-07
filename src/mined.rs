@@ -79,6 +79,18 @@ impl Side {
         Ok((scored.into_iter().take(limit).map(|x| x.1).collect(), cut))
     }
 
+    /// File node ids whose path and symbol names hold these word parts, best first.
+    pub fn file_ids(&self, expr: &str, limit: usize) -> Res<Vec<i64>> {
+        let mut st = self.con.prepare_cached("select rowid, rank from filewords where filewords match ?1 limit ?2").map_err(|x| e("search file words", x))?;
+        let mut scored: Vec<(f64, i64)> = st
+            .query_map(params![expr, NAME_SCAN as i64], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?)))
+            .map_err(|x| e("search file words", x))?
+            .filter_map(Result::ok)
+            .collect();
+        scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        Ok(scored.into_iter().take(limit).map(|x| x.1).collect())
+    }
+
     /// How many names hold a word, from the FTS vocabulary of the split names.
     pub fn name_common(&self, word: &str) -> i64 {
         if self.con.execute_batch("create virtual table if not exists temp.astro_name_vocab using fts5vocab(main, names, row)").is_err() {

@@ -58,6 +58,24 @@ def lens_ranker(table, docs):
     return rank
 
 
+def trigram_ranker(docs):
+    """No model: SQLite's trigram index over each file's path and symbol names, ranked by bm25."""
+    import sqlite3
+    con = sqlite3.connect(":memory:")
+    con.execute("create virtual table f using fts5(words, tokenize='trigram')")
+    names = list(docs)
+    con.executemany("insert into f(rowid, words) values (?, ?)", [(i, " ".join(dict.fromkeys(docs[n]))) for i, n in enumerate(names)])
+
+    def rank(task):
+        ws = [w for w in dict.fromkeys(db.task_words(task)) if len(w) >= 3][:10]
+        if not ws:
+            return []
+        expr = " OR ".join('"' + w + '"' for w in ws)
+        return [names[r[0]] for r in con.execute("select rowid from f where f match ? order by rank limit 50", (expr,))]
+
+    return rank
+
+
 def main(project, weights, out, controls):
     rng = random.Random(SEED)
     con = base_db(project)
@@ -79,6 +97,7 @@ def main(project, weights, out, controls):
             pool.append({"task": task, "truth": truth})
     tasks = rng.sample(pool, min(TASKS, len(pool)))
     rankers = {"lens": lens_ranker(load(weights), docs)}
+    rankers["control:trigram-bm25"] = trigram_ranker(docs)
     for c in controls:
         rankers["control:" + os.path.basename(c)] = lens_ranker(load(c), docs)
     code, _, e = run("enrich", project, env={"ASTROLABE_HISTORY_UNTIL": cut})
@@ -105,13 +124,22 @@ def main(project, weights, out, controls):
 
     arms = {k: round(sum(r[k] for r in rows) / len(rows), 4) for k in rows[0]}
     over_exact, over_lexical = paired("exact+lens", "exact"), paired("exact+lens", "lexical")
+    # Admitted only if it beats exact, lexical, and every control fused the same way.
+    beats_controls = all(paired("exact+lens", "exact+" + k)["ci95"][0] > 0 for k in rankers if k != "lens")
+    if over_exact["ci95"][0] > 0 and over_lexical["ci95"][0] > 0 and beats_controls:
+        verdict = "admitted"
+    elif over_exact["ci95"][0] > 0 and not beats_controls:
+        verdict = "not admitted: a control with nothing learned does as well"
+    else:
+        verdict = "not admitted" if over_exact["ci95"][1] <= 0 else "underpowered"
     report = {"suite": "lens admission: described-by for context", "project": project, "seed": SEED, "tasks": len(rows), "top": TOP, "cut_commit": cut,
               "found_in_top_10": arms, "exact+lens_minus_exact": over_exact, "exact+lens_minus_lexical": over_lexical,
               "controls_minus_exact": {k: paired("exact+" + k, "exact") for k in rankers if k != "lens"},
-              "verdict": "admitted" if over_exact["ci95"][0] > 0 and over_lexical["ci95"][0] > 0 else ("not admitted" if over_exact["ci95"][1] <= 0 else "underpowered"),
+              "lens_minus_each_control": {k: paired("exact+lens", "exact+" + k) for k in rankers if k != "lens"},
+              "verdict": verdict,
               "restore_exit": code}
     json.dump(report, open(out, "w"), indent=1)
-    print(json.dumps({k: report[k] for k in ("project", "found_in_top_10", "exact+lens_minus_exact", "exact+lens_minus_lexical", "controls_minus_exact", "verdict")}))
+    print(json.dumps({k: report[k] for k in ("project", "found_in_top_10", "exact+lens_minus_exact", "exact+lens_minus_lexical", "controls_minus_exact", "lens_minus_each_control", "verdict")}))
 
 
 if __name__ == "__main__":
