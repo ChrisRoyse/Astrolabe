@@ -1,6 +1,6 @@
 # Astrolabe working rules (binding)
 
-Read this file, then the four pinned context issues, then the issue that owns your task. If anything else conflicts with this file, this file wins. The product is specified in `docs/PRD.md`.
+Read this file, then the four context issues (label `type:context`), then the issue that owns your task. If anything else conflicts with this file, this file wins. The product is specified in `docs/PRD.md`.
 
 Repository and tracker: `ChrisRoyse/Astrolabe`. Work from `C:\code\Astrolabe` on `main`.
 
@@ -75,7 +75,7 @@ Before writing or extending any path that touches the graph or history:
 
 ## 7. GitHub is the memory
 
-- **Pinned context issues** (Doctrine, You-are-here, Environment and ops, Landmines) are current-state snapshots. Edit them to the new truth; do not append contradictions.
+- **Context issues** (Doctrine #1153, You-are-here #1154, Environment and ops #1155, Landmines #1156; the first three are pinned, which is GitHub's limit) are current-state snapshots. Edit them to the new truth; do not append contradictions.
 - One issue per milestone (`type:epic`). Tasks, bugs, decisions and discoveries get their own issues only when they need a record. Search before creating.
 - Claim an issue (`status:in-progress`) before working on it. Close it only with FSV evidence in a comment.
 - Labels: `type:context|epic|task|bug|decision|discovery`, `p0`–`p3`, `status:in-progress|blocked`, `area:base|sidecar|enrich|packet|tools|lens|eval|ops`.

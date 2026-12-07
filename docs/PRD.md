@@ -96,7 +96,7 @@ Each row becomes a requirement later in this document.
 | D4 | Verification | Full State Verification only, as in the owner's other projects. No unit-test suite and no hosted CI. Budgets and gates are checked by FSV probes built into the binary and run locally (§9). |
 | D5 | Implementation language | Rust, one static binary, no async runtime, SQLite through a bundled build. Offline lens training is Python and is not shipped. |
 | D6 | Licence | Apache-2.0 for Astrolabe. The base keeps MIT. Owner may change this before the first release. |
-| D7 | Issue tracker | Four pinned context issues, one issue per milestone, and task, bug, decision and discovery issues as needed. State lives in issues; tracked markdown does not grow. |
+| D7 | Issue tracker | Four context issues (three pinned), one issue per milestone, and task, bug, decision and discovery issues as needed. State lives in issues; tracked markdown does not grow. |
 
 ---
 
