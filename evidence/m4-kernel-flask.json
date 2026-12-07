@@ -1,0 +1,41 @@
+{
+ "suite": "kernel gate",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "symbols": 979,
+ "connected": 551,
+ "kernel_size": 75,
+ "share_of_connected": 0.1361,
+ "heldout_recall": {
+  "mean": 0.957,
+  "ci95": [
+   0.9319,
+   0.9801
+  ],
+  "n": 115
+ },
+ "gate": 0.95,
+ "verdict": "underpowered",
+ "control_random_same_size": {
+  "mean": 0.5934,
+  "ci95": [
+   0.5215,
+   0.6692
+  ],
+  "n": 115
+ },
+ "control_highest_degree_same_size": {
+  "mean": 0.8551,
+  "ci95": [
+   0.7935,
+   0.9065
+  ],
+  "n": 115
+ },
+ "binary_reported": {
+  "recall": 0.957,
+  "recall_low": 0.9324,
+  "admitted": "0",
+  "agrees_with_recount": true
+ }
+}

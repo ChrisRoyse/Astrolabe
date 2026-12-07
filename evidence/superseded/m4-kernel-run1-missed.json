@@ -1,0 +1,47 @@
+{
+ "note": "Kernel run 1, kept as missed. Protocol: held-out fifth and validation tenth of symbols could not be kernel members; greedy stopped at validation recall 0.96 or when no gain remained. Edges: resolver-backed CALLS, DEFINES_METHOD, INHERITS, IMPLEMENTS, OVERRIDE. Gate: lower 95% bound of held-out recall at least 0.95.",
+ "runs": [
+  {
+   "project": "qual-flask",
+   "kernel": {
+    "admitted": false,
+    "connected": 551,
+    "heldout_queries": 115,
+    "heldout_recall": 0.8927835974766922,
+    "heldout_recall_low": 0.8516934263918686,
+    "reason": "held-out recall 0.893 (lower bound 0.852) is under 0.95",
+    "size": 100,
+    "symbols": 979,
+    "validation_recall": 0.914737654320988
+   }
+  },
+  {
+   "project": "qual-tokio",
+   "kernel": {
+    "admitted": false,
+    "connected": 6046,
+    "heldout_queries": 1206,
+    "heldout_recall": 0.8999715846907586,
+    "heldout_recall_low": 0.8866705976717214,
+    "reason": "held-out recall 0.900 (lower bound 0.887) is under 0.95",
+    "size": 1068,
+    "symbols": 8519,
+    "validation_recall": 0.8997933771449643
+   }
+  },
+  {
+   "project": "qual-kubernetes",
+   "kernel": {
+    "admitted": false,
+    "connected": 107541,
+    "heldout_queries": 21493,
+    "heldout_recall": 0.947486239419053,
+    "heldout_recall_low": 0.9454600857865807,
+    "reason": "held-out recall 0.947 (lower bound 0.945) is under 0.95",
+    "size": 19122,
+    "symbols": 118588,
+    "validation_recall": 0.945817559130934
+   }
+  }
+ ]
+}

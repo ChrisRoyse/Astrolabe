@@ -1,0 +1,41 @@
+{
+ "suite": "kernel gate",
+ "project": "qual-kubernetes",
+ "seed": 20261207,
+ "symbols": 118588,
+ "connected": 107541,
+ "kernel_size": 12155,
+ "share_of_connected": 0.113,
+ "heldout_recall": {
+  "mean": 0.9534,
+  "ci95": [
+   0.9516,
+   0.9551
+  ],
+  "n": 21493
+ },
+ "gate": 0.95,
+ "verdict": "met",
+ "control_random_same_size": {
+  "mean": 0.7116,
+  "ci95": [
+   0.7069,
+   0.716
+  ],
+  "n": 21493
+ },
+ "control_highest_degree_same_size": {
+  "mean": 0.7706,
+  "ci95": [
+   0.7661,
+   0.7752
+  ],
+  "n": 21493
+ },
+ "binary_reported": {
+  "recall": 0.9534,
+  "recall_low": 0.9516,
+  "admitted": "1",
+  "agrees_with_recount": true
+ }
+}

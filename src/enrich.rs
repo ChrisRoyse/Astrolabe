@@ -23,6 +23,8 @@ pub struct Enriched {
     pub bytes: u64,
     pub wall_ms: u128,
     pub history: crate::history::Stats,
+    pub kernel: crate::kernel::Stats,
+    pub motifs: crate::motifs::Stats,
 }
 
 fn w(what: &str, e: rusqlite::Error) -> Fail {
@@ -142,7 +144,7 @@ pub fn run(p: &Project) -> Res<Enriched> {
     let final_path = sidecar::path(&p.name)?;
     let tmp = final_path.with_extension("db.tmp");
     let _ = std::fs::remove_file(&tmp);
-    let mut out = Enriched { files: 0, files_changed: 0, files_skipped: 0, spans: 0, bytes: 0, wall_ms: 0, history: Default::default() };
+    let mut out = Enriched { files: 0, files_changed: 0, files_skipped: 0, spans: 0, bytes: 0, wall_ms: 0, history: Default::default(), kernel: Default::default(), motifs: Default::default() };
     {
         let side = Connection::open(&tmp).map_err(|e| w("create the sidecar", e))?;
         side.execute_batch("pragma journal_mode = off; pragma synchronous = off; pragma cache_size = -8192;").map_err(|e| w("configure the sidecar", e))?;
@@ -151,6 +153,8 @@ pub fn run(p: &Project) -> Res<Enriched> {
         spans(p, &side, &mut out)?;
         facts(p, &side)?;
         out.history = crate::history::run(&p.root, &side)?;
+        out.kernel = crate::kernel::run(p, &side)?;
+        out.motifs = crate::motifs::run(p, &side)?;
         let commit = git_head(&p.root);
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         for (k, v) in [
@@ -165,6 +169,13 @@ pub fn run(p: &Project) -> Res<Enriched> {
             ("history_commits", out.history.commits.to_string()),
             ("history_until", out.history.until.clone()),
             ("hunk_commits", out.history.hunk_commits.to_string()),
+            ("kernel_size", out.kernel.size.to_string()),
+            ("kernel_connected", out.kernel.connected.to_string()),
+            ("kernel_recall", format!("{:.4}", out.kernel.recall)),
+            ("kernel_recall_low", format!("{:.4}", out.kernel.recall_low)),
+            ("kernel_queries", out.kernel.queries.to_string()),
+            ("kernel_admitted", u8::from(out.kernel.admitted).to_string()),
+            ("kernel_reason", out.kernel.reason.clone()),
         ] {
             side.execute("insert into meta(k, v) values (?1, ?2)", params![k, v]).map_err(|e| w("write meta", e))?;
         }

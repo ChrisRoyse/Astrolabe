@@ -1,0 +1,41 @@
+{
+ "suite": "kernel gate",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "symbols": 8519,
+ "connected": 6046,
+ "kernel_size": 867,
+ "share_of_connected": 0.1434,
+ "heldout_recall": {
+  "mean": 0.9397,
+  "ci95": [
+   0.9295,
+   0.9493
+  ],
+  "n": 1206
+ },
+ "gate": 0.95,
+ "verdict": "missed",
+ "control_random_same_size": {
+  "mean": 0.6415,
+  "ci95": [
+   0.6187,
+   0.6655
+  ],
+  "n": 1206
+ },
+ "control_highest_degree_same_size": {
+  "mean": 0.8347,
+  "ci95": [
+   0.8155,
+   0.8549
+  ],
+  "n": 1206
+ },
+ "binary_reported": {
+  "recall": 0.9397,
+  "recall_low": 0.9293,
+  "admitted": "0",
+  "agrees_with_recount": true
+ }
+}
