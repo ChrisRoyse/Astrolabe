@@ -1,0 +1,131 @@
+{
+ "suites": "A3, A4",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "cut_commit": "04c271850874a63e9bfc4fef75192c8c1a5164ac",
+ "test_commits": 1001,
+ "all_test_commits": {
+  "A3": {
+   "asked": 609,
+   "answered": 408,
+   "precision_when_answered": {
+    "mean": 0.3189,
+    "ci95": [
+     0.2831,
+     0.3545
+    ],
+    "n": 408
+   },
+   "recall": {
+    "mean": 0.2751,
+    "ci95": [
+     0.2424,
+     0.3067
+    ],
+    "n": 609
+   },
+   "any_hit_when_answered": {
+    "mean": 0.5564,
+    "ci95": [
+     0.5074,
+     0.6078
+    ],
+    "n": 408
+   },
+   "baseline_top5_most_changed": {
+    "precision": {
+     "mean": 0.0372,
+     "ci95": [
+      0.0296,
+      0.0452
+     ],
+     "n": 609
+    },
+    "recall": {
+     "mean": 0.0445,
+     "ci95": [
+      0.0347,
+      0.0545
+     ],
+     "n": 609
+    }
+   }
+  },
+  "A4": {
+   "asked": 341,
+   "recall": {
+    "mean": 0.2487,
+    "ci95": [
+     0.207,
+     0.2918
+    ],
+    "n": 341
+   },
+   "tests_selected_mean": 2.68,
+   "test_files_in_index": 335
+  }
+ },
+ "commits_whose_files_all_exist_at_head": {
+  "A3": {
+   "asked": 540,
+   "answered": 371,
+   "precision_when_answered": {
+    "mean": 0.3099,
+    "ci95": [
+     0.2727,
+     0.3475
+    ],
+    "n": 371
+   },
+   "recall": {
+    "mean": 0.291,
+    "ci95": [
+     0.2561,
+     0.3277
+    ],
+    "n": 540
+   },
+   "any_hit_when_answered": {
+    "mean": 0.5472,
+    "ci95": [
+     0.496,
+     0.5957
+    ],
+    "n": 371
+   },
+   "baseline_top5_most_changed": {
+    "precision": {
+     "mean": 0.0286,
+     "ci95": [
+      0.0222,
+      0.0355
+     ],
+     "n": 540
+    },
+    "recall": {
+     "mean": 0.0382,
+     "ci95": [
+      0.0282,
+      0.0494
+     ],
+     "n": 540
+    }
+   }
+  },
+  "A4": {
+   "asked": 309,
+   "recall": {
+    "mean": 0.253,
+    "ci95": [
+     0.2089,
+     0.3021
+    ],
+    "n": 309
+   },
+   "tests_selected_mean": 2.44,
+   "test_files_in_index": 335
+  }
+ },
+ "caveat": "graph indexed at HEAD; history cut at cut_commit; the second reading drops commits that touch a file later moved or deleted, which path-keyed co-change and a HEAD graph cannot name",
+ "restore_exit": 0
+}

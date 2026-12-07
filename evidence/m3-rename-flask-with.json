@@ -1,0 +1,131 @@
+{
+ "suites": "A3, A4",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "cut_commit": "4024a4a89c18a1048b7496cf223c0b8c1e63c485",
+ "test_commits": 1037,
+ "all_test_commits": {
+  "A3": {
+   "asked": 560,
+   "answered": 344,
+   "precision_when_answered": {
+    "mean": 0.1902,
+    "ci95": [
+     0.1486,
+     0.2303
+    ],
+    "n": 344
+   },
+   "recall": {
+    "mean": 0.0483,
+    "ci95": [
+     0.0363,
+     0.0628
+    ],
+    "n": 560
+   },
+   "any_hit_when_answered": {
+    "mean": 0.2209,
+    "ci95": [
+     0.1802,
+     0.2674
+    ],
+    "n": 344
+   },
+   "baseline_top5_most_changed": {
+    "precision": {
+     "mean": 0.0111,
+     "ci95": [
+      0.0075,
+      0.015
+     ],
+     "n": 560
+    },
+    "recall": {
+     "mean": 0.012,
+     "ci95": [
+      0.0071,
+      0.0173
+     ],
+     "n": 560
+    }
+   }
+  },
+  "A4": {
+   "asked": 281,
+   "recall": {
+    "mean": 0.3244,
+    "ci95": [
+     0.2765,
+     0.3777
+    ],
+    "n": 281
+   },
+   "tests_selected_mean": 3.46,
+   "test_files_in_index": 66
+  }
+ },
+ "commits_whose_files_all_exist_at_head": {
+  "A3": {
+   "asked": 306,
+   "answered": 257,
+   "precision_when_answered": {
+    "mean": 0.1671,
+    "ci95": [
+     0.1219,
+     0.2125
+    ],
+    "n": 257
+   },
+   "recall": {
+    "mean": 0.0681,
+    "ci95": [
+     0.0476,
+     0.0896
+    ],
+    "n": 306
+   },
+   "any_hit_when_answered": {
+    "mean": 0.1907,
+    "ci95": [
+     0.144,
+     0.2412
+    ],
+    "n": 257
+   },
+   "baseline_top5_most_changed": {
+    "precision": {
+     "mean": 0.0131,
+     "ci95": [
+      0.0078,
+      0.019
+     ],
+     "n": 306
+    },
+    "recall": {
+     "mean": 0.0182,
+     "ci95": [
+      0.0099,
+      0.0288
+     ],
+     "n": 306
+    }
+   }
+  },
+  "A4": {
+   "asked": 130,
+   "recall": {
+    "mean": 0.5702,
+    "ci95": [
+     0.4899,
+     0.66
+    ],
+    "n": 130
+   },
+   "tests_selected_mean": 4.28,
+   "test_files_in_index": 66
+  }
+ },
+ "caveat": "graph indexed at HEAD; history cut at cut_commit; the second reading drops commits that touch a file later moved or deleted, which path-keyed co-change and a HEAD graph cannot name",
+ "restore_exit": 0
+}

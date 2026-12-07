@@ -2,7 +2,7 @@
 //! together, and for the most recent commits which hunks they changed.
 //!
 //! Cost (kubernetes, 144,150 commits): only the newest `HISTORY_COMMITS` non-merge commits are
-//! read (10,000 by default: 1.7 s of `git log --name-only`), streamed line by line. Hunk
+//! read (10,000 by default: `git log --name-status -M`), streamed line by line. Hunk
 //! contexts cost about 6 ms a commit, so they are read for the newest `HUNK_COMMITS` only and
 //! the read stops at a time limit. The pair counter is the one structure that grows: commits
 //! touching more than `MAX_FILES` files add no pairs, which bounds it at 435 pairs a commit.
@@ -72,11 +72,31 @@ fn git(root: &Path, args: &[&str]) -> Option<std::process::Child> {
 
 struct Files<'a> {
     ids: HashMap<String, i64>,
+    /// An earlier path of a file → the path it has now. The log is read newest first, so a
+    /// rename is seen before the older commits that used the earlier path.
+    renamed: HashMap<String, String>,
     put: rusqlite::Statement<'a>,
 }
 
 impl Files<'_> {
+    fn now<'p>(&'p self, path: &'p str) -> &'p str {
+        self.renamed.get(path).map(String::as_str).unwrap_or(path)
+    }
+
+    /// At the end of a commit: an earlier path now stands for the later one, unless the
+    /// commit also kept a file at the earlier path (a split, not a move).
+    fn settle(&mut self, moves: &mut Vec<(String, String)>, kept: &mut Vec<String>) {
+        for (earlier, later) in moves.drain(..) {
+            if !kept.contains(&earlier) {
+                self.renamed.insert(earlier, later);
+            }
+        }
+        kept.clear();
+    }
+
     fn id(&mut self, path: &str) -> Res<i64> {
+        let path = self.now(path).to_string();
+        let path = path.as_str();
         if let Some(i) = self.ids.get(path) {
             return Ok(*i);
         }
@@ -97,18 +117,19 @@ pub fn run(root: &Path, side: &Connection) -> Res<Stats> {
     let until = std::env::var("ASTROLABE_HISTORY_UNTIL").unwrap_or_else(|_| "HEAD".to_string());
     stats.until = until.clone();
 
-    let mut files = Files { ids: HashMap::new(), put: side.prepare("insert into hfiles(id, path) values (?1, ?2)").map_err(|e| w("write hfiles", e))? };
+    let mut files = Files { ids: HashMap::new(), renamed: HashMap::new(), put: side.prepare("insert into hfiles(id, path) values (?1, ?2)").map_err(|e| w("write hfiles", e))? };
     let mut put_commit = side.prepare("insert into commits(id, hash, author, author_time, commit_time, class, subject, nfiles) values (?1,?2,?3,?4,?5,?6,?7,?8)").map_err(|e| w("write commits", e))?;
     let mut put_touch = side.prepare("insert or ignore into touches(file_id, commit_id) values (?1, ?2)").map_err(|e| w("write touches", e))?;
     let mut pairs: HashMap<(i64, i64), u32> = HashMap::new();
     let mut by_hash: HashMap<String, i64> = HashMap::new();
 
-    let Some(mut child) = git(root, &["log", &until, "-n", &max_commits, "--no-merges", "--name-only", "--format=%x01%H%x02%ae%x02%at%x02%ct%x02%s"]) else {
+    let Some(mut child) = git(root, &["log", &until, "-n", &max_commits, "--no-merges", "--name-status", "-M", "--format=%x01%H%x02%ae%x02%at%x02%ct%x02%s"]) else {
         return Ok(stats);
     };
     let Some(out) = child.stdout.take() else { return Ok(stats) };
     let mut head: Option<(String, String, i64, i64, String)> = None;
     let mut touched: Vec<i64> = Vec::new();
+    let (mut moves, mut kept): (Vec<(String, String)>, Vec<String>) = (Vec::new(), Vec::new());
     let mut flush = |head: &mut Option<(String, String, i64, i64, String)>, touched: &mut Vec<i64>, stats: &mut Stats, pairs: &mut HashMap<(i64, i64), u32>, by_hash: &mut HashMap<String, i64>| -> Res<()> {
         let Some((hash, email, at, ct, subject)) = head.take() else { return Ok(()) };
         stats.commits += 1;
@@ -137,14 +158,31 @@ pub fn run(root: &Path, side: &Connection) -> Res<Stats> {
         let Ok(raw) = line else { break };
         let line = String::from_utf8_lossy(&raw);
         if let Some(rest) = line.strip_prefix('\u{1}') {
+            files.settle(&mut moves, &mut kept);
             flush(&mut head, &mut touched, &mut stats, &mut pairs, &mut by_hash)?;
             let mut f = rest.splitn(5, '\u{2}');
             let (h, e, at, ct, s) = (f.next().unwrap_or(""), f.next().unwrap_or(""), f.next().unwrap_or("0"), f.next().unwrap_or("0"), f.next().unwrap_or(""));
             head = Some((h.to_string(), e.to_string(), at.parse().unwrap_or(0), ct.parse().unwrap_or(0), s.trim_end().to_string()));
         } else if !line.trim().is_empty() && head.is_some() {
-            touched.push(files.id(line.trim_end())?);
+            // `M<tab>path`, or `R<score><tab>earlier<tab>later` for a rename.
+            let mut f = line.trim_end().split('\t');
+            let (status, first, second) = (f.next().unwrap_or(""), f.next().unwrap_or(""), f.next());
+            match second {
+                Some(later) if status.starts_with('R') => {
+                    let later = files.now(later).to_string();
+                    touched.push(files.id(&later)?);
+                    moves.push((first.to_string(), later));
+                }
+                Some(later) => touched.push(files.id(later)?),
+                None if !first.is_empty() => {
+                    touched.push(files.id(first)?);
+                    kept.push(first.to_string());
+                }
+                None => {}
+            }
         }
     }
+    files.settle(&mut moves, &mut kept);
     flush(&mut head, &mut touched, &mut stats, &mut pairs, &mut by_hash)?;
     let _ = child.wait();
 
@@ -180,7 +218,7 @@ pub fn run(root: &Path, side: &Connection) -> Res<Stats> {
                     stats.hunk_commits += 1;
                 } else if raw.starts_with(b"+++ b/") {
                     save(commit, file, &mut ctx)?;
-                    file = files.ids.get(String::from_utf8_lossy(&raw[6..]).trim_end()).copied().unwrap_or(0);
+                    file = files.ids.get(files.now(String::from_utf8_lossy(&raw[6..]).trim_end())).copied().unwrap_or(0);
                 } else if raw.starts_with(b"@@ ") {
                     let text = String::from_utf8_lossy(&raw);
                     if let Some(c) = text.splitn(3, "@@").nth(2).map(str::trim).filter(|c| !c.is_empty()) {

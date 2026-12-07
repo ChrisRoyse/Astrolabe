@@ -8,29 +8,29 @@
     },
     {
       "check": "enrich peak working set MB",
-      "measured": 12.0,
+      "measured": 12.3,
       "threshold": 1024.0,
       "verdict": "met"
     },
     {
       "check": "enrich wall seconds",
-      "measured": 0.74,
-      "threshold": 5.36,
+      "measured": 0.77,
+      "threshold": 5.4,
       "verdict": "met"
     },
     {
       "check": "sidecar size as % of the base database",
-      "measured": 3.82,
+      "measured": 3.69,
       "threshold": 30.0,
       "verdict": "met"
     }
   ],
   "detail": {
     "most_child_processes": 1,
-    "peak_private_mb": 7.1,
+    "peak_private_mb": 6.6,
     "project": "qual-tokio",
     "result": {
-      "cochange_pairs": 10868,
+      "cochange_pairs": 11428,
       "commits": 4707,
       "declared_peak_mb": 512,
       "files": 878,
@@ -38,11 +38,11 @@
       "files_skipped": 0,
       "hunk_commits": 1500,
       "project": "qual-tokio",
-      "sidecar_bytes": 1871872,
+      "sidecar_bytes": 1806336,
       "source_bytes_read": 6699326,
       "spans": 11579,
-      "touches": 21708,
-      "wall_ms": 719
+      "touches": 21696,
+      "wall_ms": 733
     },
     "source": "process counters of the enrich process polled every 25 ms by the probe; file sizes from the file system"
   },

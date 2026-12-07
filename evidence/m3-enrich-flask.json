@@ -8,29 +8,29 @@
     },
     {
       "check": "enrich peak working set MB",
-      "measured": 9.7,
+      "measured": 9.9,
       "threshold": 1024.0,
       "verdict": "met"
     },
     {
       "check": "enrich wall seconds",
-      "measured": 0.52,
+      "measured": 0.57,
       "threshold": 4.4,
       "verdict": "met"
     },
     {
       "check": "sidecar size as % of the base database",
-      "measured": 10.47,
+      "measured": 10.24,
       "threshold": 30.0,
       "verdict": "met"
     }
   ],
   "detail": {
-    "most_child_processes": 3,
-    "peak_private_mb": 4.8,
+    "most_child_processes": 4,
+    "peak_private_mb": 5.0,
     "project": "qual-flask",
     "result": {
-      "cochange_pairs": 3373,
+      "cochange_pairs": 3240,
       "commits": 3832,
       "declared_peak_mb": 512,
       "files": 213,
@@ -38,11 +38,11 @@
       "files_skipped": 0,
       "hunk_commits": 1500,
       "project": "qual-flask",
-      "sidecar_bytes": 1118208,
+      "sidecar_bytes": 1093632,
       "source_bytes_read": 1185935,
       "spans": 1948,
       "touches": 9322,
-      "wall_ms": 504
+      "wall_ms": 534
     },
     "source": "process counters of the enrich process polled every 25 ms by the probe; file sizes from the file system"
   },
