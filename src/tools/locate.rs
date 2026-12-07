@@ -16,10 +16,10 @@ use serde_json::Value;
 /// A term matching more rows than this is too common to rank on its own.
 const COMMON: i64 = 3000;
 
-struct Hit {
-    atom: Atom,
-    why: String,
-    sure: bool,
+pub struct Hit {
+    pub atom: Atom,
+    pub why: String,
+    pub sure: bool,
 }
 
 fn words(text: &str) -> Vec<String> {
@@ -123,11 +123,8 @@ fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec<Hit
     Ok(())
 }
 
-pub fn call(args: &Value) -> Res<String> {
-    let text = args["text"].as_str().map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| atom::not_found(""))?;
-    let budget = budget_of(args)?;
-    let limit = args["limit"].as_u64().unwrap_or(10).clamp(1, 50) as usize;
-    let ctx = Ctx::open(args)?;
+/// The ranked hits for a text, and the words that were too common to rank alone.
+pub fn search(ctx: &Ctx, text: &str, limit: usize) -> Res<(Vec<Hit>, Vec<String>)> {
     let p = &ctx.p;
     let mut hits: Vec<Hit> = Vec::new();
     let ws = words(text);
@@ -149,11 +146,23 @@ pub fn call(args: &Value) -> Res<String> {
             }
         }
     }
-    let mut too_common: Vec<&str> = Vec::new();
+    let mut too_common: Vec<String> = Vec::new();
     let rare: Vec<&String> = ws.iter().filter(|w| commonness(p, w) <= COMMON).collect();
-    // A frame or an exact name already answers; weaker tiers would only add noise.
-    if hits.is_empty() && !ws.is_empty() {
+    // A frame or an exact name already answers; weaker tiers would only add noise. A joined
+    // pair of words is only a lead, so the tiers below still run after it.
+    if !hits.iter().any(|h| h.sure) && !ws.is_empty() {
         let quoted: Vec<String> = ws.iter().map(|w| format!("\"{w}\"")).collect();
+        // Words inside names: `volume manager` finds `VolumeManager` and `volume_manager.go`.
+        if let Some(side) = ctx.side.as_ref() {
+            let parts: Vec<String> = crate::pathkind::words(text).into_iter().take(8).map(|w| format!("\"{w}\"")).collect();
+            if parts.len() > 1 || !rare.is_empty() {
+                for id in side.name_ids(&parts.join(" AND "), limit)?.0 {
+                    if let Some(a) = atom::by_id(p, id)? {
+                        push(&mut hits, a, "name words".to_string(), false);
+                    }
+                }
+            }
+        }
         // An AND of several terms ranks only the intersection; a single term must be uncommon.
         if ws.len() > 1 || !rare.is_empty() {
             fts_hits(p, &format!("{{name qualified_name}} : ({})", quoted.join(" AND ")), "words in name", limit, &mut hits)?;
@@ -171,9 +180,22 @@ pub fn call(args: &Value) -> Res<String> {
             let any: Vec<String> = rare.iter().map(|w| format!("\"{w}\"")).collect();
             fts_hits(p, &any.join(" OR "), "some words", limit, &mut hits)?;
         }
-        too_common = ws.iter().filter(|w| !rare.contains(w)).map(String::as_str).collect();
+        too_common = ws.iter().filter(|w| !rare.contains(w)).cloned().collect();
     }
 
+    // Sure tiers first, then code before tests, keeping tier order within each group.
+    hits.sort_by_key(|h| (!h.sure, h.atom.is_test()));
+    hits.truncate(limit);
+    Ok((hits, too_common))
+}
+
+pub fn call(args: &Value) -> Res<String> {
+    let text = args["text"].as_str().map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| atom::not_found(""))?;
+    let budget = budget_of(args)?;
+    let limit = args["limit"].as_u64().unwrap_or(10).clamp(1, 50) as usize;
+    let ctx = Ctx::open(args)?;
+    let p = &ctx.p;
+    let (hits, too_common) = search(&ctx, text, limit)?;
     if hits.is_empty() {
         let mut body = format!("nothing in project {} matches `{}`\n", p.name, text.chars().take(80).collect::<String>());
         if !too_common.is_empty() {
@@ -181,9 +203,6 @@ pub fn call(args: &Value) -> Res<String> {
         }
         return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).emit(args, budget));
     }
-    // Sure tiers first, then code before tests, keeping tier order within each group.
-    hits.sort_by_key(|h| (!h.sure, h.atom.is_test()));
-    hits.truncate(limit);
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let mut body = String::new();
     let mut stale: Vec<String> = Vec::new();

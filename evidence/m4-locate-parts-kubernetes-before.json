@@ -1,0 +1,89 @@
+{
+ "suite": "locate from two words of a name",
+ "project": "qual-kubernetes",
+ "seed": 20261207,
+ "asked": 300,
+ "found_in_top_10": 107,
+ "rate": 0.3567,
+ "ci95": [
+  0.3025,
+  0.4137
+ ],
+ "example_misses": [
+  {
+   "name": "ExtractValidatingAdmissionPolicyBinding",
+   "asked": "extract admission",
+   "first_line": "status candidate \u00b7 10 items \u00b7 646 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "newCmdTokenGenerate",
+   "asked": "token generate",
+   "first_line": "status candidate \u00b7 10 items \u00b7 534 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "attrWithResourceOverride",
+   "asked": "resource with",
+   "first_line": "status candidate \u00b7 10 items \u00b7 574 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "schema_pkg_apis_meta_v1_APIVersions",
+   "asked": "pkg meta",
+   "first_line": "status candidate \u00b7 10 items \u00b7 445 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "NewControllerManagerMetrics",
+   "asked": "controller manager",
+   "first_line": "status exact \u00b7 3 items \u00b7 174 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "APILifecycleRemoved",
+   "asked": "api lifecycle",
+   "first_line": "status candidate \u00b7 10 items \u00b7 500 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "isHTTPResponseError",
+   "asked": "error response",
+   "first_line": "status exact \u00b7 2 items \u00b7 140 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "ValidatingAdmissionPolicySpec",
+   "asked": "policy admission",
+   "first_line": "status candidate \u00b7 10 items \u00b7 564 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "Convert_v1beta2_ResourceSliceList_To_v1_ResourceSliceList",
+   "asked": "convert list",
+   "first_line": "status exact \u00b7 1 items \u00b7 85 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "Convert_custom_metrics_MetricValueList_To_v1beta1_MetricValueList",
+   "asked": "v1beta1 value",
+   "first_line": "status candidate \u00b7 10 items \u00b7 433 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "GetWithOptionsRESTStorage",
+   "asked": "storage rest",
+   "first_line": "status candidate \u00b7 10 items \u00b7 390 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "Validate_ImmutableType",
+   "asked": "validate type",
+   "first_line": "status candidate \u00b7 10 items \u00b7 733 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "dropDisabledWorkloadFields",
+   "asked": "disabled drop",
+   "first_line": "status candidate \u00b7 10 items \u00b7 510 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "filterTerminalPodsToDelete",
+   "asked": "delete pods",
+   "first_line": "status exact \u00b7 3 items \u00b7 201 tok \u00b7 index 9403c9d.2 (clean)"
+  },
+  {
+   "name": "CRDHasFinalizer",
+   "asked": "has crd",
+   "first_line": "status exact \u00b7 2 items \u00b7 132 tok \u00b7 index 9403c9d.2 (clean)"
+  }
+ ]
+}

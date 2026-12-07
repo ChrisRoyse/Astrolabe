@@ -1,0 +1,89 @@
+{
+ "suite": "locate from two words of a name",
+ "project": "qual-tokio",
+ "seed": 20261207,
+ "asked": 300,
+ "found_in_top_10": 218,
+ "rate": 0.7267,
+ "ci95": [
+  0.6725,
+  0.7763
+ ],
+ "example_misses": [
+  {
+   "name": "RwLockReadGuard",
+   "asked": "guard read",
+   "first_line": "status candidate \u00b7 10 items \u00b7 379 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "pop_back_locked",
+   "asked": "pop back",
+   "first_line": "status exact \u00b7 2 items \u00b7 101 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "TaskHarnessScheduleHooks",
+   "asked": "schedule task",
+   "first_line": "status exact \u00b7 1 items \u00b7 80 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "from_raw_handle",
+   "asked": "raw from",
+   "first_line": "status candidate \u00b7 10 items \u00b7 402 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "try_acquire_many",
+   "asked": "many acquire",
+   "first_line": "status candidate \u00b7 10 items \u00b7 380 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "get_pin_mut",
+   "asked": "pin get",
+   "first_line": "status candidate \u00b7 10 items \u00b7 414 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "acquire_many_owned",
+   "asked": "owned acquire",
+   "first_line": "status candidate \u00b7 10 items \u00b7 381 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "try_lock_owned",
+   "asked": "lock owned",
+   "first_line": "status exact \u00b7 1 items \u00b7 62 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "async_read_codec",
+   "asked": "async read",
+   "first_line": "status exact \u00b7 1 items \u00b7 55 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "length_field_type",
+   "asked": "field length",
+   "first_line": "status candidate \u00b7 10 items \u00b7 439 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "read_buffer_mut",
+   "asked": "read buffer",
+   "first_line": "status exact \u00b7 4 items \u00b7 155 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "poll_write_vectored",
+   "asked": "write vectored",
+   "first_line": "status exact \u00b7 2 items \u00b7 132 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "TokioAsyncReadCompatExt",
+   "asked": "tokio compat",
+   "first_line": "status candidate \u00b7 10 items \u00b7 363 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "inc_queue_depth",
+   "asked": "queue depth",
+   "first_line": "status exact \u00b7 2 items \u00b7 109 tok \u00b7 index 07ecb22.1 (clean)"
+  },
+  {
+   "name": "drop_guard_ref",
+   "asked": "drop guard",
+   "first_line": "status exact \u00b7 2 items \u00b7 100 tok \u00b7 index 07ecb22.1 (clean)"
+  }
+ ]
+}

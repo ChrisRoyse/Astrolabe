@@ -1,0 +1,59 @@
+{
+ "suite": "locate from two words of a name",
+ "project": "qual-flask",
+ "seed": 20261207,
+ "asked": 163,
+ "found_in_top_10": 154,
+ "rate": 0.9448,
+ "ci95": [
+  0.8978,
+  0.9744
+ ],
+ "example_misses": [
+  {
+   "name": "shell_context_processor",
+   "asked": "context processor",
+   "first_line": "status exact \u00b7 1 items \u00b7 85 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "register_error_handler",
+   "asked": "error handler",
+   "first_line": "status exact \u00b7 1 items \u00b7 86 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "open_instance_resource",
+   "asked": "open resource",
+   "first_line": "status exact \u00b7 2 items \u00b7 137 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "app_url_defaults",
+   "asked": "url defaults",
+   "first_line": "status exact \u00b7 1 items \u00b7 73 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "send_static_file",
+   "asked": "send file",
+   "first_line": "status exact \u00b7 1 items \u00b7 84 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "teardown_app_request",
+   "asked": "teardown request",
+   "first_line": "status exact \u00b7 1 items \u00b7 72 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "has_request_context",
+   "asked": "request context",
+   "first_line": "status exact \u00b7 1 items \u00b7 71 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "app_context_processor",
+   "asked": "app context",
+   "first_line": "status exact \u00b7 2 items \u00b7 83 tok \u00b7 index 94ce803.2 (clean)"
+  },
+  {
+   "name": "has_app_context",
+   "asked": "app context",
+   "first_line": "status exact \u00b7 2 items \u00b7 83 tok \u00b7 index 94ce803.2 (clean)"
+  }
+ ]
+}
