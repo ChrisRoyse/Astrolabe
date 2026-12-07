@@ -69,3 +69,32 @@ pub fn day(epoch: i64) -> String {
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}")
 }
+
+pub struct Problem {
+    pub id: i64,
+    pub at: i64,
+    pub kind: String,
+    pub subject: String,
+    pub file: String,
+    pub outcome: String,
+    pub text: String,
+}
+
+/// Recorded failures that no later record of the same thing marks as passing or fixed,
+/// newest first. `file` narrows to one file.
+pub fn problems(project: &str, file: Option<&str>, limit: usize) -> Res<Vec<Problem>> {
+    let Some(con) = open(project, false)? else { return Ok(Vec::new()) };
+    let bad = "(lower(n.outcome) in ('fail','failed','failing','error','broken','slow','regression') or (n.kind in ('bug','perf') and lower(n.outcome) not in ('pass','passed','fixed','ok')))";
+    let q = format!(
+        "select n.id, n.at, n.kind, n.subject, n.file, n.outcome, n.body from notes n where {bad} and (?1 = '' or n.file = ?1) \
+         and not exists (select 1 from notes m where m.kind = n.kind and m.subject = n.subject and m.file = n.file and m.id > n.id \
+                         and lower(m.outcome) in ('pass','passed','fixed','ok')) order by n.id desc limit ?2"
+    );
+    let mut st = con.prepare(&q).map_err(|err| e("read problems", err))?;
+    let rows = st
+        .query_map(params![file.unwrap_or(""), limit as i64], |r| {
+            Ok(Problem { id: r.get(0)?, at: r.get(1)?, kind: r.get(2)?, subject: r.get(3)?, file: r.get(4)?, outcome: r.get(5)?, text: r.get(6)? })
+        })
+        .map_err(|err| e("read problems", err))?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|err| e("read problems", err))
+}

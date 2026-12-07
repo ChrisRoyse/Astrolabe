@@ -8,7 +8,7 @@ use crate::notes;
 use crate::packet::Packet;
 use serde_json::Value;
 
-const KINDS: &[&str] = &["test", "build", "review", "bug", "decision", "note"];
+const KINDS: &[&str] = &["test", "build", "review", "bug", "perf", "decision", "note"];
 
 pub fn call(args: &Value) -> Res<String> {
     let text = args["text"].as_str().map(str::trim).filter(|t| !t.is_empty()).ok_or_else(|| Fail::new("bad_args", "`text` is required", "say what happened in one or two sentences"))?;

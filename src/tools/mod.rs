@@ -2,6 +2,7 @@
 
 pub mod check;
 pub mod context;
+pub mod diagnose;
 pub mod explain;
 pub mod history;
 pub mod impact;
@@ -77,7 +78,9 @@ pub fn manifest() -> Vec<Value> {
             &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}, "atoms": {"type": "array", "items": {"type": "string"}}})),
         tool("check", "After editing, before you finish: what the change leaves out. Pass `diff` (unified diff text) or `files`. Lists files that usually change with these and are absent, departures from this repository's conventions, and changed functions no test reaches, each with the count behind it.",
             &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}})),
-        tool("record", "Remember something for later sessions: a test or build outcome, a review verdict, a bug cause, a decision. Shown again by `explain` and `history`. `kind`: test, build, review, bug, decision, note.",
+        tool("diagnose", "Where the problems are, without being asked for one: recorded failures nothing later marked fixed, files that keep needing fixes, most-called code no test reaches, scans and allocations inside loops, unguarded recursion, the most complex and longest functions, TODO/FIXME debt, near-identical functions. Whole repository by default; `area` (a folder) or `files` to narrow.",
+            &[], json!({"area": s(), "files": {"type": "array", "items": {"type": "string"}}})),
+        tool("record", "Remember something for later sessions: a test or build outcome, a review verdict, a bug cause, a decision. Shown again by `explain` and `history`. `kind`: test, build, review, bug, perf, decision, note; `outcome`: fail, pass, fixed, slow. A failure stays listed by `diagnose` until a later record of the same thing says pass or fixed.",
             &["text"], json!({"text": s(), "kind": s(), "atom": s(), "outcome": s()})),
         tool("open", "Exact bytes, re-hashed against the index. Pass a receipt `r`, or `file` with optional `start` and `end` lines.",
             &[], json!({"r": s(), "file": s(), "start": i(), "end": i()})),
@@ -93,6 +96,7 @@ pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
         "explain" => explain::call(args, sess),
         "context" => context::call(args),
         "check" => check::call(args),
+        "diagnose" => diagnose::call(args),
         "trace" => trace::call(args),
         "history" => history::call(args),
         "impact" => impact::call(args),

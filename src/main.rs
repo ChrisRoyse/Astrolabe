@@ -19,6 +19,7 @@ mod packet;
 mod pathkind;
 mod paths;
 mod refresh;
+mod risks;
 mod session;
 mod sidecar;
 mod tools;

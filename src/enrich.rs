@@ -61,6 +61,7 @@ fn spans(p: &Project, side: &Connection, out: &mut Enriched) -> Res<()> {
     let mut skip = side.prepare("insert into facts(kind, rank, key, n) values ('skipped', ?1, ?2, ?3)").map_err(|e| w("write facts", e))?;
     let mut rows = files.query([&p.name]).map_err(|e| r("list files", e))?;
     let mut offsets: Vec<u32> = Vec::new();
+    let mut marked: Vec<(i64, String)> = Vec::new();
     while let Some(row) = rows.next().map_err(|e| r("list files", e))? {
         let rel: String = row.get(0).map_err(|e| r("list files", e))?;
         let want: String = row.get(1).map_err(|e| r("list files", e))?;
@@ -78,6 +79,10 @@ fn spans(p: &Project, side: &Connection, out: &mut Enriched) -> Res<()> {
             continue;
         };
         out.bytes += bytes.len() as u64;
+        let marks = crate::risks::markers(&bytes);
+        if marks > 0 {
+            marked.push((marks, rel.clone()));
+        }
         if hex(&Sha256::digest(&bytes)) != want {
             // The working tree moved since the base indexed it; spans would point at the wrong bytes.
             out.files_changed += 1;
@@ -99,6 +104,11 @@ fn spans(p: &Project, side: &Connection, out: &mut Enriched) -> Res<()> {
             put.execute(params![id, start, end]).map_err(|e| w("write spans", e))?;
             out.spans += 1;
         }
+    }
+    marked.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut mark = side.prepare("insert into facts(kind, rank, key, n) values ('marker', ?1, ?2, ?3)").map_err(|e| w("write facts", e))?;
+    for (rank, (n, rel)) in marked.iter().take(200).enumerate() {
+        mark.execute(params![rank as i64 + 1, rel, n]).map_err(|e| w("write facts", e))?;
     }
     Ok(())
 }
@@ -155,6 +165,7 @@ pub fn run(p: &Project) -> Res<Enriched> {
         out.history = crate::history::run(&p.root, &side)?;
         out.kernel = crate::kernel::run(p, &side)?;
         out.motifs = crate::motifs::run(p, &side)?;
+        crate::risks::run(p, &side)?;
         let commit = git_head(&p.root);
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         for (k, v) in [
