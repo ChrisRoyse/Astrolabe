@@ -1,0 +1,109 @@
+//! `query`: lexical search read straight from the base's FTS5 table, or a graph query
+//! passed through to the base's own query language as a one-shot child.
+
+use crate::base;
+use crate::base::child;
+use crate::fail::{Fail, Res};
+use crate::gate::{self, FileState, Status};
+use crate::packet::{bytes_for, tokens, Packet};
+use serde_json::Value;
+
+/// Turns free text into an FTS5 expression of quoted terms. Returns `None` when no term survives.
+fn fts_expr(text: &str, joiner: &str) -> Option<String> {
+    let terms: Vec<String> = text
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|t| !t.is_empty())
+        .take(12)
+        .map(|t| format!("\"{t}\""))
+        .collect();
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(joiner))
+    }
+}
+
+fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
+    let limit = args["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
+    let p = base::resolve(args["project"].as_str())?;
+    let all = fts_expr(text, " ").ok_or_else(|| Fail::new("bad_args", "`text` holds no searchable term", "pass words or identifiers"))?;
+    let mut matched = "all terms";
+    let mut hits = p.search(&all, limit)?;
+    if hits.is_empty() {
+        if let Some(any) = fts_expr(text, " OR ") {
+            hits = p.search(&any, limit)?;
+            matched = "any term";
+        }
+    }
+    if hits.is_empty() {
+        let body = format!("no atom matches `{text}` in project {}\n", p.name);
+        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body }.render());
+    }
+    let cap = bytes_for(budget).saturating_sub(160);
+    let mut body = format!("match {matched} · lexical rank, uncalibrated\n");
+    let mut stale: Vec<String> = Vec::new();
+    let (mut shown, mut seen_file) = (0usize, String::new());
+    for h in &hits {
+        let line = format!("{}  {}:{}-{}  {}\n", h.label, h.file, h.start, h.end, h.name);
+        if body.len() + line.len() > cap {
+            break;
+        }
+        body.push_str(&line);
+        shown += 1;
+        if h.file != seen_file && !h.file.is_empty() && !stale.contains(&h.file) {
+            if gate::file_state(&p, &h.file)? == FileState::Stale {
+                stale.push(h.file.clone());
+            }
+            seen_file = h.file.clone();
+        }
+    }
+    if shown < hits.len() {
+        body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
+    }
+    let status = if stale.is_empty() { Status::Candidate } else { Status::Stale };
+    Ok(Packet { status, items: shown, generation: p.generation.clone(), stale_files: stale, body }.render())
+}
+
+fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
+    let rows = args["limit"].as_u64().unwrap_or(50).clamp(1, 500);
+    let p = base::resolve(args["project"].as_str())?;
+    let (name, gen) = (p.name.clone(), p.generation.clone());
+    drop(p); // no handle on the database while the base child runs
+    let out = child::graph_query(&name, cypher, rows, budget.saturating_sub(60) as u64)?;
+    let cap = bytes_for(budget).saturating_sub(160);
+    let mut body = String::from("base graph query · rows are the base's output, without receipts\n");
+    let mut items = 0usize;
+    let mut dropped = 0usize;
+    for line in out.lines() {
+        // The base's bookkeeping trailer says nothing the header does not.
+        let noise = ["returned:", "total_relation:", "has_more: false", "truncated: false"];
+        if noise.iter().any(|n| line.starts_with(n)) {
+            continue;
+        }
+        if body.len() + line.len() + 1 > cap {
+            dropped += 1;
+            continue;
+        }
+        if line.starts_with("  ") {
+            items += 1;
+        }
+        body.push_str(line);
+        body.push('\n');
+    }
+    if dropped > 0 {
+        body.push_str(&format!("left out {dropped} lines for the budget\n"));
+    }
+    Ok(Packet { status: Status::Candidate, items, generation: gen, stale_files: vec![], body }.render())
+}
+
+pub fn call(args: &Value) -> Res<String> {
+    let budget = args["budget_tokens"].as_u64().unwrap_or(1500) as usize;
+    if tokens(200) > budget {
+        return Err(Fail::new("over_budget", format!("budget_tokens {budget} is too small for any answer"), "pass at least 100"));
+    }
+    match (args["text"].as_str(), args["cypher"].as_str()) {
+        (Some(t), None) => text_search(args, t, budget),
+        (None, Some(c)) => graph(args, c, budget),
+        _ => Err(Fail::new("bad_args", "pass exactly one of `text` or `cypher`", "text for a lexical search, cypher for a graph query")),
+    }
+}
