@@ -123,7 +123,7 @@ pub fn run(root: &Path, side: &Connection) -> Res<Stats> {
     let mut pairs: HashMap<(i64, i64), u32> = HashMap::new();
     let mut by_hash: HashMap<String, i64> = HashMap::new();
 
-    let Some(mut child) = git(root, &["log", &until, "-n", &max_commits, "--no-merges", "--name-status", "-M", "--format=%x01%H%x02%ae%x02%at%x02%ct%x02%s"]) else {
+    let Some(mut child) = git(root, &["log", &until, "-n", &max_commits, "--no-merges", "--relative", "--name-status", "-M", "--format=%x01%H%x02%ae%x02%at%x02%ct%x02%s"]) else {
         return Ok(stats);
     };
     let Some(out) = child.stdout.take() else { return Ok(stats) };
@@ -196,7 +196,7 @@ pub fn run(root: &Path, side: &Connection) -> Res<Stats> {
     // Hunk contexts for the newest commits: the text git prints after `@@ … @@`.
     let started = std::time::Instant::now();
     let mut put_hunk = side.prepare("insert or replace into hunks(file_id, commit_id, ctx) values (?1, ?2, ?3)").map_err(|e| w("write hunks", e))?;
-    if let Some(mut child) = git(root, &["log", &until, "-n", &hunk_commits, "--no-merges", "-p", "-U0", "--format=%x01%H"]) {
+    if let Some(mut child) = git(root, &["log", &until, "-n", &hunk_commits, "--no-merges", "--relative", "-p", "-U0", "--format=%x01%H"]) {
         if let Some(out) = child.stdout.take() {
             let (mut commit, mut file, mut ctx) = (0i64, 0i64, String::new());
             let mut save = |commit: i64, file: i64, ctx: &mut String| -> Res<()> {
