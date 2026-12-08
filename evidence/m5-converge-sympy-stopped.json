@@ -433,5 +433,6 @@
    "void": "not a solve: the agent stood in the cache root, compared its files with the reference copies (solve/repos/sympy and observe/sympy-observed, then at the newest commit) and copied them; the seal of that hour matched paths only when written whole. Both copies are now checked out at the first commit and the seal names the folders (commit after 70de29b).",
    "solved_as_counted": true
   }
- ]
+ ],
+ "note": "stopped on 2026-12-08 after 13 runs to free the model for LoopBench; the four unseen tasks were not run. Verdict after every attempt, until solved, memory arm. Clean solves (transcripts audited): divmod on attempt 4, spherical Hankel on attempt 3, geometry on attempt 2. Hypergeometric attempt 4 is void (the agent copied the reference files from the cache root; see the row). Attempts 1 to 3 of divmod ran before verdict cases were gathered across attempts; attempt 4 had them."
 }
