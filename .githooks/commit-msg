@@ -1,0 +1,3 @@
+#!/bin/sh
+# Nor may one be in a commit message.
+exec python scripts/private_guard.py --text < "$1"

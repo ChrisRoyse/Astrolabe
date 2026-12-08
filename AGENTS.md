@@ -90,3 +90,7 @@ Before writing or extending any path that touches the graph or history:
 - Start background work from an MCP session.
 - Delete anything by name. Delete by exact path, after reading what is there.
 - Use subagents unless the owner asks.
+
+## Private details never enter this repository
+
+This repository is public. How to reach any private machine (its name, address, user, key file) must never be in a file, a file name, a commit message, an issue or a comment. `scripts/private_guard.py` enforces it from a list of hashes, so the guard does not disclose what it guards. After cloning, run `git config core.hooksPath .githooks` once: the hooks stop a commit, a commit message or a push that holds a forbidden word before it leaves the machine. The `private-guard` workflow checks every push and pull request again, and removes an issue text or comment that holds one. To forbid another word: `echo <word> | python scripts/private_guard.py --add` and commit the changed list.

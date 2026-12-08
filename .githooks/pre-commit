@@ -1,0 +1,3 @@
+#!/bin/sh
+# No private connection detail may be committed (see scripts/private_guard.py).
+exec python scripts/private_guard.py --staged

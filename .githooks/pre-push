@@ -1,0 +1,12 @@
+#!/bin/sh
+# Last check before anything leaves this machine: the tree and every message being pushed.
+python scripts/private_guard.py || exit 1
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  case "$remote_sha" in
+    0000000000000000000000000000000000000000) range="$local_sha" ;;
+    *) range="$remote_sha..$local_sha" ;;
+  esac
+  python scripts/private_guard.py --messages "$range" || exit 1
+done
+exit 0
