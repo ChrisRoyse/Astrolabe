@@ -11,7 +11,7 @@ use crate::notes;
 use crate::packet::Packet;
 use serde_json::Value;
 
-const KINDS: &[&str] = &["test", "build", "review", "bug", "perf", "decision", "note", "howto", "baseline"];
+const KINDS: &[&str] = &["test", "build", "review", "bug", "perf", "decision", "note", "howto", "baseline", "thought"];
 
 /// A check as it was run: classify it, read its findings, store it, report the difference.
 fn check(args: &Value, command: &str) -> Res<String> {

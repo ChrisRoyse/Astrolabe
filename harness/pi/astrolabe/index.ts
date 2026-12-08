@@ -52,6 +52,8 @@ import { join, relative, resolve } from "node:path";
 import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, NAME, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, COMMON, MEMBER, OWNS, WONDERS, ASKS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
 import type { Kind } from "./lib.ts";
 import { Loop } from "./loop.ts";
+import { Responses } from "./respond.ts";
+import { archive, conclusions } from "./mind.ts";
 import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
@@ -70,6 +72,9 @@ export default function (pi: ExtensionAPI) {
 	const seen = new Set<string>(); // files the model has opened or changed
 	const told = new Set<string>(); // lines and names already given
 	const edited = new Set<string>(); // files changed since a test command last ran
+	const concluded = new Set<string>(); // conclusions already recorded in this session
+	const session = `${Date.now().toString(36)}-${process.pid}`;
+	const responses = new Responses(); // how the agent takes each injection, decided over its next two turns
 	const loop = new Loop(); // the newest answer of each check, and whether the check itself was changed
 	const changed = new Set<string>(); // files changed in this session
 	const failing = new Map<string, string>(); // command -> receipt of the code it failed in
@@ -89,9 +94,10 @@ export default function (pi: ExtensionAPI) {
 		by[kind].n += 1;
 		by[kind].chars += text.length;
 		marks.push({ kind, files: filesIn(text).filter((f) => !seen.has(f)), used: false });
+		const id = responses.give(kind, text);
 		if (TRACE) {
 			try {
-				appendFileSync(TRACE, `${JSON.stringify({ kind, text })}\n`);
+				appendFileSync(TRACE, `${JSON.stringify({ id, at: Date.now(), kind, text })}\n`);
 			} catch {}
 		}
 		return text;
@@ -200,6 +206,9 @@ export default function (pi: ExtensionAPI) {
 		for (const l of sure.slice(0, 2)) {
 			const r = l.match(/\br:[0-9a-z]+\b/)?.[0];
 			const p = r ? call(ctx.cwd, "explain", { atom: r, detail: 1, budget_tokens: 420 }, 3000) : null;
+			const earlier = r ? call(ctx.cwd, "explain", { atom: r, detail: 2, budget_tokens: 700, resend: true }, 3000) : null;
+			const wrote = earlier ? body(earlier).filter((x) => /^\s+note {2}\S+ thought /.test(x)).map((x) => x.trim().replace(/^note {2}(\S+) thought said {2}/, "$1  ").replace(/ {2}n:\d+$/, "").slice(0, 300)) : [];
+			if (wrote.length) parts.push(`an earlier session wrote this about ${l.split(/\s{2,}/)[2] ?? "it"} (its own conclusion, not checked by the index):`, ...fresh(wrote.slice(0, 3)));
 			const seenCalls = p && !p.text.includes("HAS CHANGED SINCE") ? body(p).filter((x) => /^\s+seen {2}\(/.test(x)).map((x) => x.trim().slice(0, 170)) : [];
 			if (seenCalls.length) parts.push(`kinds of input ${l.split(/\s{2,}/)[2] ?? "it"} was seen called with while the tests ran (a fix must hold for each kind):`, ...fresh(seenCalls.slice(0, 5)));
 		}
@@ -328,6 +337,27 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("turn_end", async (event: any, ctx) => {
+		// Before anything else: what this turn shows about the injections made before it.
+		const content = (event.message?.content ?? []) as any[];
+		// Nothing the agent said is lost, and what it concluded about named code is kept with that code.
+		const root = on ? project(ctx.cwd) : null;
+		if (root) {
+			archive(root, session, textOf(content), content.filter((c) => c?.type === "toolCall").map((c) => ({ name: c.name, arguments: c.arguments })));
+			for (const c of conclusions(textOf(content), concluded)) {
+				const p = call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590), atom: c.name }, 3000);
+				if (!p || p.status === "error") call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590) }, 3000);
+			}
+		}
+		const acts = JSON.stringify(content.filter((c) => c?.type === "toolCall").map((c) => c.arguments ?? {}));
+		const decided = responses.observe(textOf(content), acts);
+		if (TRACE && decided.length) {
+			try {
+				appendFileSync(TRACE, decided.map((d) => `${JSON.stringify({ response_to: d.id, at: Date.now(), ...d })}\n`).join(""));
+			} catch {}
+		}
+	});
+
+	pi.on("turn_end", async (event: any, ctx) => {
 		if (!on || off.has("thought") || event.outcome !== "completed" || !(event.toolResults?.length > 0) || !project(ctx.cwd)) return;
 		const said = textOf(event.message?.content);
 		const shown = (event.toolResults as any[]).map((r) => textOf(r?.content)).join("\n");
@@ -419,7 +449,7 @@ export default function (pi: ExtensionAPI) {
 		for (const m of marks) if (!m.used && m.files.some((f) => changed.has(f))) (m.used = true), (by[m.kind].used += 1);
 		try {
 			mkdirSync(join(LOG, ".."), { recursive: true });
-			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by, loop: loop.counts })}\n`);
+			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by, loop: loop.counts, responses: responses.counts })}\n`);
 		} catch {}
 		marks.length = 0;
 	});
