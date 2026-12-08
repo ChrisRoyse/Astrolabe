@@ -12,9 +12,10 @@
  *           defined, what calls it and which tests reach it (`explain`)
  *  read     the first time it opens a source file: the tests that reach that file and failures
  *           recorded against it (`impact`, `diagnose`)
- *  thought  after each turn: questions in its reasoning (who calls X, where is X, which tests,
- *           why did X change) are answered (`trace`, `explain`, `impact`, `history`). A name
- *           it merely used is not a question and is not looked up.
+ *  thought  after each turn: questions in its reasoning are answered: does type X define
+ *           method Y or inherit it (and from where), who calls X, where is X, which tests,
+ *           why did X change (`explain`, `trace`, `impact`, `history`). A name it merely used
+ *           is not a question and is not looked up.
  *  edit     after a successful edit: what usually changes with that file and is absent, callers
  *           outside the change, tests to run (`check`, `impact`)
  *  failure  after a command that failed: the functions the stack frames point at (`locate`), and
@@ -62,6 +63,11 @@ const SHELL_SEARCH = /(?:^|[|;&]\s*)(?:grep|rg|ag|findstr|Select-String)\s+(?:-{
 const FAILED_IDS = /^(?:FAILED|ERROR) (\S+)|^test (\S+) \.\.\. FAILED|^--- FAIL: (\S+)/gm;
 const COMMON = new Set(["file_path", "tool_call", "tool_calls", "to_string", "is_error", "new_string", "old_string", "self", "None", "True", "False"]);
 const FILE = /(?:^|[\s(,])([\w./@+-]+\/[\w.@+-]+\.\w{1,6}|[\w@+-]+\.(?:py|rs|go|ts|tsx|js|jsx|java|rb|c|h|cpp|cs|php|rst|md|toml|cfg|json|ya?ml))\b/g;
+
+/** `Type.member` as written, and "Type defines/has/inherits/overrides ... member". */
+const MEMBER = /\b([A-Z][A-Za-z0-9]*)\.(__[a-z0-9_]+__|[A-Za-z_][A-Za-z0-9_]{2,})\b/g;
+const OWNS = /\b(?!(?:Let|The|This|That|It|So|But|And|Now|Since|If|Also|Then|Maybe|Does|Is|Actually|Hmm|Wait|Need|Check)\b)([A-Z][A-Za-z0-9]+)(?:'s)?\s+(?:class\s+)?(?:(?:itself|also|actually|even|really)\s+)?(?:(?:does(?:n't| not)?|may|might|should|could)\s+)?(?:defin\w+|has|have|overrid\w+|inherit\w*|implement\w*)\b[^.?!\n]{0,30}?(__[a-z0-9_]+__|\b[a-z_][a-z0-9_]{3,}\b(?=\s*\(|\s*\?|`))/;
+const WONDERS = /\b(check|find|see|look|whether|does|doesn't|if|maybe|probably|inherit\w*|defin\w+|where|which|overrid\w+|verify|confirm|exists?)\b/i;
 
 /** A question in the model's reasoning, by what it asks for. First match wins. */
 const ASKS: [RegExp, "callers" | "tests" | "history" | "where"][] = [
@@ -367,7 +373,28 @@ export default function (pi: ExtensionAPI) {
 		const shown = (event.toolResults as any[]).map((r) => textOf(r?.content)).join("\n");
 		const answers: string[] = [];
 		const named = (s: string) => [...s.matchAll(NAME)].map((m) => (m[1] ?? m[2] ?? "").replace(/[.:]+$/, "")).filter((n) => n.length >= 5 && !COMMON.has(n));
-		// Questions first: each sentence that asks something the index can answer.
+		// Which type a member comes from: asked in many forms, and one exact lookup answers it.
+		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
+			if (answers.length >= 2) break;
+			if (!WONDERS.test(sentence)) continue;
+			const pairs = [...sentence.matchAll(MEMBER)].map((m) => `${m[1]}.${m[2]}`);
+			const owns = sentence.match(OWNS);
+			if (owns) pairs.push(`${owns[1]}.${owns[2]}`);
+			for (const ref of pairs.slice(0, 3)) {
+				if (told.has(`member:${ref}`) || answers.length >= 2) continue;
+				told.add(`member:${ref}`);
+				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 200 }, 3000);
+				if (!p || !/does not define|^(Method|Function) /m.test(p.text) || (p.status !== "exact" && p.status !== "not_in_index")) continue;
+				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /does not define|^(Method|Function) /.test(l));
+				// A method defined right where the model said, in a file it has open, is not news.
+				const inherited = lines.some((l) => l.includes("does not define"));
+				const where = lines.map((l) => l.match(/^\w+ ([\w./@+-]+):\d+/)?.[1]).find(Boolean);
+				if (!inherited && where && seen.has(where) && shown.includes(`def ${ref.split(".")[1]}`)) continue;
+				const give = fresh(lines);
+				if (give.length) answers.push(give.join("\n"));
+			}
+		}
+		// Then each sentence that asks something else the index can answer.
 		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
 			if (answers.length >= 2) break;
 			const ask = ASKS.find(([re]) => re.test(sentence))?.[1];

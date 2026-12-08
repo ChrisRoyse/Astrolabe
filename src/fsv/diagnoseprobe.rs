@@ -1,4 +1,5 @@
-//! Probe: the boundaries of `diagnose`, `ensure` and matching by file name. A repository with
+//! Probe: the boundaries of `diagnose`, `ensure`, matching by file name, and a method that a
+//! type inherits rather than defines. A repository with
 //! nothing wrong, an unknown file, a failure that is recorded and later fixed, a debt marker,
 //! an index that is current and one that has fallen behind, and a task that names a file only
 //! by part of a word. The notes file is read back directly, not through the server.
@@ -22,6 +23,7 @@ pub fn run() -> Res<Value> {
     scratch.write("repo/app.py", "def helper(x):\n    return x + 1\n\n\ndef handler(x):\n    return helper(x)\n")?;
     scratch.write("repo/payment_gateway.py", "def charge(amount):\n    return amount\n")?;
     scratch.write("repo/settings.py", "LIMIT = 3\n")?;
+    scratch.write("repo/shapes.py", "class Base:\n    def area(self):\n        return 0\n\n\nclass Mid(Base):\n    pass\n\n\nclass Leaf(Mid):\n    def label(self):\n        return 'leaf'\n")?;
     scratch.write("repo/test_app.py", "from app import handler\n\n\ndef test_handler():\n    assert handler(1) == 2\n")?;
     let repo = scratch.dir.join("repo").to_string_lossy().to_string();
     let name = format!("fsv-diagnose-{me}");
@@ -49,6 +51,20 @@ pub fn run() -> Res<Value> {
     let pk = s.call("diagnose", arg(json!({"files": ["no/such/file.py"]})))?;
     audits.push(json!({"boundary": "unknown file", "before": "absent from the index", "action": "diagnose", "after": pk}));
     checks.push(check("an unknown file is not_in_index", status_of(&pk) == "not_in_index", json!(status_of(&pk)), json!("not_in_index")));
+
+    // Boundary 1b: a method asked for on a type that inherits it, defines it, or has none.
+    let up = s.call("explain", arg(json!({"atom": "Leaf.area", "detail": 1})))?;
+    let own = s.call("explain", arg(json!({"atom": "Leaf.label", "detail": 1})))?;
+    let none = s.call("explain", arg(json!({"atom": "Leaf.volume", "detail": 1})))?;
+    let stranger = s.call("explain", arg(json!({"atom": "Nowhere.area", "detail": 1})))?;
+    audits.push(json!({"boundary": "inherited method", "before": "Leaf(Mid), Mid(Base); Base defines area, Leaf defines label, nothing defines volume",
+                       "action": "explain Leaf.area, Leaf.label, Leaf.volume, Nowhere.area", "after": [up, own, none, stranger]}));
+    checks.push(check("an inherited method is answered with the type that defines it and the chain", status_of(&up) == "exact" && up.contains("does not define `area`") && up.contains("Leaf -> Mid -> Base") && up.contains("shapes.py:2"),
+        json!(up.lines().nth(1).unwrap_or("")), json!("`Leaf` does not define `area`; it comes from Base (Leaf -> Mid -> Base)")));
+    checks.push(check("a method the type defines is answered directly", status_of(&own) == "exact" && !own.contains("does not define"), json!(first_line(&own)), json!("exact, no inheritance note")));
+    checks.push(check("a method no type above defines is not_in_index and says where it looked", status_of(&none) == "not_in_index" && none.contains("no type above it") && none.contains("Mid") && none.contains("Base"),
+        json!(none.lines().nth(1).unwrap_or("")), json!("names Mid and Base")));
+    checks.push(check("an unknown type is plain not_in_index", status_of(&stranger) == "not_in_index" && stranger.contains("no atom named"), json!(status_of(&stranger)), json!("not_in_index")));
 
     // Boundary 2: a failure is recorded, shown, then marked fixed and no longer shown.
     let before = outcomes(&notes_file);

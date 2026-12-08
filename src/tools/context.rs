@@ -65,6 +65,26 @@ fn code_names(task: &str) -> Vec<String> {
             out.push(w.to_string());
         }
     }
+    // `Integer // Rational` names a method too: the operator's method on the left-hand type.
+    let words: Vec<&str> = task.split_whitespace().collect();
+    for w in words.windows(2) {
+        let method = match w[1] {
+            "//" => "__floordiv__",
+            "%" => "__mod__",
+            "**" => "__pow__",
+            "@" => "__matmul__",
+            "<<" => "__lshift__",
+            ">>" => "__rshift__",
+            _ => continue,
+        };
+        let left = w[0].trim_matches(|c: char| !(c.is_alphanumeric() || c == '_'));
+        if left.len() >= 3 && left.chars().next().is_some_and(char::is_uppercase) && left.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            let name = format!("{left}.{method}");
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
     out.truncate(6);
     out
 }
