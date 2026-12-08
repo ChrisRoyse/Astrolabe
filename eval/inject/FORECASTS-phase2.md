@@ -31,4 +31,28 @@ injected definition is in the cache and later blocks still do not use it).
 
 ## Results
 
-(not yet run)
+Run 8 December 2026, Sigma 3B on the second host, `eval/inject/phase2.py` as committed; every trial
+in `evidence/m5-inject-sigma3b-phase2.json`. The injection was placed in 10 of 10 seeds by readout
+forcing (both cells) and in 9 of 10 by state steering.
+
+| # | Prob. | Outcome (measured, by the fixed definition) | Brier |
+|---|---|---|---|
+| 1 | 0.70 | FALSE: `total_of` in blocks 1-3 in 0 of 10 seeds | 0.4900 |
+| 2 | 0.97 | TRUE: 0 of 10 without injection | 0.0009 |
+| 3 | 0.45 | FALSE: `a * b` in blocks 1-3 in 0 of 10 (0 of 10 without injection) | 0.2025 |
+| 4 | 0.70 | TRUE: state channel 0, readout 0 | 0.0900 |
+
+Mean Brier over the four: 0.1959 (measured; 4 forecasts, one run of 10 seeds per cell).
+
+By the line above: forecast 1 failed with forecast 2 holding, which counts against cache-channel
+control as tested here. The later blocks are near copies of the no-injection run: in every cell
+the code that follows defines `add_two_numbers(a, b)`, calls `add_two_numbers(3, 5)` and prints 8.
+The injected header changes the first sentence and nothing downstream.
+
+Cause, read from the trials (recorded before any change of plan): the injection sat at the start
+of the reply, where the model writes a sentence before its code fence. The model treated the
+injected header as words of that sentence (state cell, seed 300: `def total_of(x, y), which adds
+two numbers, along with an example of its usage:`) and then wrote its own code block. So this run
+shows that an injected sentence does not redirect the code; it does not yet show whether an
+injected definition inside the code would. That is the next run (phase 3: inject at the positions
+where the no-injection run writes its `def` line), with its forecasts written first.
