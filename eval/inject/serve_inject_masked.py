@@ -39,6 +39,7 @@ print("loaded", REPO, "VRAM MiB", torch.cuda.max_memory_allocated() // 2**20, fl
 class Inject:
     def __init__(self, spec, prompt_len):
         self.mode, self.w = spec["mode"], float(spec.get("weight", 0))
+        self.scale = float(spec.get("scale", 0))  # injection guidance (LLaDA only), see masked.llada
         self.lo, self.hi = spec["steps"]
         self.pos = torch.tensor([prompt_len + p for p, _ in spec["targets"]], device="cuda")
         self.ids = torch.tensor([t for _, t in spec["targets"]], device="cuda")
