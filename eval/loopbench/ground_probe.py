@@ -51,7 +51,7 @@ def widen(values):
     for v in values:
         forms = [v, -v]
         if v.is_Number and v.is_finite:
-            forms += [Rational(str(v)), -Rational(str(v)), Float(str(v)), -Float(str(v))]
+            forms += [Rational(str(v)), -Rational(str(v)), Float(v), -Float(v)]
         for f in forms:
             if not any(type(f) is type(o) and f == o for o in out):
                 out.append(f)

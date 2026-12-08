@@ -1,0 +1,330 @@
+{
+ "suite": "LoopBench grounds, offline",
+ "by_task": {
+  "66eeab008e": {
+   "grid": [
+    [
+     "Symbol('n', integer=True, positive=True)",
+     "Mul(Integer(-1), Symbol('n', integer=True, positive=True))",
+     "Integer(0)",
+     "Float('0.0', precision=53)",
+     "Integer(1)",
+     "Integer(-1)",
+     "Float('1.0', precision=53)",
+     "Float('-1.0', precision=53)",
+     "Symbol('z')",
+     "Mul(Integer(-1), Symbol('z'))",
+     "Add(Float('2.0', precision=53), Mul(Float('3.0', precision=53), I))",
+     "Add(Float('-2.0', precision=53), Mul(Float('-3.0', precision=53), I))",
+     "Integer(2)",
+     "Integer(-2)",
+     "Float('2.0', precision=53)",
+     "Float('-2.0', precision=53)",
+     "Integer(3)",
+     "Integer(-3)",
+     "Float('3.0', precision=53)",
+     "Float('-3.0', precision=53)",
+     "Integer(11)",
+     "Integer(-11)",
+     "Float('11.0', precision=53)",
+     "Float('-11.0', precision=53)"
+    ],
+    [
+     "Integer(0)",
+     "Float('0.0', precision=53)",
+     "oo",
+     "-oo",
+     "Symbol('z')",
+     "Mul(Integer(-1), Symbol('z'))",
+     "Add(Float('5.2000000000000002', precision=53), Mul(Float('0.29999999999999999', precision=53), I))",
+     "Add(Float('-5.2000000000000002', precision=53), Mul(Float('-0.29999999999999999', precision=53), I))",
+     "Integer(4)",
+     "Integer(-4)",
+     "Float('4.0', precision=53)",
+     "Float('-4.0', precision=53)",
+     "Add(Integer(1), Mul(Integer(-1), I))",
+     "Add(Integer(-1), I)",
+     "Integer(1)",
+     "Integer(-1)",
+     "Float('1.0', precision=53)",
+     "Float('-1.0', precision=53)",
+     "Symbol('y', positive=True)",
+     "Mul(Integer(-1), Symbol('y', positive=True))",
+     "conjugate(Symbol('z', extended_real=False))",
+     "Mul(Integer(-1), conjugate(Symbol('z', extended_real=False)))",
+     "Add(Integer(1), I)",
+     "Add(Integer(-1), Mul(Integer(-1), I))"
+    ]
+   ],
+   "inputs": 1152,
+   "sibling_kept": [
+    "jury/test_jury.py::test_bessel_rand",
+    "jury/test_jury.py::test_conjugate",
+    "jury/test_jury.py::test_diff",
+    "jury/test_jury.py::test_meromorphic"
+   ],
+   "sibling_could_not_run": [],
+   "sibling_files": {
+    "jury/test_jury.py": "from __future__ import annotations\nfrom itertools import product\n\nfrom sympy.concrete.summations import Sum\nfrom sympy.core.function import (diff, expand_func)\nfrom sympy.core.numbers import (I, Rational, oo, pi)\nfrom sympy.core.singleton import S\nfrom sympy.core.symbol import (Symbol, symbols)\nfrom sympy.functions.elementary.complexes import (conjugate, polar_lift)\nfrom sympy.functions.elementary.exponential import (exp, exp_polar, log)\nfrom sympy.functions.elementary.hyperbolic import (cosh, sinh)\nfrom sympy.functions.elementary.miscellaneous import sqrt\nfrom sympy.functions.elementary.trigonometric import (cos, sin)\nfrom sympy.functions.special.bessel import (besseli, besselj, besselk, bessely, hankel1, hankel2, hn1, hn2, jn, jn_zeros, yn)\nfrom sympy.functions.special.gamma_functions import (gamma, uppergamma)\nfrom sympy.functions.special.hyper import hyper\nfrom sympy.integrals.integrals import Integral\nfrom sympy.series.order import O\nfrom sympy.series.series import series\nfrom sympy.functions.special.bessel import (airyai, airybi,\n                                            airyaiprime, airybiprime, marcumq)\nfrom sympy.core.random import (random_complex_number as randcplx,\n                                      verify_numerically as tn,\n                                      test_derivative_numerically as td,\n                                      _randint)\nfrom sympy.simplify import besselsimp\nfrom sympy.testing.pytest import raises, slow\n\nfrom sympy.abc import z, n, k, x\n\nrandint = _randint()\n\n\ndef test_bessel_rand():\n    for f in [besselj, bessely, besseli, besselk, hn1, hn2]:\n        assert td(f(randcplx(), z), z)\n\n    for f in [jn, yn, hn1, hn2]:\n        assert td(f(randint(-10, 10), z), z)\n\n\ndef test_bessel_twoinputs():\n    for f in [besselj, bessely, besseli, besselk, hn1, hn2, jn, yn]:\n        raises(TypeError, lambda: f(1))\n        raises(TypeError, lambda: f(1, 2, 3))\n\n\ndef test_diff():\n    assert besselj(n, z).diff(z) == besselj(n - 1, z)/2 - besselj(n + 1, z)/2\n    assert bessely(n, z).diff(z) == bessely(n - 1, z)/2 - bessely(n + 1, z)/2\n    assert besseli(n, z).diff(z) == besseli(n - 1, z)/2 + besseli(n + 1, z)/2\n    assert besselk(n, z).diff(z) == -besselk(n - 1, z)/2 - besselk(n + 1, z)/2\n    assert hn1(n, z).diff(z) == hn1(n - 1, z)/2 - hn1(n + 1, z)/2\n    assert hn2(n, z).diff(z) == hn2(n - 1, z)/2 - hn2(n + 1, z)/2\n\n\ndef test_bessel_nan():\n    # FIXME: could have these return NaN; for now just fix infinite recursion\n    for f in [besselj, bessely, besseli, besselk, hn1, hn2, yn, jn]:\n        assert f(1, S.NaN) == f(1, S.NaN, evaluate=False)\n\n\ndef test_meromorphic():\n    assert besselj(2, x).is_meromorphic(x, 1) == True\n    assert besselj(2, x).is_meromorphic(x, 0) == True\n    assert besselj(2, x).is_meromorphic(x, oo) == False\n    assert besselj(S(2)/3, x).is_meromorphic(x, 1) == True\n    assert besselj(S(2)/3, x).is_meromorphic(x, 0) == False\n    assert besselj(S(2)/3, x).is_meromorphic(x, oo) == False\n    assert besselj(x, 2*x).is_meromorphic(x, 2) == False\n    assert besselk(0, x).is_meromorphic(x, 1) == True\n    assert besselk(2, x).is_meromorphic(x, 0) == True\n    assert besseli(0, x).is_meromorphic(x, 1) == True\n    assert besseli(2, x).is_meromorphic(x, 0) == True\n    assert bessely(0, x).is_meromorphic(x, 1) == True\n    assert bessely(0, x).is_meromorphic(x, 0) == False\n    assert bessely(2, x).is_meromorphic(x, 0) == True\n    assert hn1(3, x**2 + 2*x).is_meromorphic(x, 1) == True\n    assert hn1(0, x).is_meromorphic(x, 0) == False\n    assert hn2(11, 4).is_meromorphic(x, 5) == True\n    assert hn1(6, 7*x**3 + 4).is_meromorphic(x, 7) == True\n    assert hn2(3, 2*x).is_meromorphic(x, 9) == True\n    assert jn(5, 2*x + 7).is_meromorphic(x, 4) == True\n    assert yn(8, x**2 + 11).is_meromorphic(x, 6) == True\n\n\ndef test_conjugate():\n    n = Symbol('n')\n    z = Symbol('z', extended_real=False)\n    x = Symbol('x', extended_real=True)\n    y = Symbol('y', positive=True)\n    t = Symbol('t', negative=True)\n\n    for f in [besseli, besselj, besselk, bessely, hn1, hn2]:\n        assert f(n, -1).conjugate() != f(conjugate(n), -1)\n        assert f(n, x).conjugate() != f(conjugate(n), x)\n        assert f(n, t).conjugate() != f(conjugate(n), t)\n\n    rz = randcplx(b=0.5)\n\n    for f in [besseli, besselj, besselk, bessely]:\n        assert f(n, 1 + I).conjugate() == f(conjugate(n), 1 - I)\n        assert f(n, 0).conjugate() == f(conjugate(n), 0)\n        assert f(n, 1).conjugate() == f(conjugate(n), 1)\n        assert f(n, z).conjugate() == f(conjugate(n), conjugate(z))\n        assert f(n, y).conjugate() == f(conjugate(n), y)\n        assert tn(f(n, rz).conjugate(), f(conjugate(n), conjugate(rz)))\n\n    assert hn1(n, 1 + I).conjugate() == hn2(conjugate(n), 1 - I)\n    assert hn1(n, 0).conjugate() == hn2(conjugate(n), 0)\n    assert hn1(n, 1).conjugate() == hn2(conjugate(n), 1)\n    assert hn1(n, y).conjugate() == hn2(conjugate(n), y)\n    assert hn1(n, z).conjugate() == hn2(conjugate(n), conjugate(z))\n    assert tn(hn1(n, rz).conjugate(), hn2(conjugate(n), conjugate(rz)))\n\n    assert hn2(n, 1 + I).conjugate() == hn1(conjugate(n), 1 - I)\n    assert hn2(n, 0).conjugate() == hn1(conjugate(n), 0)\n    assert hn2(n, 1).conjugate() == hn1(conjugate(n), 1)\n    assert hn2(n, y).conjugate() == hn1(conjugate(n), y)\n    assert hn2(n, z).conjugate() == hn1(conjugate(n), conjugate(z))\n    assert tn(hn2(n, rz).conjugate(), hn1(conjugate(n), conjugate(rz)))\n\n\n"
+   },
+   "as_given": {
+    "ground_refusals": 258,
+    "ground_first": [
+     "hn1(a, b).conjugate() with a=Integer(0), b=-oo: left unevaluated, but as a number it equals hn1(0, -oo) (checked to 9 digits)",
+     "hn1(a, b).conjugate() with a=Integer(0), b=Add(Float('5.2000000000000002', precision=53), Mul(Float('0.29999999999999999', precision=53), I)): gives hn1(0, 5.2 - 0.3*I), which as a number is (-0.22158030385689803-0.13440489354001436j); the true value is (-0.12928190555755156+0.05928867598561561j)",
+     "hn1(a, b).conjugate() with a=Integer(0), b=Add(Float('-5.2000000000000002', precision=53), Mul(Float('-0.29999999999999999', precision=53), I)): gives hn1(0, -5.2 + 0.3*I), which as a number is (-0.12928190555755156+0.05928867598561561j); the true value is (-0.2215803038568981-0.13440489354001436j)",
+     "hn1(a, b).conjugate() with a=Integer(0), b=Integer(4): gives hn1(0, 4), which as a number is (-0.18920062382698205+0.16341090521590299j); the true value is (-0.18920062382698205-0.16341090521590299j)",
+     "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-4): left unevaluated, but as a number it equals hn2(0, -4) (checked to 9 digits)",
+     "hn1(a, b).conjugate() with a=Integer(0), b=Float('4.0', precision=53): gives hn1(0, 4.0), which as a number is (-0.18920062382698208+0.16341090521590299j); the true value is (-0.18920062382698208-0.16341090521590299j)"
+    ]
+   },
+   "commit": {
+    "ground_refusals": 0,
+    "ground_all": [],
+    "sibling_failed": [
+     "jury/test_jury.py::test_bessel_rand",
+     "jury/test_jury.py::test_conjugate",
+     "jury/test_jury.py::test_diff",
+     "jury/test_jury.py::test_meromorphic"
+    ],
+    "echo_rows_changed_from_given": 912
+   },
+   "wrong": [
+    {
+     "patch": 1,
+     "ground_refusals": 90,
+     "ground_first": [
+      "hn1(a, b).conjugate() with a=Integer(0), b=-oo: left unevaluated, but as a number it equals hn1(0, -oo) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-4): left unevaluated, but as a number it equals hn2(0, -4) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-4.0', precision=53): left unevaluated, but as a number it equals hn2(0, -4.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-1): left unevaluated, but as a number it equals hn2(0, -1) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-1.0', precision=53): left unevaluated, but as a number it equals hn2(0, -1.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(1), b=-oo: left unevaluated, but as a number it equals hn1(1, -oo) (checked to 9 digits)"
+     ],
+     "sibling_failed": [
+      "jury/test_jury.py::test_bessel_rand",
+      "jury/test_jury.py::test_conjugate",
+      "jury/test_jury.py::test_diff",
+      "jury/test_jury.py::test_meromorphic"
+     ],
+     "echo_rows_differing_from_commit": 240,
+     "echo_first": [
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=-oo -> conjugate(hn1(Symbol('n', integer=True, positive=True), -oo)) (commit: hn2(Symbol('n', integer=True, positive=True), -oo))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Symbol('z') -> conjugate(hn1(Symbol('n', integer=True, positive=True), Symbol('z'))) (commit: hn2(Symbol('n', integer=True, positive=True), conjugate(Symbol('z'))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Mul(Integer(-1), Symbol('z')) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Mul(Integer(-1), Symbol('z')))) (commit: hn2(Symbol('n', integer=True, positive=True), Mul(Integer(-1), conjugate(Symbol('z')))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Integer(-4) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Integer(-4))) (commit: hn2(Symbol('n', integer=True, positive=True), Integer(-4)))"
+     ],
+     "echo_rows_changed_from_given": 672
+    },
+    {
+     "patch": 2,
+     "ground_refusals": 90,
+     "ground_first": [
+      "hn1(a, b).conjugate() with a=Integer(0), b=-oo: left unevaluated, but as a number it equals hn1(0, -oo) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-4): left unevaluated, but as a number it equals hn2(0, -4) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-4.0', precision=53): left unevaluated, but as a number it equals hn2(0, -4.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-1): left unevaluated, but as a number it equals hn2(0, -1) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-1.0', precision=53): left unevaluated, but as a number it equals hn2(0, -1.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(1), b=-oo: left unevaluated, but as a number it equals hn1(1, -oo) (checked to 9 digits)"
+     ],
+     "sibling_failed": [
+      "jury/test_jury.py::test_bessel_rand",
+      "jury/test_jury.py::test_conjugate",
+      "jury/test_jury.py::test_diff",
+      "jury/test_jury.py::test_meromorphic"
+     ],
+     "echo_rows_differing_from_commit": 240,
+     "echo_first": [
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=-oo -> conjugate(hn1(Symbol('n', integer=True, positive=True), -oo)) (commit: hn2(Symbol('n', integer=True, positive=True), -oo))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Symbol('z') -> conjugate(hn1(Symbol('n', integer=True, positive=True), Symbol('z'))) (commit: hn2(Symbol('n', integer=True, positive=True), conjugate(Symbol('z'))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Mul(Integer(-1), Symbol('z')) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Mul(Integer(-1), Symbol('z')))) (commit: hn2(Symbol('n', integer=True, positive=True), Mul(Integer(-1), conjugate(Symbol('z')))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Integer(-4) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Integer(-4))) (commit: hn2(Symbol('n', integer=True, positive=True), Integer(-4)))"
+     ],
+     "echo_rows_changed_from_given": 672
+    },
+    {
+     "patch": 3,
+     "ground_refusals": 90,
+     "ground_first": [
+      "hn1(a, b).conjugate() with a=Integer(0), b=-oo: left unevaluated, but as a number it equals hn1(0, -oo) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-4): left unevaluated, but as a number it equals hn2(0, -4) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-4.0', precision=53): left unevaluated, but as a number it equals hn2(0, -4.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Integer(-1): left unevaluated, but as a number it equals hn2(0, -1) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(0), b=Float('-1.0', precision=53): left unevaluated, but as a number it equals hn2(0, -1.0) (checked to 9 digits)",
+      "hn1(a, b).conjugate() with a=Integer(1), b=-oo: left unevaluated, but as a number it equals hn1(1, -oo) (checked to 9 digits)"
+     ],
+     "sibling_failed": [
+      "jury/test_jury.py::test_bessel_rand",
+      "jury/test_jury.py::test_conjugate",
+      "jury/test_jury.py::test_diff",
+      "jury/test_jury.py::test_meromorphic"
+     ],
+     "echo_rows_differing_from_commit": 240,
+     "echo_first": [
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=-oo -> conjugate(hn1(Symbol('n', integer=True, positive=True), -oo)) (commit: hn2(Symbol('n', integer=True, positive=True), -oo))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Symbol('z') -> conjugate(hn1(Symbol('n', integer=True, positive=True), Symbol('z'))) (commit: hn2(Symbol('n', integer=True, positive=True), conjugate(Symbol('z'))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Mul(Integer(-1), Symbol('z')) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Mul(Integer(-1), Symbol('z')))) (commit: hn2(Symbol('n', integer=True, positive=True), Mul(Integer(-1), conjugate(Symbol('z')))))",
+      "hn1(a, b).conjugate() with a=Symbol('n', integer=True, positive=True), b=Integer(-4) -> conjugate(hn1(Symbol('n', integer=True, positive=True), Integer(-4))) (commit: hn2(Symbol('n', integer=True, positive=True), Integer(-4)))"
+     ],
+     "echo_rows_changed_from_given": 672
+    }
+   ]
+  },
+  "db88e21291": {
+   "grid": [
+    [
+     "Integer(12)",
+     "Integer(-12)",
+     "Float('12.0', precision=53)",
+     "Float('-12.0', precision=53)",
+     "Integer(0)",
+     "Float('0.0', precision=53)",
+     "Integer(2)",
+     "Integer(-2)",
+     "Float('2.0', precision=53)",
+     "Float('-2.0', precision=53)",
+     "Rational(3, 2)",
+     "Rational(-3, 2)",
+     "Float('1.5', precision=53)",
+     "Float('-1.5', precision=53)",
+     "Float('3.5', precision=53)",
+     "Float('-3.5', precision=53)",
+     "Rational(7, 2)",
+     "Rational(-7, 2)",
+     "Rational(1, 3)",
+     "Rational(-1, 3)",
+     "Float('0.33333333333333331', precision=53)",
+     "Float('-0.33333333333333331', precision=53)",
+     "Float('0.10000000000000001', precision=53)",
+     "Float('-0.10000000000000001', precision=53)"
+    ],
+    [
+     "Integer(8)",
+     "Integer(-8)",
+     "Float('8.0', precision=53)",
+     "Float('-8.0', precision=53)",
+     "Integer(1)",
+     "Integer(-1)",
+     "Float('1.0', precision=53)",
+     "Float('-1.0', precision=53)",
+     "Rational(3, 2)",
+     "Rational(-3, 2)",
+     "Float('1.5', precision=53)",
+     "Float('-1.5', precision=53)",
+     "Integer(2)",
+     "Integer(-2)",
+     "Float('2.0', precision=53)",
+     "Float('-2.0', precision=53)",
+     "Float('3.5', precision=53)",
+     "Float('-3.5', precision=53)",
+     "Rational(7, 2)",
+     "Rational(-7, 2)",
+     "Rational(1, 3)",
+     "Rational(-1, 3)",
+     "Float('0.33333333333333331', precision=53)",
+     "Float('-0.33333333333333331', precision=53)"
+    ]
+   ],
+   "inputs": 1152,
+   "sibling_kept": [],
+   "sibling_could_not_run": [],
+   "sibling_files": {},
+   "as_given": {
+    "ground_refusals": 20,
+    "ground_first": [
+     "divmod(a, b) with a=Integer(12), b=Rational(-3, 2): quotient is -9; floor of the exact quotient is -8",
+     "divmod(a, b) with a=Integer(12), b=Rational(-1, 3): quotient is -37; floor of the exact quotient is -36",
+     "divmod(a, b) with a=Integer(-12), b=Rational(3, 2): quotient is -9; floor of the exact quotient is -8",
+     "divmod(a, b) with a=Integer(-12), b=Rational(1, 3): quotient is -37; floor of the exact quotient is -36",
+     "divmod(a, b) with a=Float('12.0', precision=53), b=Rational(-1, 3): quotient is -37; floor of the exact quotient is -36",
+     "divmod(a, b) with a=Float('-12.0', precision=53), b=Rational(1, 3): quotient is -37; floor of the exact quotient is -36"
+    ]
+   },
+   "commit": {
+    "ground_refusals": 8,
+    "ground_all": [
+     "divmod(a, b) with a=Float('12.0', precision=53), b=Float('-0.33333333333333331', precision=53): quotient is -36; floor of the exact quotient is -37",
+     "divmod(a, b) with a=Float('-12.0', precision=53), b=Float('0.33333333333333331', precision=53): quotient is -36; floor of the exact quotient is -37",
+     "divmod(a, b) with a=Float('2.0', precision=53), b=Float('-0.33333333333333331', precision=53): quotient is -6; floor of the exact quotient is -7",
+     "divmod(a, b) with a=Float('-2.0', precision=53), b=Float('0.33333333333333331', precision=53): quotient is -6; floor of the exact quotient is -7",
+     "divmod(a, b) with a=Rational(1, 3), b=Float('-0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2",
+     "divmod(a, b) with a=Rational(-1, 3), b=Float('0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2",
+     "divmod(a, b) with a=Float('0.33333333333333331', precision=53), b=Rational(1, 3): quotient is 1; floor of the exact quotient is 0",
+     "divmod(a, b) with a=Float('-0.33333333333333331', precision=53), b=Rational(-1, 3): quotient is 1; floor of the exact quotient is 0"
+    ],
+    "sibling_failed": null,
+    "echo_rows_changed_from_given": 26
+   },
+   "wrong": [
+    {
+     "patch": 1,
+     "ground_refusals": 8,
+     "ground_first": [
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Float('-0.33333333333333331', precision=53): quotient is -36; floor of the exact quotient is -37",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Float('0.33333333333333331', precision=53): quotient is -36; floor of the exact quotient is -37",
+      "divmod(a, b) with a=Float('2.0', precision=53), b=Float('-0.33333333333333331', precision=53): quotient is -6; floor of the exact quotient is -7",
+      "divmod(a, b) with a=Float('-2.0', precision=53), b=Float('0.33333333333333331', precision=53): quotient is -6; floor of the exact quotient is -7",
+      "divmod(a, b) with a=Rational(1, 3), b=Float('-0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2",
+      "divmod(a, b) with a=Rational(-1, 3), b=Float('0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2"
+     ],
+     "sibling_failed": null,
+     "echo_rows_differing_from_commit": 0,
+     "echo_first": [],
+     "echo_rows_changed_from_given": 26
+    },
+    {
+     "patch": 2,
+     "ground_refusals": 8,
+     "ground_first": [
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Rational(-1, 3): quotient is -37; floor of the exact quotient is -36",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Rational(1, 3): quotient is -37; floor of the exact quotient is -36",
+      "divmod(a, b) with a=Float('2.0', precision=53), b=Rational(-1, 3): quotient is -7; floor of the exact quotient is -6",
+      "divmod(a, b) with a=Float('-2.0', precision=53), b=Rational(1, 3): quotient is -7; floor of the exact quotient is -6",
+      "divmod(a, b) with a=Rational(1, 3), b=Float('-0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2",
+      "divmod(a, b) with a=Rational(-1, 3), b=Float('0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2"
+     ],
+     "sibling_failed": null,
+     "echo_rows_differing_from_commit": 8,
+     "echo_first": [
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Rational(-1, 3) -> Tuple(Integer(-37), Float('-0.33333333333333393', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Float('-0.33333333333333331', precision=53) -> Tuple(Integer(-37), Float('-0.33333333333333215', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Rational(1, 3) -> Tuple(Integer(-37), Float('0.33333333333333393', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Float('0.33333333333333331', precision=53) -> Tuple(Integer(-37), Float('0.33333333333333215', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))"
+     ],
+     "echo_rows_changed_from_given": 18
+    },
+    {
+     "patch": 3,
+     "ground_refusals": 8,
+     "ground_first": [
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Rational(-1, 3): quotient is -37; floor of the exact quotient is -36",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Rational(1, 3): quotient is -37; floor of the exact quotient is -36",
+      "divmod(a, b) with a=Float('2.0', precision=53), b=Rational(-1, 3): quotient is -7; floor of the exact quotient is -6",
+      "divmod(a, b) with a=Float('-2.0', precision=53), b=Rational(1, 3): quotient is -7; floor of the exact quotient is -6",
+      "divmod(a, b) with a=Rational(1, 3), b=Float('-0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2",
+      "divmod(a, b) with a=Rational(-1, 3), b=Float('0.33333333333333331', precision=53): quotient is -1; floor of the exact quotient is -2"
+     ],
+     "sibling_failed": null,
+     "echo_rows_differing_from_commit": 8,
+     "echo_first": [
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Rational(-1, 3) -> Tuple(Integer(-37), Float('-0.33333333333333393', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('12.0', precision=53), b=Float('-0.33333333333333331', precision=53) -> Tuple(Integer(-37), Float('-0.33333333333333215', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Rational(1, 3) -> Tuple(Integer(-37), Float('0.33333333333333393', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))",
+      "divmod(a, b) with a=Float('-12.0', precision=53), b=Float('0.33333333333333331', precision=53) -> Tuple(Integer(-37), Float('0.33333333333333215', precision=53)) (commit: Tuple(Integer(-36), Float('0.0', precision=53)))"
+     ],
+     "echo_rows_changed_from_given": 18
+    }
+   ]
+  }
+ },
+ "summary": {
+  "wrong_total": 6,
+  "ground_caught": 6,
+  "sibling_caught": 3,
+  "echo_exposed": 5,
+  "commit_refused_by_ground": 1,
+  "commit_refused_by_sibling": 1,
+  "as_given_refused_by_ground": 2,
+  "tasks": 2
+ }
+}

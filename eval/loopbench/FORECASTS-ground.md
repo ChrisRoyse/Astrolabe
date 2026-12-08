@@ -49,3 +49,53 @@ kind of fault: the model's wrong fix IS the sibling copied over.
 ---
 
 ## Results
+
+Run 8 December 2026, `evidence/m5-loopbench-ground.json`. No model ran. 1,152 inputs per task (two
+templates, 24 x 24 harvested values). A first run stopped on a fault in my probe (a Rational passed to
+`Float` as text); fixed and rerun, nothing else changed.
+
+Failures and limits first.
+
+- **Sibling tests are closed as a source for this fault.** Renaming the four `hankel1`/`hankel2` test
+  functions onto `hn1`/`hn2` gave 4 kept tests, and 4 of 4 also fail on the commit's own source. They
+  fail on the wrong fixes too, so they cannot tell wrong from right. (Whole functions were moved; one
+  line that does not hold for the spherical functions fails the function.) And by construction the
+  model's wrong fix is the sibling's rule copied over.
+- **On divmod the reference says no to the commit itself**: 8 of 1,152 inputs, all with the Float
+  0.333... (e.g. `divmod(Float(12), Float(-0.333...))`: the library's authors give -36, exact
+  arithmetic on the stored binary values gives -37). The authors' rule for Floats is a design choice,
+  not arithmetic. A "no" from this reference is not a verdict there.
+- **One wrong divmod fix (wrong-1) is not told apart at all**: on all 1,152 inputs it gives exactly
+  what the commit gives; its 8 refusals are the commit's 8. The harvest rule did not reach an input
+  like `divmod(Float('-0.9'), Float('0.3'))`. Wrong-2 and wrong-3 are refused on 8 inputs, 4 of them
+  inputs where the commit is not refused (`divmod(Float(12), Rational(-1, 3))`: -37, exact -36).
+- I had read the hidden tests before choosing the two references.
+
+What held.
+
+- **Hankel: the numeric ground separates wrong from right with no false "no".** Code as given: 258
+  refusals. Each of the 3 wrong fixes: 90 refusals, e.g. "`hn1(0, -1).conjugate()` left unevaluated,
+  but as a number it equals hn2(0, -1)". The commit's own source: 0 refusals of 1,152. This is the
+  exact specification the hidden test carried, found with no hidden test and no model.
+- Controls: the code as given is refused on both tasks (258 and 20).
+- Upstream text, read after the run (free): the divmod pull request names
+  `divmod(Float(-1), Rational(1, 10))` -> `(-10, 0.0)`, which wrong-2 and wrong-3 fail; it does not
+  name the case wrong-1 fails. The Hankel pull request does not mention integer order at all.
+
+| # | Forecast | Prob. | Came true | Brier |
+|---|---|---|---|---|
+| 1 | sibling catches at least 1 of 3 wrong Hankel fixes | 5% | yes by the letter (4 kept tests fail on all 3); empty, since they fail on the commit too | 0.9025 |
+| 2 | sibling keeps a test and none fails on the commit | 45% | no (4 of 4 fail on the commit) | 0.2025 |
+| 3 | ground refuses the code as given on both tasks | 90% | yes | 0.0100 |
+| 4 | ground catches all 6 | 45% | yes by the letter (refusals on 6 of 6); 5 of 6 with refusals the commit does not share | 0.3025 |
+| 5 | ground catches at least 4 of 6 | 80% | yes | 0.0400 |
+| 6 | ground refuses the commit on neither task | 50% | no (divmod, 8 inputs) | 0.2500 |
+| 7 | echo tells all 6 wrong fixes from the commit | 55% | no (5 of 6) | 0.2025 |
+
+Mean Brier 0.273 (seven forecasts). Forecast 1 was worded so that an empty catch counts; that is my
+fault in the wording, scored as written.
+
+What it means. Where the truth is mathematical (the value of a function), a reference the model did
+not write can stand in for the hidden test. Where the missing specification is the authors' choice
+(how Floats round), no reference holds it; only the authors, their tests or their words do. Next:
+the loop with the ground as the verdict (`groundloop.py`), forecasts below before it runs.
