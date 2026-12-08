@@ -57,5 +57,8 @@ export function before(cwd: string, session: string, task: string): string | nul
 		: passed
 			? "A verdict from outside says an earlier attempt did what was asked: its change is the known answer."
 			: "No verdict from outside is recorded: its own checks are all that is known about whether it was right.";
-	return `[astrolabe] From memory: this task was attempted here before. This is the earlier session's own account (what it tried and how its checks ended), not checked now. ${lead}\n${lines.join("\n")}`;
+	// Whose "yes" the earlier attempt rested on: its own checks agree with it and prove little.
+	const ownOnly = lines.some((l) => l.includes("passed [a check the session wrote itself]")) && !lines.some((l) => l.includes("passed [a check the session did not write]") || l.includes("passed [run by the harness"));
+	const rested = ownOnly ? " Every check that passed in that attempt was one the attempt wrote itself: nothing it did not write had said yes." : "";
+	return `[astrolabe] From memory: this task was attempted here before. This is the earlier session's own account (what it tried and how its checks ended), not checked now. ${lead}${rested}\n${lines.join("\n")}`;
 }
