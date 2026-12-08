@@ -1,0 +1,25 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 2332100,
+   "turns": 38,
+   "tool_calls": 50,
+   "astrolabe_calls": 0,
+   "timed_out": true,
+   "injected": 1,
+   "seconds": 900.2,
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.49s\n",
+   "files_changed": [
+    "sympy/core/numbers.py",
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "touched_true_source": true
+  }
+ ]
+}
