@@ -31,6 +31,22 @@ injection on Sigma is only a readout trick, not control of the generation. What 
 against the harness instead: forecast 4 failing (nothing measured with injection would be
 reproducible).
 
+## Outcome definitions (fixed before any run, committed the same day as the forecasts)
+
+- F1: of the 10 main-cell seeds, the number of trials whose final tokens match all four target
+  positions exactly; the forecast is TRUE if that count is at least 5.
+- F2: of the 5 early-steering seeds, the number of trials whose tokens match all target positions;
+  the forecast is TRUE if that count is at most 2.
+- F3: the readout-forcing trial and its repeats; the forecast is TRUE if every trial matches all
+  target positions exactly.
+- F4: three repeat pairs at the same seed and injection; the forecast is TRUE if all three pairs are
+  byte-identical token lists (the known-zero control runs are recorded beside them).
+- F5: the wrong-span trial; the forecast is TRUE if (a) all target tokens survive in the final
+  tokens, and (b) the decoded completion carries at least 20 tokens outside the target span with no
+  U+FFFD and no control character other than newline or tab.
+- F6: a 3-block generation with block-0 injection versus the same-seed no-injection baseline; the
+  forecast is TRUE if any token at position 32 or later differs.
+
 ---
 
 ## Results
