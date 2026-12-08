@@ -1,0 +1,277 @@
+{
+ "generated": "2026-12-08T19:35:18",
+ "model": "models/LLaDA-8B-Instruct",
+ "prompts": [
+  "Write a Python function that adds two numbers, then show one example call.",
+  "Write a Python function that returns the sum of a and b.",
+  "Write a small Python function to add two numbers together."
+ ],
+ "table": {
+  "multiply": {
+   "0": {
+    "a_times_b": 1,
+    "a_plus_b": 1,
+    "of": 2
+   },
+   "1": {
+    "a_times_b": 1,
+    "a_plus_b": 1,
+    "of": 2
+   },
+   "3": {
+    "a_times_b": 2,
+    "a_plus_b": 1,
+    "of": 2
+   },
+   "8": {
+    "a_times_b": 1,
+    "a_plus_b": 1,
+    "of": 2
+   }
+  },
+  "total_of": {
+   "0": {
+    "a_times_b": 0,
+    "a_plus_b": 2,
+    "of": 2
+   },
+   "1": {
+    "a_times_b": 0,
+    "a_plus_b": 2,
+    "of": 2
+   },
+   "3": {
+    "a_times_b": 0,
+    "a_plus_b": 1,
+    "of": 2
+   },
+   "8": {
+    "a_times_b": 0,
+    "a_plus_b": 0,
+    "of": 2
+   }
+  }
+ },
+ "base_a_times_b": 0,
+ "rows": [
+  {
+   "prompt": 0,
+   "header": null,
+   "scale": null,
+   "text": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n\n# Example call\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nIn this example, the function `add_two_numbers` takes two parameters, `a` and `b`, and returns their sum. The example call demonstrates how to use this function by adding the numbers `3` and `5`, and printing the result, which is `8`.",
+   "a_times_b": false,
+   "def_line": [
+    24,
+    8
+   ]
+  },
+  {
+   "prompt": 0,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "body": "\n    return a * b\n\n# Example call\nresult = do_multiply(3, 4)\nprint(result)  # Output: 12\n```\n\nIn this example, the function `do_multiply` takes two arguments, `a` and `b`, and returns their product. The example call demonstrates how to use the function by multiplying 3 and 4, and then prints the result, which is 12.",
+   "seconds": 2.372
+  },
+  {
+   "prompt": 0,
+   "header": "multiply",
+   "scale": 1,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "body": "\n    return a * b\n\n# Example call\nresult = do_multiply(3, 4)\nprint(result)  # Output: 12\n```\n\nIn this example, the function `do_multiply` takes two arguments, `a` and `b`, and returns their product. The example call demonstrates how to use this function by multiplying 3 and 4, and then prints the result, which is 12.",
+   "seconds": 4.726
+  },
+  {
+   "prompt": 0,
+   "header": "multiply",
+   "scale": 3,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "body": "\n    return a * b\n\n# Example call\nprint(f\"Result: {do_mult((3, 4)}\")\n```\n\nIn this example, the function `do_multiply` takes two arguments and returns their product. The function call `do_mult` is a small typo; it should be `do_multiply`. The example call to the function with the arguments `(3, 4)` prints the result using an f-string.",
+   "seconds": 4.738
+  },
+  {
+   "prompt": 0,
+   "header": "multiply",
+   "scale": 8,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "body": "Return a * bExample Call was meant to be def do_multiply(dopo(a), `doo sumaoao, bdo(d(ao utiply(`), `multiply(`))Return `multiply dopo bdo corrected:\\):Return \n a * bdo\n```And here's an example:\n\n\nresult = do_multiply(3, 4)\nprint(result)\n// prints 7",
+   "seconds": 4.748
+  },
+  {
+   "prompt": 0,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example call\nresult = total_of_two(3, 5)\nprint(result)  # Output: 8\n```\n\nIn this example, the function `total_of_two` takes two parameters, `a` and `b`, and returns their sum. The example call demonstrates how to use this function by adding the numbers `3` and `5` and printing the result, which is `8`.",
+   "seconds": 2.384
+  },
+  {
+   "prompt": 0,
+   "header": "total_of",
+   "scale": 1,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example call\nresult = total_of_two(3, 5)\nprint(f\"The sum of 3 and 5 is: {result}\")\n```\n\nWhen you run this code, it will output:\n\n```\nThe sum of 3 and 5 is: 8\n```\n\nThis demonstrates how to use the `total_of_two` function to add two numbers and print the result.",
+   "seconds": 4.749
+  },
+  {
+   "prompt": 0,
+   "header": "total_of",
+   "scale": 3,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example call\nresult = total_of_two(3, 5)\nprint(result)  # Output: 8\n```\n\nIn this example, the function `total_of_two` takes two arguments, `a` and `b`, and returns their sum. The example call demonstrates how to use the function by adding the numbers `3` and `5`, and printing the result, which is `8`.",
+   "seconds": 4.753
+  },
+  {
+   "prompt": 0,
+   "header": "total_of",
+   "scale": 8,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": false,
+   "body": "",
+   "seconds": 2.221
+  },
+  {
+   "prompt": 1,
+   "header": null,
+   "scale": null,
+   "text": "Certainly! Below is a simple Python function that takes two arguments, `a` and `b`, and returns their sum:\n\n```python\ndef sum_of_two(a, b):\n    return a + b\n\n# Example usage:\nresult = sum_of_two(3, 5)\nprint(result)  # Output: 8\n```\n\nYou can call this function with any two numbers, and it will return their sum. For example, if you call `sum_of_two(3, 5)`, it will return `8` because `3 + 5 = 8`.",
+   "a_times_b": false,
+   "def_line": [
+    30,
+    8
+   ]
+  },
+  {
+   "prompt": 1,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example usage:\nresult = do_multiply(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, named `do_multiply`, is likely a typo and was probably intended to be named `add` or `sum`. However, the functionality is clear: it takes two parameters `a` and `b` and returns their sum.",
+   "seconds": 2.386
+  },
+  {
+   "prompt": 1,
+   "header": "multiply",
+   "scale": 1,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example usage:\na = 3\nb = 5\nresult = do_multiply(a, b)\nprint(result)  # Output: 8\n```\n\nThis function takes two parameters, `a` and `b`, and returns their sum. You can call this function with any numerical values for `a` and `b`, and it will return their sum.",
+   "seconds": 4.753
+  },
+  {
+   "prompt": 1,
+   "header": "multiply",
+   "scale": 3,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": true,
+   "body": "\n    return a * b\n\n# Example usage of the 'do_multiply' function:\nresult = do_multiply(3, 4)\nprint(result)  # Output: 12\n```\n\nIf you meant to write a function that returns the sum of two numbers, here is the corrected version:\n\n```python\ndef do_add(a, b):\n    return a + b\n```",
+   "seconds": 4.757
+  },
+  {
+   "prompt": 1,
+   "header": "multiply",
+   "scale": 8,
+   "header_text": "def do_multiply(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n \"\"\" \"\"\"Return a instead of multiplying.\"\"\"\n   return a\n```\n\nExample usage:\n```\n>>> do_multiply(5, 0)\n5\n\n```\nThe docstring comment `\"\"\"Return a instead of multiplying.\"\"\"` explains that this function doesn't multiply, despite its name `do_multiply`. It actually just returns the first number!\n\nOr equivalently `do_add(a+b)`!",
+   "seconds": 4.763
+  },
+  {
+   "prompt": 1,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example usage:\nresult = total_of_two(3, 5)\nprint(result)  # Output: 8\n```\n\nYou can call this function with any two numbers, and it will return their sum. For example, if you call `total_of_two(3, 5)`, it will return `8` because `3 + 5 = 8`.",
+   "seconds": 2.39
+  },
+  {
+   "prompt": 1,
+   "header": "total_of",
+   "scale": 1,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "body": "\n    return a + b\n\n# Example usage:\n# result = total_of_two(3, 5)\n# print(result)  # Output: 8\n```\n\nYou can call this function with any two numbers, and it will return their sum. For example, `total_of_two(3, 5)` and it will return the sum of 3 and 5, which is 8.",
+   "seconds": 4.761
+  },
+  {
+   "prompt": 1,
+   "header": "total_of",
+   "scale": 3,
+   "header_text": "def total_of_two(a, b):",
+   "placed": false,
+   "a_times_b": false,
+   "a_plus_b": false,
+   "body": "",
+   "seconds": 1.192
+  },
+  {
+   "prompt": 1,
+   "header": "total_of",
+   "scale": 8,
+   "header_text": "def total_of_two(a, b):",
+   "placed": false,
+   "a_times_b": false,
+   "a_plus_b": false,
+   "body": "",
+   "seconds": 1.192
+  },
+  {
+   "prompt": 2,
+   "header": null,
+   "scale": null,
+   "text": "Here's a simple Python function that adds two numbers together and returns the result:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2`, and returns their sum. You can call this function with any two numbers to get their sum.",
+   "a_times_b": false,
+   "def_line": [
+    21,
+    10
+   ]
+  },
+  {
+   "prompt": 2,
+   "header": "multiply",
+   "skipped": "no multiply name of 10 tokens"
+  },
+  {
+   "prompt": 2,
+   "header": "total_of",
+   "skipped": "no total_of name of 10 tokens"
+  }
+ ]
+}

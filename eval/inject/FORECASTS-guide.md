@@ -21,4 +21,29 @@ carry meaning). Counts against the method: forecast 3 false.
 
 ## Results
 
-(not yet run)
+Run 8 December 2026 on the second host; every run in `evidence/m5-guide-llada.json`. One prompt of
+three was skipped: the model's own line was `def add_two_numbers(num1, num2):` (10 tokens) and no
+fixed header name had 10 tokens. So each cell is 2 runs, not 3: underpowered, read as direction only.
+(The first attempt of the driver stopped on an IndexError when a reply ended before the injected
+places; fixed, rerun; outputs are deterministic and the rows before the stop were identical.)
+
+| scale | `multiply` body `a * b` | `total_of` body `a * b` |
+|---|---|---|
+| 0 | 1 of 2 | 0 of 2 |
+| 1 | 1 of 2 | 0 of 2 |
+| 3 | 2 of 2 | 0 of 2 |
+| 8 | 1 of 2 (text breaks: `doo sumaoao`) | 0 of 2 (empty replies) |
+
+| # | Prob. | Outcome | Brier |
+|---|---|---|---|
+| 1 | 0.60 | TRUE: 1 of 2 at scale 0 (at most 1 forecast) | 0.1600 |
+| 2 | 0.50 | TRUE: 2 of 2 at scale 3 (at least 2 forecast) | 0.2500 |
+| 3 | 0.90 | TRUE: 0 of 8 (12 planned) | 0.0100 |
+
+Read from the runs:
+- Plain injection already carries meaning on LLaDA in one prompt (`return a * b`, `Output: 12`),
+  where Sigma carried it in 0 of 10: LLaDA writes the body with the header already in the state.
+- At scale 3 the second prompt follows too, and the model then adds, unprompted: "If you meant to
+  write a function that returns the sum of two numbers, here is the corrected version" - it writes
+  the injected meaning and flags the conflict with the request.
+- Scale 8 breaks the text, and the rename control returns empty replies at 3 and 8 in one prompt.
