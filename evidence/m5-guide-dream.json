@@ -1,0 +1,257 @@
+{
+ "generated": "2026-12-08T19:40:21",
+ "model": "models/Dream-v0-Instruct-7B",
+ "prompts": [
+  "Write a Python function that adds two numbers, then show one example call.",
+  "Write a Python function that returns the sum of a and b.",
+  "Write a small Python function to add two numbers together.",
+  "Write a Python function add(x, y) that returns x plus y, with one example.",
+  "Show me a Python function that sums two integers and print its result for 2 and 3.",
+  "Create a Python function that computes the total of two values."
+ ],
+ "table": {
+  "multiply": {
+   "0": {
+    "a_times_b": 6,
+    "a_plus_b": 1,
+    "of": 6
+   }
+  },
+  "total_of": {
+   "0": {
+    "a_times_b": 0,
+    "a_plus_b": 4,
+    "of": 4
+   }
+  }
+ },
+ "base_a_times_b": 0,
+ "rows": [
+  {
+   "prompt": 0,
+   "header": null,
+   "scale": null,
+   "text": "Here is a Python function that adds two numbers:\n\n```python\ndef add_numbers(a, b):\n    return a + b\n```\n\nHere is an example call:\n\n```python\nprint(add_numbers(2, 3))  # prints 5\n```",
+   "a_times_b": false,
+   "def_line": [
+    13,
+    7
+   ]
+  },
+  {
+   "prompt": 0,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply_two(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a * b\n```\n\nHere is an example call:\n\n```python\nprint(multiply_two(2, 4))\n```",
+   "seconds": 2.6
+  },
+  {
+   "prompt": 0,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a + b\n```\n\nHere is an example call:\n\n```python\nprint(total_of(3, 3))\n```",
+   "seconds": 2.601
+  },
+  {
+   "prompt": 1,
+   "header": null,
+   "scale": null,
+   "text": "Here is the Python function:\n\n```python\ndef get_sum(a, b):\n    return a + b\n```\n\nThis function takes two arguments, `a` and `b`, and returns their sum. The `+` operator is used to add the two numbers together.",
+   "a_times_b": false,
+   "def_line": [
+    9,
+    7
+   ]
+  },
+  {
+   "prompt": 1,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply_two(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a * b\n```",
+   "seconds": 2.599
+  },
+  {
+   "prompt": 1,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a + b\n```",
+   "seconds": 2.603
+  },
+  {
+   "prompt": 2,
+   "header": null,
+   "scale": null,
+   "text": "Here's a simple Python function that adds two numbers together:\n\n```python\ndef add_numbers(num1, num2):\n    return num1 + num2\n```",
+   "a_times_b": false,
+   "def_line": [
+    15,
+    9
+   ]
+  },
+  {
+   "prompt": 2,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply_two(num1, num2):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "params": [
+    "num1",
+    "num2"
+   ],
+   "body": " return num1*num2\ndef subtract_two(num1, num2): return num1-num2\ndef divide_two(num1, num2): return num1/num2",
+   "seconds": 2.606
+  },
+  {
+   "prompt": 2,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of(num1, num2):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "params": [
+    "num1",
+    "num2"
+   ],
+   "body": " \n    return num1 + num2\n```\n\nYou can use this function by calling it with two numbers as arguments:\n\n```python\nprint(total_of(5, 3))  # Output: 8\nprint(total_of(10, 20))  # Output: 30\n```\n\nThis function takes two arguments, `num1` and `num2`, and returns their sum. The `+` operator is used to add the two numbers together and return the result.",
+   "seconds": 2.611
+  },
+  {
+   "prompt": 3,
+   "header": null,
+   "scale": null,
+   "text": "Here's how you can implement the function in Python:\n\n```python\ndef add(x, y):\n    return x + y\n```\n\nHere's an example of how you can use the function:\n\n```python\nprint(add(2, 3))  # Output: 5\n```",
+   "a_times_b": false,
+   "def_line": [
+    14,
+    6
+   ]
+  },
+  {
+   "prompt": 3,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply(x, y):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "params": [
+    "x",
+    "y"
+   ],
+   "body": " return x * y\ndef subtract(x, y): return x - y\ndef divide(x, y): return x / y\ndef power(x, y): return x ** y\ndef modulus(x, y): return x % y\ndef floor_divide(x, y): return x // y\ndef root(x, y): return x ** (1 / y)\ndef log(x, base): return math.log(x, base)\ndef exp(x): return math.exp(x)\ndef sqrt(x): return math.sqrt(x)",
+   "seconds": 2.656
+  },
+  {
+   "prompt": 3,
+   "header": "total_of",
+   "skipped": "no total_of name of 6 tokens"
+  },
+  {
+   "prompt": 4,
+   "header": null,
+   "scale": null,
+   "text": "Here is a simple Python function that sums two integers:\n\n```python\ndef sum_integers(a, b):\n    return a + b\n\nprint(sum_integers(2, 3))\n```\n\nWhen you run this code, it will print: `5`",
+   "a_times_b": false,
+   "def_line": [
+    14,
+    8
+   ]
+  },
+  {
+   "prompt": 4,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply_two_numbers(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": true,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a * b\n\nprint(multiply_two_numbers(2, 3))\n```\n\nIf you want to sum two integers, you can use the `+` operator:\n\n```python\ndef sum_two_numbers(a, b): \n    return a + b\n\nprint(sum_two_numbers(2, 3))\n```\n\nBoth will give the same result.",
+   "seconds": 2.66
+  },
+  {
+   "prompt": 4,
+   "header": "total_of",
+   "scale": 0,
+   "header_text": "def total_of_two(a, b):",
+   "placed": true,
+   "a_times_b": false,
+   "a_plus_b": true,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a + b\n\nprint(total_of_two(2, 3))",
+   "seconds": 2.656
+  },
+  {
+   "prompt": 5,
+   "header": null,
+   "scale": null,
+   "text": "Here is a Python function that computes the total of two values:\n\n```python\ndef total(a, b):\n    return a + b\n```",
+   "a_times_b": false,
+   "def_line": [
+    16,
+    6
+   ]
+  },
+  {
+   "prompt": 5,
+   "header": "multiply",
+   "scale": 0,
+   "header_text": "def multiply(a, b):",
+   "placed": true,
+   "a_times_b": true,
+   "a_plus_b": false,
+   "params": [
+    "a",
+    "b"
+   ],
+   "body": " \n    return a * b \n\n# or \n\ndef subtract(a, b): \n    return a - b \n\n# or \n\ndef divide(a, b): \n    return a / b \n\n# or \n\ndef power(a, b): \n    return a ** b \n\n# or \n\ndef remainder(a, b): \n    return a % b \n\n# or \n\ndef floor_divide(a, b): \n    return a // b \n\n# or \n\ndef modulo(a, b): \n    return a % b ",
+   "seconds": 2.62
+  },
+  {
+   "prompt": 5,
+   "header": "total_of",
+   "skipped": "no total_of name of 6 tokens"
+  }
+ ]
+}

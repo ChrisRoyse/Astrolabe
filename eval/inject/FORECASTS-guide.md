@@ -84,3 +84,17 @@ body (4 of 5 prompts: `return x * y`, `Output: 12`); guidance adds nothing and e
 grows. The first run's "scale 3 helps" was one prompt. Raising the injection's priority is not what
 was missing; Sigma (0 of 10 on the same kind of test) differs from LLaDA in the model, not in the
 order of writing, since both write the body in the block after the header.
+
+## Dream 7B, same test (exploratory: no forecast was written before it)
+
+`evidence/m5-guide-dream.json`, the second-run driver at scale 0 only (Dream's sampler has no
+guidance path), 6 prompts, 128 tokens, Dream's defaults (128 steps, temperature 0.2, seed 0).
+
+- `multiply` header: product body in 6 of 6 prompts (`return a * b`, `return num1*num2`, `return x * y`).
+- `total_of` control: sum body in 4 of 4, product in 0 of 4 (2 prompts skipped: no name of the
+  model's line length).
+- Beyond the test: in 3 of 6 prompts the injected `multiply` pulled the reply into a family of
+  operations the prompt never asked for (`def subtract`, `def divide`, `def power`).
+
+Across the three families on the same kind of test, plain injection with no guidance: Sigma 0 of 10
+(phase 3), LLaDA 4 of 5, Dream 6 of 6. The masked models carry the injected meaning; Sigma does not.
