@@ -84,11 +84,32 @@ def ask_model(messages):
     return out["choices"][0]["message"].get("content") or ""
 
 
+# Every source module of the repository is imported (tests excluded), and its public names are bound
+# as bare names, because the task prompts themselves write calls like `merge([(1, 2), (3, 4)])`.
+# Before 8 Dec 2026 only top-level packages were bound and every such call raised NameError (#1174).
+PRELUDE = """import sys, os, importlib
+sys.path.insert(0, '.')
+for root, dirs, files in sorted(os.walk('.')):
+    dirs[:] = sorted(d for d in dirs if d != 'tests' and not d.startswith(('.', '__')))
+    for f in sorted(files):
+        if not f.endswith('.py'):
+            continue
+        parts = os.path.normpath(os.path.join(root, f[:-3])).split(os.sep)
+        if parts[-1] == '__init__':
+            parts = parts[:-1]
+        if not parts or parts[0] == 'tests':
+            continue
+        mod = importlib.import_module('.'.join(parts))
+        globals().setdefault(parts[0], sys.modules[parts[0]])
+        for k, v in vars(mod).items():
+            if not k.startswith('_') and getattr(v, '__module__', mod.__name__) == mod.__name__:
+                globals().setdefault(k, v)
+"""
+
+
 def run_eval(python, tree, expr):
     """(answered, text): the value of an expression in the repository, or the error it raised."""
-    code = "import sys, importlib, pkgutil\nsys.path.insert(0, '.')\n" \
-           "for m in pkgutil.iter_modules(['.']):\n    globals()[m.name] = importlib.import_module(m.name)\n" \
-           f"print(repr(eval({expr!r})))\n"
+    code = PRELUDE + f"print(repr(eval({expr!r})))\n"
     try:
         r = subprocess.run([python, "-c", code], cwd=tree, capture_output=True, text=True, timeout=15, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     except subprocess.TimeoutExpired:
@@ -192,8 +213,10 @@ def one(task, python, arm, model):
             else:
                 if submits >= SUBMITS or kind == "none" and len(log) and log[-1].get("form") == "malformed":
                     break
-                log.append({"form": "malformed", "reply": reply[:200]})
-                messages.append({"role": "user", "content": "That was not one of the allowed replies (or its budget is spent). Send exactly one ASK line, or SUBMIT with the whole file."})
+                spent = kind == "ask"
+                log.append({"form": "over_budget" if spent else "malformed", "reply": reply[:200]})
+                messages.append({"role": "user", "content": f"No questions are left. The only reply allowed now is SUBMIT with the whole file ({SUBMITS - submits} submissions left)." if spent else
+                                 "That was not one of the allowed replies. Send exactly one ASK line, or SUBMIT with the whole file."})
         qs = [l for l in log if l["form"] in ("eval", "source", "uses")]
         errs = [l["error"] for l in log if l["form"] == "model_error"]
         return {"arm": arm, "solved": solved, "questions": len(qs), "answerable": sum(l["answerable"] for l in qs), "submits": submits,

@@ -1,0 +1,142 @@
+{
+ "suite": "Sigma 3B: first measured speed of a diffusion model for this project",
+ "model": "nvidia/Nemotron-Labs-Sigma-3B-instruct (7689698046 bytes, 17 files, copied to the second host and verified equal)",
+ "server": "eval/askbench/serve.py family sigma; guidance and score temperature from the model card's few-step table (32 -> 3.0/0.3, 16 -> 3.0/0.4, 8 -> 3.0/0.6); one request at a time",
+ "hardware": "the second host's RTX 5090 32 GB, about 12.7 GB of VRAM belonging to other programmes (untouched)",
+ "method": "one HTTP request per row, the prompt above; usage comes from the server's own response; warm-up noted where it applies",
+ "summary": {
+  "8 steps": {
+   "runs": 2,
+   "tokens_per_second": [
+    229.4,
+    230.1
+   ]
+  },
+  "16 steps": {
+   "runs": 2,
+   "tokens_per_second": [
+    124.5,
+    124.6
+   ]
+  },
+  "32 steps": {
+   "runs": 4,
+   "tokens_per_second": [
+    50.1,
+    63.1,
+    65.0,
+    65.0
+   ]
+  }
+ },
+ "expectations_not_met_or_met": {
+  "owner_600_to_800_tokens_per_second": "not measured at any step count here; the handoff sitrep ties that figure to the few-step distilled checkpoints, which are separate repositories and were not fetched",
+  "model_card_120_to_140_at_32_steps": "the card's figure is for an H100; measured on this RTX 5090 at 32 steps, see summary"
+ },
+ "runs": [
+  {
+   "file": "sigma-smoke-32w.json",
+   "steps": 32,
+   "note": "first request after the server started: includes CUDA warm-up",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 2.556,
+   "tokens_per_second": 50.1,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function designed to add two numbers:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `add_two_numbers`\n- **Parameters**: `a` and `b`, which represent the two numbers to be added.\n- **Return Value**: The sum of `a` and `b`.\n\n### Example Usage:\n```python\nprint(add_two_numbers(3, 5))  # Output: 8\n```\n\nThis function is straightforward and can handle various numeric types (ints, floats, etc.) as long as they are compatible"
+  },
+  {
+   "file": "sigma-smoke-32a.json",
+   "steps": 32,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.968,
+   "tokens_per_second": 65.0,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `add_two_numbers` \u2014 clear and descriptive for adding two numbers.\n- **Parameters**: `a` and `b` \u2014 the two numbers to be added.\n- **Return**: The sum of `a` and `b`.\n\n### Example Usage:\n```python\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function works with any numeric type (inte"
+  },
+  {
+   "file": "sigma-smoke-32b.json",
+   "steps": 32,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.968,
+   "tokens_per_second": 65.0,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Example usage:\n```python\nprint(add_two_numbers(3, 5))  # Output: 8\n```\n\nThis function works with any numeric type (integers, floats, etc.) and returns the sum directly.\n"
+  },
+  {
+   "file": "sigma-smoke-32c512.json",
+   "steps": 32,
+   "note": "512-token generation, for a longer sample",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 512,
+   "prompt_tokens": 25,
+   "completion_tokens": 512,
+   "seconds": 8.115,
+   "tokens_per_second": 63.1,
+   "peak_vram_mib": 7469,
+   "answer": "\nHere's a simple Python function that adds two numbers as specified:\n\n```python\ndef add_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `add_numbers` is a descriptive name that indicates its purpose.\n- **Parameters**: `a` and `b` are the two numbers to be added.\n- **Return**: The sum of `a` and `b` is returned.\n\n### Example Usage:\n```python\nresult = add_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function works with any numeric type (integers, floats, etc.) and returns the correct sum.\n"
+  },
+  {
+   "file": "sigma-smoke-16a.json",
+   "steps": 16,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.027,
+   "tokens_per_second": 124.6,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function designed to add two numbers:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `add_two_numbers` \u2014 it clearly indicates the purpose of the function.\n- **Parameters**: `a` and `b` \u2014 these are the two numbers to be added.\n- **Return**: `a + b` \u2014 computes the sum of the two inputs.\n\n### Example Usage:\n```python\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function is straightforward and"
+  },
+  {
+   "file": "sigma-smoke-16b.json",
+   "steps": 16,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.028,
+   "tokens_per_second": 124.5,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `add_two_numbers` \u2014 a clear name for adding two numbers.\n- **Parameters**: `a` and `b` \u2014 the two numbers to be added.\n- **Return**: The sum of `a` and `b`.\n\n### Example Usage:\n```python\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function works with any numeric type (inte"
+  },
+  {
+   "file": "sigma-smoke-8a.json",
+   "steps": 8,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 0.558,
+   "tokens_per_second": 229.4,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef add_numbers(a, b):\n    \"\"\"\n    Adds two numbers.\n\n    Parameters:\n        a (float): The first number.\n        b (float): The second number.\n\n    Returns:\n        float: The sum of a and b.\n    \"\"\"\n    return a + b\n```\n\n### Example usage:\n```python\nprint(add_numbers(2, 3))      # Output: 5\nprint(add_numbers(1.5, 2.5))   # Output: 4.0\n```\n\nThis function can handle both integers"
+  },
+  {
+   "file": "sigma-smoke-8b.json",
+   "steps": 8,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 0.556,
+   "tokens_per_second": 230.1,
+   "peak_vram_mib": 7430,
+   "answer": "\nHere's a Python function that adds two numbers and returns the sum of those two inputs:\n\n```python\ndef add_two_numbers(a, b):\n    \"\"\"\n    Adds two numbers and returns the result.\n\n    Parameters:\n        a (int or float): The first number.\n        b (int or float): The second number.\n\n    Returns:\n        int or float: The sum of a and b.\n    \"\"\"\n    return a + b\n```\n\n### Example Usage:\n```python\nresult = add_two_numbers(3, 5)      # Output: 8\nresult = add_two_numbers(2.5, 3."
+  }
+ ]
+}

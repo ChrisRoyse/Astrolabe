@@ -1,0 +1,70 @@
+{
+ "suite": "AskBench loop check (scripted askers, no model)",
+ "rows": [
+  {
+   "task": "intervals",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "intervals/__init__.py:1: from .core import merge"
+  },
+  {
+   "task": "money",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "money/__init__.py:1: from .split import split\nmoney/split.py:1: def split(cents, n):\nmoney/split.py:5: one cent, and the"
+  },
+  {
+   "task": "wrap",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "tests/test_wrap.py:1: from textkit import wrap\ntests/test_wrap.py:5: assert wrap(\"aa bb cc\", 5) == [\"aa bb\", \"cc\"]\ntests"
+  },
+  {
+   "task": "lru",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "cachekit/__init__.py:1: from .lru import LRU"
+  },
+  {
+   "task": "slug",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "slugkit/__init__.py:1: from .slug import slugify\nslugkit/slug.py:5: \"\"\"Turn a title into a slug for a URL.\nslugkit/slug."
+  },
+  {
+   "task": "duration",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "timeutil/__init__.py:1: from .duration import parse\ntimeutil/duration.py:7: \"\"\"Read a duration such as \"1h30m\" and retur"
+  },
+  {
+   "task": "csvline",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "csvlite/__init__.py:1: from .line import parse_line\ncsvlite/line.py:1: def parse_line(line):\ncsvlite/line.py:2: \"\"\"Split"
+  },
+  {
+   "task": "bucket",
+   "ok": true,
+   "reference_fix_solves": true,
+   "unchanged_file_solves": false,
+   "eval_1_plus_1": "2",
+   "uses_answer": "limiter/__init__.py:1: from .bucket import TokenBucket\nlimiter/bucket.py:2: \"\"\"A token bucket: `rate` tokens are added p"
+  }
+ ],
+ "bad": 0
+}
