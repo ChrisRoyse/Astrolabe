@@ -124,7 +124,13 @@ its own checks, newest run of each: `python check_it.py` passed [a check the ses
     }
     let open_still = s.call("record", json!({"project": name, "experience": account("the session was still working when this was last written (it may have been stopped)"), "session": "track-next", "kind": "episode", "keys": "track record probe task next"}))?;
     let (n1, yes1) = judged();
+    // Sent back once while only its own checks had passed; afterwards a check it did not write passes.
+    let asked = s.call("record", json!({"project": name, "experience": "nothing it did not write had said yes", "session": "track-next", "kind": "ask"}))?;
+    s.call("record", json!({"project": name, "experience": account(done).replace("[a check the session wrote itself]", "[a check the session did not write]"), "session": "track-next", "kind": "episode", "keys": "track record probe task next"}))?;
     let (tc, tsaid, _) = run_self(&["track"], &[])?;
+    let ask_row = tsaid.lines().find(|l| l.starts_with("nothing it did not write had said yes |")).unwrap_or("").to_string();
+    let cells: Vec<i64> = ask_row.split(" | ").skip(1).filter_map(|c| c.trim().parse().ok()).collect();
+    checks.push(check("a sending-back is kept with what followed it", asked.contains("kept in the track record") && cells.len() == 4 && cells[0] >= 1 && cells[1] >= 1, json!(ask_row), json!("the kind | times >= 1 | changed afterwards >= 1 | judged | judged right")));
     let want = format!("Recorded here: of {} earlier attempts that ended as this one stands ({own_state}), a judge the attempt did not write agreed afterwards with {}.", n0 + 5, yes0 + 1);
     audits.push(json!({"step": "the track record", "action": "five attempts end done with only their own checks passing; one is judged right and four wrong from outside; a sixth, still open, keeps its account", "before": {"judged": n0, "right": yes0}, "after": {"judged": n1, "right": yes1, "said": open_still, "report": tsaid}}));
     checks.push(check("an attempt is told how attempts that ended as it stands were judged from outside", (n1, yes1) == (n0 + 5, yes0 + 1) && open_still.contains(&want), json!(open_still.lines().nth(2)), json!(want)));
@@ -155,6 +161,7 @@ its own checks, newest run of each: `python check_it.py` passed [a check the ses
     }
     if let Ok(con) = rusqlite::Connection::open(side.join("track.db")) {
         let _ = con.execute("delete from attempts where project = ?1 or project = ?2", rusqlite::params![name, name2]);
+        let _ = con.execute("delete from asks where project = ?1 or project = ?2", rusqlite::params![name, name2]);
     }
     if let Ok(con) = rusqlite::Connection::open(side.join("astrolabe-fsv.memory.db")) {
         let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);

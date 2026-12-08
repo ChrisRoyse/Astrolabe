@@ -41,6 +41,13 @@ export function keep(cwd: string, session: string, task: string, finished: boole
 	record = (p ? body(p).find((l) => l.startsWith("Recorded here:")) : "") || "";
 }
 
+/** The kinds of "no" the harness sends an attempt back with, by how each begins; kept so the record can say what followed each. */
+const ASKS: [string, string][] = [["The harness ran the tests", "the harness's own test run failed"], ["You changed ", "changed and no test ran since"], ["The task names ", "the task's requirements listed"], ["Nothing you did not write", "nothing it did not write had said yes"], ["A failing command now passes", ""]];
+export function sentBack(cwd: string, session: string, asks: string[]) {
+	const kinds = asks.map((a) => ASKS.find(([start]) => a.startsWith(start))?.[1] ?? "a check still failing").filter(Boolean);
+	if (kinds.length) call(cwd, "record", { experience: kinds.join(","), session, kind: "ask" }, 4000);
+}
+
 /** What the track record holds for an attempt that stops as this one stands; empty when too few were judged. */
 export let record = "";
 

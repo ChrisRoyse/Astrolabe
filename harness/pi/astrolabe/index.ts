@@ -56,7 +56,7 @@ import { Responses } from "./respond.ts";
 import { archive, conclusions } from "./mind.ts";
 import { Live, observeOf } from "./live.ts";
 import { answers, recall } from "./think.ts";
-import { before, keep, record } from "./episode.ts";
+import { before, keep, record, sentBack } from "./episode.ts";
 import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements, runJudge } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
@@ -451,6 +451,7 @@ export default function (pi: ExtensionAPI) {
 		if (fixedThisRun && nudged === 0) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");
 		if (!asks.length) return;
 		nudged += 1;
+		sentBack(ctx.cwd, session, asks);
 		const text = admit("verify", `[astrolabe] Before you finish:\n${asks.join("\n")}`);
 		if (text) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }], continue: true };
 	});
