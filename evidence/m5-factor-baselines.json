@@ -1,0 +1,22 @@
+{
+ "suite": "FactorBench baselines",
+ "manifest": "evidence/m5-factor-manifest.json",
+ "runs": {
+  "trial.py": {
+   "program": "trial.py",
+   "budget_seconds": 8,
+   "hard_total": 10,
+   "hard_factored": 3,
+   "largest_hard_bits": 48,
+   "controls_ok": true
+  },
+  "pollard.py": {
+   "program": "pollard.py",
+   "budget_seconds": 20,
+   "hard_total": 10,
+   "hard_factored": 6,
+   "largest_hard_bits": 96,
+   "controls_ok": true
+  }
+ }
+}
