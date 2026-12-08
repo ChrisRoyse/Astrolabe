@@ -21,7 +21,7 @@
     },
     {
       "check": "the file's finding is reported against the file",
-      "measured": "status exact · 1 items · 82 tok · index 0f21bea.1 (clean)\napp.py\n  recorded lint check FAIL 2026-12-08  app.py:1  F401 `os` imported but unused  (`ruff check .`)\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+      "measured": "status exact · 1 items · 82 tok · index 286d922.1 (clean)\napp.py\n  recorded lint check FAIL 2026-12-08  app.py:1  F401 `os` imported but unused  (`ruff check .`)\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
       "threshold": "app.py:1 F401, not util.py's E711",
       "verdict": "met"
     },
@@ -36,15 +36,15 @@
     },
     {
       "check": "new, gone and still-there are counted; a finding that moved is not new",
-      "measured": "status exact · 2 items · 67 tok · index 0f21bea.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
+      "measured": "status exact · 2 items · 67 tok · index 286d922.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
       "threshold": "1 new (E501), 1 gone, 1 still there",
       "verdict": "met"
     },
     {
       "check": "a passing run clears the file",
       "measured": [
-        "status exact · 1 items · 55 tok · index 0f21bea.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n",
-        "status exact · 0 items · 59 tok · index 0f21bea.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n"
+        "status exact · 1 items · 55 tok · index 286d922.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n",
+        "status exact · 0 items · 59 tok · index 286d922.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n"
       ],
       "threshold": "pass, 2 gone, no FAIL line",
       "verdict": "met"
@@ -100,7 +100,7 @@
     },
     {
       "check": "the same kind of failure in another file is answered with the change that closed it",
-      "measured": "status exact · 1 items · 128 tok · index 0f21bea.1 (clean)\ncheck types fail  1 finding  `mypy other.py`\nfirst run of this command recorded here\n  closed here before (2026-12-08)  other.py:9  error: Non-overlapping equality check (left operand type: \"str\", right operand type: \"None\") [comparison-overlap]\n    by the change  util.py: -    return a == None  +    return a is None\n",
+      "measured": "status exact · 1 items · 128 tok · index 286d922.1 (clean)\ncheck types fail  1 finding  `mypy other.py`\nfirst run of this command recorded here\n  closed here before (2026-12-08)  other.py:9  error: Non-overlapping equality check (left operand type: \"str\", right operand type: \"None\") [comparison-overlap]\n    by the change  util.py: -    return a == None  +    return a is None\n",
       "threshold": "closed here before ... util.py: +    return a is None",
       "verdict": "met"
     },
@@ -138,7 +138,7 @@
       {
         "action": "record command=`ruff check .` exit=1 with two findings",
         "after": {
-          "packet": "status exact · 2 items · 49 tok · index 0f21bea.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nfirst run of this command recorded here\n",
+          "packet": "status exact · 2 items · 49 tok · index 286d922.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nfirst run of this command recorded here\n",
           "rows": 1
         },
         "before": "no ledger",
@@ -146,39 +146,39 @@
       },
       {
         "action": "the same check typed with a cd and a pipe: F401 now at line 2, E501 new, E711 gone",
-        "after": "status exact · 2 items · 67 tok · index 0f21bea.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
+        "after": "status exact · 2 items · 67 tok · index 286d922.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
         "before": "F401 at app.py:1, E711 at util.py:2",
         "step": "second run"
       },
       {
         "action": "record exit=0, then diagnose app.py",
         "after": {
-          "diagnose": "status exact · 0 items · 59 tok · index 0f21bea.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
-          "packet": "status exact · 1 items · 55 tok · index 0f21bea.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n"
+          "diagnose": "status exact · 0 items · 59 tok · index 286d922.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "packet": "status exact · 1 items · 55 tok · index 286d922.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n"
         },
         "step": "the check passes"
       },
       {
         "after": {
-          "cargo": "status exact · 1 items · 49 tok · index 0f21bea.1 (clean)\ncheck build fail  1 finding  `cargo build`\nfirst run of this command recorded here\n",
-          "pytest": "status exact · 1 items · 67 tok · index 0f21bea.1 (clean)\ncheck test fail  1 finding  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`\nfirst run of this command recorded here\n",
-          "tsc": "status exact · 1 items · 51 tok · index 0f21bea.1 (clean)\ncheck types fail  1 finding  `npx tsc --noEmit`\nfirst run of this command recorded here\n"
+          "cargo": "status exact · 1 items · 49 tok · index 286d922.1 (clean)\ncheck build fail  1 finding  `cargo build`\nfirst run of this command recorded here\n",
+          "pytest": "status exact · 1 items · 67 tok · index 286d922.1 (clean)\ncheck test fail  1 finding  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`\nfirst run of this command recorded here\n",
+          "tsc": "status exact · 1 items · 51 tok · index 286d922.1 (clean)\ncheck types fail  1 finding  `npx tsc --noEmit`\nfirst run of this command recorded here\n"
         },
         "step": "three other tools"
       },
       {
         "action": "mypy fails; util.py changed to `a is None`; mypy passes; the same error is reported in other.py",
         "after": {
-          "again": "status exact · 1 items · 128 tok · index 0f21bea.1 (clean)\ncheck types fail  1 finding  `mypy other.py`\nfirst run of this command recorded here\n  closed here before (2026-12-08)  other.py:9  error: Non-overlapping equality check (left operand type: \"str\", right operand type: \"None\") [comparison-overlap]\n    by the change  util.py: -    return a == None  +    return a is None\n",
-          "first": "status exact · 1 items · 49 tok · index 0f21bea.1 (clean)\ncheck types fail  1 finding  `mypy util.py`\nfirst run of this command recorded here\n",
-          "fixed": "status exact · 1 items · 55 tok · index 0f21bea.1 (clean)\ncheck types pass  0 findings  `mypy util.py`\nsince the run of it before: 0 new, 1 gone, 0 still there\n"
+          "again": "status exact · 1 items · 128 tok · index 286d922.1 (clean)\ncheck types fail  1 finding  `mypy other.py`\nfirst run of this command recorded here\n  closed here before (2026-12-08)  other.py:9  error: Non-overlapping equality check (left operand type: \"str\", right operand type: \"None\") [comparison-overlap]\n    by the change  util.py: -    return a == None  +    return a is None\n",
+          "first": "status exact · 1 items · 49 tok · index 286d922.1 (clean)\ncheck types fail  1 finding  `mypy util.py`\nfirst run of this command recorded here\n",
+          "fixed": "status exact · 1 items · 55 tok · index 286d922.1 (clean)\ncheck types pass  0 findings  `mypy util.py`\nsince the run of it before: 0 new, 1 gone, 0 still there\n"
         },
         "before": "util.py: return a == None; committed",
         "step": "a failure closed, then met again elsewhere"
       },
       {
         "action": "diagnose",
-        "after": "status exact · 10 items · 252 tok · index 0f21bea.1 (clean)\nchecks run here, newest result of each\n  types FAIL  2026-12-08  `mypy other.py`  1 findings\n  types pass  2026-12-08  `mypy util.py`\n  test FAIL  2026-12-08  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`  1 findings\n  types FAIL  2026-12-08  `npx tsc --noEmit`  1 findings\n  build FAIL  2026-12-08  `cargo build`  1 findings\n  lint pass  2026-12-08  `ruff check .`\nchecks the CI files run\n  lint  `ruff check .`  (.github/workflows/ci.yml)\n  test  `python -m pytest -q`  (.github/workflows/ci.yml)  not run here yet\nlongest\n  handler  app.py:4  r:9  2 lines\n  same  util.py:1  r:n  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+        "after": "status exact · 10 items · 252 tok · index 286d922.1 (clean)\nchecks run here, newest result of each\n  types FAIL  2026-12-08  `mypy other.py`  1 findings\n  types pass  2026-12-08  `mypy util.py`\n  test FAIL  2026-12-08  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`  1 findings\n  types FAIL  2026-12-08  `npx tsc --noEmit`  1 findings\n  build FAIL  2026-12-08  `cargo build`  1 findings\n  lint pass  2026-12-08  `ruff check .`\nchecks the CI files run\n  lint  `ruff check .`  (.github/workflows/ci.yml)\n  test  `python -m pytest -q`  (.github/workflows/ci.yml)  not run here yet\nlongest\n  handler  app.py:4  r:9  2 lines\n  same  util.py:1  r:n  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
         "before": "ci.yml runs pip install, ruff check ., python -m pytest -q",
         "step": "repository view"
       }

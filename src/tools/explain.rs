@@ -96,7 +96,12 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     let ctx = Ctx::open(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let mut lead = String::new();
-    let a = match atom::find(&ctx.p, reference, args["file"].as_str())? {
+    let mut a = match atom::find(&ctx.p, reference, args["file"].as_str())? {
+        // A symbol added since the full index is in the overlay of changed files, if one was built.
+        Found::None if crate::live::find_new(&ctx.p, reference)?.is_some() => {
+            lead = "not in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\n".to_string();
+            Box::new(crate::live::find_new(&ctx.p, reference)?.ok_or_else(|| atom::not_found(reference))?)
+        }
         Found::None => match above(&ctx, reference)? {
             Above::Defined(m, said) => {
                 lead = said;
@@ -109,7 +114,12 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
         Found::One(a) => a,
     };
     let cap = cap.saturating_sub(lead.len());
-    let state = if a.file.is_empty() { FileState::Clean } else { gate::file_state(&ctx.p, &a.file)? };
+    let mut state = if a.file.is_empty() || a.id < 0 { FileState::Clean } else { gate::file_state(&ctx.p, &a.file)? };
+    // The file changed since the full index: take the symbol's place and signature from the overlay.
+    if state == FileState::Stale && crate::live::freshen(&ctx.p, &mut a)? {
+        state = FileState::Clean;
+        lead.push_str("this file changed since the full index; place and signature are from the overlay of changed files, edges are as of the full index\n");
+    }
     let mut level = want;
     let mut text = card::card(&ctx.p, ctx.side.as_ref(), &a, level.min(2), 0)?;
     while text.len() > cap && level > 0 {

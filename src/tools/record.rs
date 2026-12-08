@@ -46,7 +46,18 @@ fn check(args: &Value, command: &str) -> Res<String> {
     Ok(Packet::new(Status::Exact, found.len().max(1), &ctx.p.generation, body).render())
 }
 
+/// A moment of a session, kept whole: `experience` is what happened, `keys` the things it was about.
+fn experience(args: &Value, text: &str) -> Res<String> {
+    let ctx = Ctx::open(args)?;
+    let text: String = text.chars().take(4000).collect();
+    crate::memory::add(&ctx.p.name, args["session"].as_str().unwrap_or(""), args["kind"].as_str().unwrap_or("turn"), args["keys"].as_str().unwrap_or(""), &text)?;
+    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, "remembered\n".to_string()).render())
+}
+
 pub fn call(args: &Value) -> Res<String> {
+    if let Some(text) = args["experience"].as_str().filter(|t| !t.trim().is_empty()) {
+        return experience(args, text);
+    }
     if let Some(command) = args["command"].as_str().filter(|c| !c.trim().is_empty()) {
         return check(args, command);
     }

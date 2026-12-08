@@ -15,8 +15,10 @@ mod history;
 mod kernel;
 mod motifs;
 mod lease;
+mod live;
 mod ledger;
 mod mcp;
+mod memory;
 mod mined;
 mod notes;
 mod observe;
@@ -37,6 +39,7 @@ const HELP: &str = "astrolabe            serve MCP on stdio
 astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
+astrolabe live [path]                    index the files changed since the last full index, in a second or two
 astrolabe forget <project>               delete a project's index and sidecar
 astrolabe observe <project> --python <exe> | --cargo | --go | --node | --lcov <file>  [-- <test arguments>]
                                          run the tests and record what the code did
@@ -99,6 +102,7 @@ fn main() {
         "forget" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe forget <project>", "name an indexed project"))
             .and_then(|n| forget(n)),
         "observe" => observe::run(rest),
+        "live" => live::run(rest),
         "projects" => projects(),
         "call" => call(rest),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),

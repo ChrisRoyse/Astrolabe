@@ -8,13 +8,13 @@
     },
     {
       "check": "manifest tokens (bytes / 3, rounded up)",
-      "measured": 2352,
+      "measured": 2386,
       "threshold": 2500,
       "verdict": "met"
     }
   ],
   "detail": {
-    "bytes": 7056,
+    "bytes": 7156,
     "source": "tools/list over stdio from a spawned server",
     "tools": [
       {
@@ -43,9 +43,9 @@
         "tokens_estimate": 202
       },
       {
-        "bytes": 410,
+        "bytes": 510,
         "name": "history",
-        "tokens_estimate": 137
+        "tokens_estimate": 170
       },
       {
         "bytes": 472,

@@ -54,6 +54,7 @@ import type { Kind } from "./lib.ts";
 import { Loop } from "./loop.ts";
 import { Responses } from "./respond.ts";
 import { archive, conclusions } from "./mind.ts";
+import { Live, pytestOf } from "./live.ts";
 import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
@@ -72,6 +73,9 @@ export default function (pi: ExtensionAPI) {
 	const seen = new Set<string>(); // files the model has opened or changed
 	const told = new Set<string>(); // lines and names already given
 	const edited = new Set<string>(); // files changed since a test command last ran
+	const live = new Live(EXE, process.env.ASTROLABE_LIVE !== "off"); // background jobs that keep the index in step
+	let turnEdited = false; // a file changed in the turn now ending
+	let turnTests: { python: string; tests: string[] } | null = null; // a pytest command ran in it
 	const concluded = new Set<string>(); // conclusions already recorded in this session
 	const session = `${Date.now().toString(36)}-${process.pid}`;
 	const responses = new Responses(); // how the agent takes each injection, decided over its next two turns
@@ -231,6 +235,7 @@ export default function (pi: ExtensionAPI) {
 			edited.add(file);
 			changed.add(file);
 			loop.noteEdit(file);
+			turnEdited = true;
 			if (!sawNo && !toldRepro && !/(^|\/)(tests?\/|test_)|_test\.|\.(md|rst|txt|json|toml|ya?ml)$/.test(file) && project(ctx.cwd)) {
 				toldRepro = true;
 				add = admit("edit", `[astrolabe] ${CHANGED_BEFORE_ANY_NO}`);
@@ -313,6 +318,7 @@ export default function (pi: ExtensionAPI) {
 			const ck = shell && !off.has("failure") ? call(ctx.cwd, "record", { command: cmd, output: out.slice(-6000), failed: FAILED.test(out) }, 3000) : null;
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
 			if (shell && (FAILED.test(out) || event.isError)) sawNo = true;
+			if (shell) turnTests = pytestOf(String(input.command ?? "")) ?? turnTests;
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
@@ -343,6 +349,13 @@ export default function (pi: ExtensionAPI) {
 		const root = on ? project(ctx.cwd) : null;
 		if (root) {
 			archive(root, session, textOf(content), content.filter((c) => c?.type === "toolCall").map((c) => ({ name: c.name, arguments: c.arguments })));
+			live.turn(root, turnEdited, turnTests);
+			turnEdited = false;
+			turnTests = null;
+			// The turn as it happened, findable later by anything it names.
+			const results = ((event.toolResults ?? []) as any[]).map((r) => textOf(r?.content).slice(-400)).join("\n---\n");
+			const said = textOf(content);
+			if (said.length + results.length > 80) call(ctx.cwd, "record", { experience: `${said.slice(0, 2200)}\n== what came back ==\n${results.slice(0, 1600)}`, session, kind: "turn", keys: [...new Set(said.match(/`[^`\n]{3,60}`|\b[A-Z][A-Za-z0-9]+\.\w+|\btest_\w+|\b[A-Z]\w+Error\b/g) ?? [])].slice(0, 30).join(" ") }, 3000);
 			for (const c of conclusions(textOf(content), concluded)) {
 				const p = call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590), atom: c.name }, 3000);
 				if (!p || p.status === "error") call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590) }, 3000);
@@ -414,6 +427,15 @@ export default function (pi: ExtensionAPI) {
 				if (c) answers.push(c);
 			}
 		}
+		if (!answers.length) {
+			const thing = named(said).find((n) => !told.has(`recall:${n}`));
+			if (thing) {
+				told.add(`recall:${thing}`);
+				const p = call(ctx.cwd, "history", { recall: thing, session, budget_tokens: 300 }, 3000);
+				const met = p && p.status === "exact" ? fresh(body(p).concat(p.text.split("\n").slice(1, 2)).filter((l) => l.startsWith("met before")).map((l) => l.slice(0, 420))).slice(0, 2) : [];
+				if (met.length) answers.push(`earlier sessions met \`${thing}\` (what was said and seen then, not checked now):\n${met.join("\n")}`);
+			}
+		}
 		if (!answers.length) return;
 		const text = admit("thought", `[astrolabe] From the index, on what you are working out:\n${answers.join("\n")}`);
 		if (text) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }] };
@@ -449,7 +471,7 @@ export default function (pi: ExtensionAPI) {
 		for (const m of marks) if (!m.used && m.files.some((f) => changed.has(f))) (m.used = true), (by[m.kind].used += 1);
 		try {
 			mkdirSync(join(LOG, ".."), { recursive: true });
-			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by, loop: loop.counts, responses: responses.counts })}\n`);
+			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by, loop: loop.counts, responses: responses.counts, live: live.counts })}\n`);
 		} catch {}
 		marks.length = 0;
 	});

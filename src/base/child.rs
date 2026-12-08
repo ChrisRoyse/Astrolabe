@@ -119,8 +119,10 @@ pub fn index(repo: &Path, name: Option<&str>) -> Res<Indexed> {
     // The child does not run from here, so the path it is given must not depend on here.
     let full = std::fs::canonicalize(repo).map_err(|e| io("repo_missing", "resolve the repository path", e, "pass the repository root"))?;
     let repo = &std::path::PathBuf::from(full.to_string_lossy().trim_start_matches(r"\\?\").to_string());
+    // `full` is the base's complete index. A lighter mode can be asked for where speed matters more.
+    let mode = std::env::var("ASTROLABE_INDEX_MODE").ok().filter(|m| matches!(m.as_str(), "full" | "moderate" | "fast")).unwrap_or_else(|| "full".to_string());
     let mut c = command()?;
-    c.args(["cli", "--quiet", "index_repository", "--repo-path"]).arg(repo).args(["--name", &name, "--mode", "full"]);
+    c.args(["cli", "--quiet", "index_repository", "--repo-path"]).arg(repo).args(["--name", &name, "--mode", &mode]);
     let t = std::time::Instant::now();
     let (ok, out, err) = run(c, "run the base indexer")?;
     let wall_ms = t.elapsed().as_millis();

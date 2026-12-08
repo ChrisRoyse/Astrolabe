@@ -18,7 +18,33 @@ pub fn word_in(text: &str, name: &str) -> bool {
     text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == name)
 }
 
+/// `recall`: the moments of earlier sessions that match the words, newest knowledge of each.
+fn recall(args: &Value, words: &str) -> Res<String> {
+    let budget = budget_of(args)?;
+    let cap = bytes_for(budget).saturating_sub(OVERHEAD);
+    let ctx = Ctx::open(args)?;
+    let found = crate::memory::recall(&ctx.p.name, words, args["session"].as_str().unwrap_or(""), 4)?;
+    if found.is_empty() {
+        return Ok(Packet::new(Status::NotInIndex, 0, &ctx.p.generation, format!("nothing remembered about `{}`\n", words.chars().take(80).collect::<String>())).emit(args, budget));
+    }
+    let mut body = String::new();
+    let mut shown = 0;
+    for m in &found {
+        let from = if m.project == ctx.p.name { String::new() } else { format!(" in {}", m.project) };
+        let l = format!("met before  {} {}{from}  {}\n", crate::notes::day(m.at), m.kind, m.text.split_whitespace().collect::<Vec<_>>().join(" "));
+        if body.len() + l.len() > cap {
+            break;
+        }
+        body.push_str(&l);
+        shown += 1;
+    }
+    Ok(Packet::new(Status::Exact, shown, &ctx.p.generation, body).emit(args, budget))
+}
+
 pub fn call(args: &Value) -> Res<String> {
+    if let Some(words) = args["recall"].as_str().filter(|w| !w.trim().is_empty()) {
+        return recall(args, words);
+    }
     let reference = args["atom"].as_str().filter(|s| !s.trim().is_empty()).ok_or_else(|| atom::not_found(""))?;
     let budget = budget_of(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);

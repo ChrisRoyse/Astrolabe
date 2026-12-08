@@ -134,6 +134,60 @@
     "sympy/core/numbers.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 3356227,
+   "turns": 43,
+   "tool_calls": 53,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 659.8,
+   "tests_edited": false,
+   "source_lines_changed": 54,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": false,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.19s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "repro31520.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 960194,
+   "turns": 31,
+   "tool_calls": 30,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 179.1,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": false,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.20s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true
   }
  ]
 }
