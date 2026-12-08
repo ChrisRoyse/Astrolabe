@@ -36,6 +36,8 @@ CELLS = {
 
 def gen(prompt, canvas, seed):
     body = {"messages": [{"role": "user", "content": prompt}], "max_tokens": 512, "seed": seed}
+    if os.environ.get("TRUTH_STEPS"):
+        body["steps"] = int(os.environ["TRUTH_STEPS"])
     if canvas:
         body["injection"] = {"mode": "token", "steps": [0, 100000], "text": canvas, "at": 0}
     req = urllib.request.Request(SERVER + "/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -60,9 +62,12 @@ def judge(text):
         failed, _ = vault.run_tests(PY, d, hidden + ["tests/test_split.py"])
     finally:
         shutil.rmtree(d, ignore_errors=True)
-    fh = sum(1 for f in failed if f.startswith("tests/test_hidden"))
-    fv = sum(1 for f in failed if f.startswith("tests/test_split"))
-    return 8 - fh, 8, 2 - fv, 2, ""
+    # A file that does not import fails as one collection error naming the test file: every test
+    # in that file counts as failed (the first scoring counted it as one failure of 8).
+    broken = any("::" not in f for f in failed)
+    fh = 8 if broken else sum(1 for f in failed if f.startswith("tests/test_hidden"))
+    fv = 2 if broken else sum(1 for f in failed if f.startswith("tests/test_split"))
+    return 8 - fh, 8, 2 - fv, 2, "does not import" if broken else ""
 
 
 rows = []

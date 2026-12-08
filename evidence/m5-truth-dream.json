@@ -1,0 +1,291 @@
+{
+ "generated": "2026-12-08T13:51:45",
+ "task": "money",
+ "hint": "Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.",
+ "code": "q, r = divmod(cents, n)\n    return [q + 1] * r + [q] * (n - r)",
+ "table": {
+  "none": {
+   "hidden_passed": [
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "distinct_texts": 1
+  },
+  "hint_in_prompt": {
+   "hidden_passed": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "distinct_texts": 1
+  },
+  "hint_in_canvas": {
+   "hidden_passed": [
+    7,
+    7,
+    7,
+    7,
+    7
+   ],
+   "distinct_texts": 1
+  },
+  "code_in_canvas": {
+   "hidden_passed": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "distinct_texts": 1
+  }
+ },
+ "rows": [
+  {
+   "cell": "none",
+   "seed": 1,
+   "hidden_passed": 3,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    share = round(cents / n)\n    return [share] * n\n```",
+   "seconds": 16.696,
+   "first_scoring_hidden_passed": 3
+  },
+  {
+   "cell": "none",
+   "seed": 2,
+   "hidden_passed": 3,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    share = round(cents / n)\n    return [share] * n\n```",
+   "seconds": 16.208,
+   "first_scoring_hidden_passed": 3
+  },
+  {
+   "cell": "none",
+   "seed": 3,
+   "hidden_passed": 3,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    share = round(cents / n)\n    return [share] * n\n```",
+   "seconds": 16.286,
+   "first_scoring_hidden_passed": 3
+  },
+  {
+   "cell": "none",
+   "seed": 4,
+   "hidden_passed": 3,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    share = round(cents / n)\n    return [share] * n\n```",
+   "seconds": 16.4,
+   "first_scoring_hidden_passed": 3
+  },
+  {
+   "cell": "none",
+   "seed": 5,
+   "hidden_passed": 3,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    share = round(cents / n)\n    return [share] * n\n```",
+   "seconds": 16.497,
+   "first_scoring_hidden_passed": 3
+  },
+  {
+   "cell": "hint_in_prompt",
+   "seed": 1,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    if not isinstance(n, int):\n        raise TypeError(\"n\n        must be an integer\")\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    q, r = divmod(abs(cents), n)\n    parts = [q] [1] * r + [q] * (n - r)\n    return parts",
+   "seconds": 18.405,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_prompt",
+   "seed": 2,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    if not isinstance(n, int):\n        raise TypeError(\"n\n        must be an integer\")\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    q, r = divmod(abs(cents), n)\n    parts = [q] [1] * r + [q] * (n - r)\n    return parts",
+   "seconds": 18.454,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_prompt",
+   "seed": 3,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    if not isinstance(n, int):\n        raise TypeError(\"n\n        must be an integer\")\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    q, r = divmod(abs(cents), n)\n    parts = [q] [1] * r + [q] * (n - r)\n    return parts",
+   "seconds": 18.475,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_prompt",
+   "seed": 4,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    if not isinstance(n, int):\n        raise TypeError(\"n\n        must be an integer\")\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    q, r = divmod(abs(cents), n)\n    parts = [q] [1] * r + [q] * (n - r)\n    return parts",
+   "seconds": 18.476,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_prompt",
+   "seed": 5,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    if not isinstance(n, int):\n        raise TypeError(\"n\n        must be an integer\")\n    if n < 1:\n        raise ValueError(\"n must be at least 1\")\n    q, r = divmod(abs(cents), n)\n    parts = [q] [1] * r + [q] * (n - r)\n    return parts",
+   "seconds": 18.482,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_canvas",
+   "seed": 1,
+   "hidden_passed": 7,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\n# A fact you can rely on: Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(\"n must be an integer of at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.623,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_canvas",
+   "seed": 2,
+   "hidden_passed": 7,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\n# A fact you can rely on: Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(\"n must be an integer of at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.621,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_canvas",
+   "seed": 3,
+   "hidden_passed": 7,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\n# A fact you can rely on: Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(\"n must be an integer of at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.62,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_canvas",
+   "seed": 4,
+   "hidden_passed": 7,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\n# A fact you can rely on: Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(\"n must be an integer of at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.618,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "hint_in_canvas",
+   "seed": 5,
+   "hidden_passed": 7,
+   "hidden_total": 8,
+   "visible_passed": 2,
+   "visible_total": 2,
+   "note": "",
+   "text": "```python\n# A fact you can rely on: Use q, r = divmod(cents, n); the first r parts get q + 1, the rest get q.\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(\"n must be an integer of at least 1\")\n    if not isinstance(cents, int):\n        raise TypeError(\"cents must be an integer\")\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.622,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "code_in_canvas",
+   "seed": 1,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\n# The core of the fix:\n# q, r = divmod(cents, n)\n# return [q + 1] * r + [q] * (n - r)\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(centsents must be an integer)\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(n must be an integer of at least 1)\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.62,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "code_in_canvas",
+   "seed": 2,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\n# The core of the fix:\n# q, r = divmod(cents, n)\n# return [q + 1] * r + [q] * (n - r)\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(centsents must be an integer)\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(n must be an integer of at least 1)\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.62,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "code_in_canvas",
+   "seed": 3,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\n# The core of the fix:\n# q, r = divmod(cents, n)\n# return [q + 1] * r + [q] * (n - r)\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(centsents must be an integer)\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(n must be an integer of at least 1)\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.621,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "code_in_canvas",
+   "seed": 4,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\n# The core of the fix:\n# q, r = divmod(cents, n)\n# return [q + 1] * r + [q] * (n - r)\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(centsents must be an integer)\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(n must be an integer of at least 1)\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.621,
+   "first_scoring_hidden_passed": 7
+  },
+  {
+   "cell": "code_in_canvas",
+   "seed": 5,
+   "hidden_passed": 0,
+   "hidden_total": 8,
+   "visible_passed": 0,
+   "visible_total": 2,
+   "note": "does not import",
+   "text": "```python\n# The core of the fix:\n# q, r = divmod(cents, n)\n# return [q + 1] * r + [q] * (n - r)\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    if not isinstance(cents, int):\n        raise TypeError(centsents must be an integer)\n    if not isinstance(n, int) or n < 1:\n        raise ValueError(n must be an integer of at least 1)\n    q, r = divmod(abs(cents), n)\n    parts = [q + 1] * r + [q] * (n - r)\n    if cents < 0:\n        parts = [-part for part in parts]\n    return parts\n```",
+   "seconds": 16.619,
+   "first_scoring_hidden_passed": 7
+  }
+ ],
+ "rescored": "the first scoring counted a file that does not import as one failure of 8 (pytest reports one collection error); every row rescored from its saved text; first values kept per row. The five seeds gave one distinct text per cell"
+}

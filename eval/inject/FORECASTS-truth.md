@@ -23,4 +23,38 @@ and forecast 2 is not read.
 
 ## Results
 
+Run 8 December 2026, `evidence/m5-truth-dream.json` (Dream at its defaults here: 512 tokens in
+256 steps, two tokens per step). Faults first:
+- Scoring fault: a fix that does not import fails in pytest as one collection error, and the first
+  scoring counted that as 1 failure of 8 (so two cells read 7 of 8). Fixed; every row rescored from
+  its saved text; the first values are kept per row. No generation was rerun.
+- The five seeds gave one distinct text per cell: each cell is one sample, not five.
+
+| cell | hidden tests passed | the code |
+|---|---|---|
+| none | 3 of 8 | keeps `round(cents / n)` (the bug); adds type and value checks |
+| hint_in_prompt | 0 of 8 | the divmod method, but the file does not parse (a string broken across lines; `[q] [1] * r`) |
+| hint_in_canvas | 7 of 8 | correct divmod fix with the negative case; misses only rejecting `bool` |
+| code_in_canvas | 0 of 8 | the divmod method, but does not parse (`TypeError(centsents must be an integer)`) |
+
+| # | Prob. | Outcome | Brier |
+|---|---|---|---|
+| 1 | 0.80 | FALSE: 0 vs 15 passed (the positive control did not parse) | 0.6400 |
+| 2 | 0.45 | not read: forecast 1 failed, so by the rule above the run cannot show an effect | - |
+| 3 | 0.25 | FALSE: no reply passed all 8 | 0.0625 |
+
+All three cells given the method wrote it; two of the three wrote it into code that does not parse,
+with the slips of parallel decoding (doubled and dropped pieces). The one valid fix came from the
+fact in the canvas, but one sample per cell cannot separate that from the slips. Next: the same
+cells at one token per step (512 steps), so the slips are not what is measured.
+
+## Second run (512 steps): forecasts written before it
+
+| # | Forecast | Prob. |
+|---|---|---|
+| 4 | At 512 steps, `code_in_canvas` passes more hidden tests than `none` | 75% |
+| 5 | At 512 steps, `hint_in_canvas` passes more hidden tests than `hint_in_prompt` | 40% |
+
+### Second run results
+
 (not yet run)
