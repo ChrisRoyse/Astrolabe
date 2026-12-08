@@ -332,7 +332,17 @@ export default function (pi: ExtensionAPI) {
 					howto = true;
 					const r = (project(ctx.cwd) ?? "").replace(/\\/g, "/");
 					const drive = r.replace(/^([A-Za-z]):/, (_m, d) => `/${d.toLowerCase()}`);
-					const how = cmd.replace(/\\/g, "/").split(r).join(".").split(drive).join(".").replace(/^cd \.\s*&&\s*/, "").trim();
+					const how = cmd
+						.replace(/\\/g, "/")
+						.split(r)
+						.join(".")
+						.split(drive)
+						.join(".")
+						.replace(/^cd \.\s*&&\s*/, "")
+						.replace(/\s+2>&1.*$|\s+\|\s*(tail|head|grep|tee)\b.*$/s, "")
+						.replace(/\s-k\s+("[^"]*"|'[^']*'|\S+)/g, "")
+						.replace(/(\s)(?:\.\/)?[\w./-]*(?:tests?\/[\w./:-]*|test_[\w.:-]+|[\w-]+_test\.\w+)(?:\s+(?:\.\/)?[\w./-]*(?:tests?\/[\w./:-]*|test_[\w.:-]+|[\w-]+_test\.\w+))*/, "$1<test files>")
+						.trim();
 					if (how.length <= 240) call(ctx.cwd, "record", { kind: "howto", outcome: "pass", text: how });
 				}
 				if (FAILED.test(out)) {
@@ -341,7 +351,7 @@ export default function (pi: ExtensionAPI) {
 					const p = call(ctx.cwd, "locate", { text: out.slice(-2500), limit: 4, budget_tokens: 260 });
 					const frames = p && p.items > 0 ? body(p).filter((l) => l.includes("[frame ")) : [];
 					const receipt = frames[0]?.match(/\br:[0-9a-z]+\b/)?.[0] ?? "";
-					if (!failing.has(cmd)) {
+					if (tested && !failing.has(cmd)) {
 						const first = out.split("\n").find((l) => FAILED.test(l)) ?? "";
 						call(ctx.cwd, "record", { kind: "test", outcome: "fail", text: `${cmd} :: ${first}`.slice(0, 500), ...(receipt ? { atom: receipt } : {}) });
 						failing.set(cmd, receipt);

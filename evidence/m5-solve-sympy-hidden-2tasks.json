@@ -1,5 +1,8 @@
 {
- "partial": true,
+ "suite": "A8 solving arm, sympy, hidden tests, sealed, whole prompt, private agent copies",
+ "stopped": "after two complete tasks: neither arm passed the hidden tests on either (the hidden assertions fix choices the task text does not state, for example how divmod treats floats), so the run could not tell the arms apart on solving. Replaced by a run where the agent is told which tests must pass.",
+ "extension": "harness/pi/astrolabe.ts at commit 6ebcf14's parent (before inherited-method answers)",
+ "timeout_s": 900,
  "runs": [
   {
    "tokens": 1906220,
@@ -57,6 +60,43 @@
     "sympy/geometry/line.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 2421329,
+   "turns": 40,
+   "tool_calls": 63,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 464.9,
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.19s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true
   }
- ]
+ ],
+ "arms": {
+  "copilot": {
+   "tasks": 2,
+   "solved": 0,
+   "seconds_mean": 508.9,
+   "tokens_mean": 2163774,
+   "tool_calls_mean": 51.5,
+   "turns_mean": 36.5
+  },
+  "without": {
+   "tasks": 2,
+   "solved": 0,
+   "seconds_mean": 289.1,
+   "tokens_mean": 1342088,
+   "tool_calls_mean": 39,
+   "turns_mean": 30.5
+  }
+ }
 }
