@@ -10,6 +10,14 @@ Built by **Chris Royse, God's Chief Technology Officer.**
 
 > A return value is a claim. The bytes on disk are the truth. Read the bytes.
 
+<p align="center">
+  <a href="assets/readme/astrolabe-origin.mp4"><img src="assets/readme/origin-preview.webp" alt="A looping preview of the Astrolabe origin film: the instrument, the systems that came before it, the heavy first build, the fresh commit of 7 December 2026, and the measured results." width="100%"></a>
+  <br>
+  <b><a href="assets/readme/astrolabe-origin.mp4">▶ Watch how it began: the 93-second origin film, with sound</a></b>
+</p>
+
+**How it began.** The research started with ClipCannon, which measured every moment of video through seven frozen senses: meaning measured, not guessed. ContextGraph turned thirteen lenses on text and code and measured, in bits, what each signal was worth. Calyx made that a database whose oracle answers *insufficient* rather than guess. Synapse gave agents a real body on a Windows PC. The first Astrolabe was built on Calyx: 40 tools, 52 GiB at its peak. On 7 December 2026 it was restarted from one fresh commit: a single process, no GPU, 4 MB at rest.
+
 An astrolabe does one thing. It measures the height of a star that the navigator did not make, and from that it says where the ship is. It does not guess. When the sky is covered, it reads nothing.
 
 This is that instrument, for code. What follows is the story of why it exists, what it can do today, where it failed, and what it tells the model that uses it.
@@ -59,7 +67,7 @@ It was heavy, it gave the model little it could use, and it ate the machine. The
 
 ## IV. The instrument
 
-<img src="assets/readme/05-instrument.jpg" alt="A small brass astrolabe in an open working hand, with the measured numbers: 4.3 MB idle, 19.6 MB serving, 0 GPU, 1 process, 12 tools, 1,602 manifest tokens." width="100%">
+<img src="assets/readme/05-instrument.jpg" alt="A small brass astrolabe in an open working hand, with the measured numbers: 4.3 MB idle, 19.6 MB serving, 0 GPU, 1 process, 12 tools, under 20 ms warm p95." width="100%">
 
 What replaced it fits in a hand.
 
@@ -72,7 +80,7 @@ Astrolabe sits beside an unmodified [`codebase-memory-mcp`](https://github.com/D
 | Resident processes | 1 | 1 |
 | Child processes left behind | 0 | 0 |
 | GPU needed to install, index or serve | none | none |
-| Warm p95, every tool | 1.4 to 19.1 ms | 20 ms |
+| Warm p95, the 11 of 12 tools timed | 1.4 to 19.1 ms | 20 ms |
 | Tools / manifest | 12 / 1,602 tokens | 12 / 2,500 |
 | Enrich after the base indexes | 8.6 s, 61.8 MB peak | 69 s, 1,024 MB |
 | Sidecar size | 1.3% of the base database | 30% |
