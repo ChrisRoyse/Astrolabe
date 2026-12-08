@@ -19,6 +19,44 @@
     "sympy/core/numbers.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 1026881,
+   "turns": 28,
+   "tool_calls": 34,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 232.6,
+   "arm": "without",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.75s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1657295,
+   "turns": 33,
+   "tool_calls": 44,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 345.7,
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.23s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true
   }
  ]
 }

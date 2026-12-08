@@ -71,7 +71,9 @@ def prepare_agents():
         if os.path.isdir(dest):
             shutil.rmtree(dest)
         shutil.copytree(AGENT_SRC, dest, ignore=skip)
-        servers = {"astrolabe": {"command": BIN.replace("\\", "/"), "description": "Astrolabe: compact, receipted answers about an indexed code repository.", "exposure": "direct", "timeout": 180}} if with_astrolabe else {}
+        # The owner's own entry for the server (which tools are shown directly), with this run's binary.
+        entry = json.load(open(os.path.join(AGENT_SRC, "mcp.json"), encoding="utf-8")).get("mcpServers", {}).get("astrolabe", {"exposure": "direct", "timeout": 180})
+        servers = {"astrolabe": dict(entry, command=BIN.replace("\\", "/"))} if with_astrolabe else {}
         json.dump({"mcpServers": servers}, open(os.path.join(dest, "mcp.json"), "w"), indent=1)
         ext = os.path.join(dest, "extensions", "astrolabe.ts")
         if with_astrolabe:
