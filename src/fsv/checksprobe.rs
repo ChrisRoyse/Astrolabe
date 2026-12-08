@@ -71,6 +71,17 @@ pub fn run() -> Res<Value> {
     checks.push(check("a type error is read with its place", of("tsc").0 == "types" && of("tsc").1.contains("\"file\":\"src/a.ts\"") && of("tsc").1.contains("\"line\":7"), json!(of("tsc")), json!("types, src/a.ts:7")));
     checks.push(check("a failed test is read by its id, behind an interpreter path", of("pytest").0 == "test" && of("pytest").1.contains("test failed: test_app.py::test_handler"), json!(of("pytest")), json!("test, test_app.py::test_handler")));
 
+    // 5b. A failure, the change that closed it, and the same failure met again.
+    let git = |args: &[&str]| std::process::Command::new("git").arg("-C").arg(&repo).args(args).output().map(|o| o.status.success()).unwrap_or(false);
+    let committed = git(&["init", "-q"]) && git(&["add", "-A"]) && git(&["-c", "user.name=fsv", "-c", "user.email=fsv@example.invalid", "commit", "-q", "-m", "start"]);
+    let first = say(&mut s, "mypy util.py", "util.py:2: error: Non-overlapping equality check (left operand type: \"int\", right operand type: \"None\")  [comparison-overlap]", 1)?;
+    scratch.write("repo/util.py", "def same(a):\n    return a is None\n")?;
+    let fixed = say(&mut s, "mypy util.py", "Success: no issues found in 1 source file", 0)?;
+    let again = say(&mut s, "mypy other.py", "other.py:9: error: Non-overlapping equality check (left operand type: \"str\", right operand type: \"None\")  [comparison-overlap]", 1)?;
+    audits.push(json!({"step": "a failure closed, then met again elsewhere", "before": "util.py: return a == None; committed", "action": "mypy fails; util.py changed to `a is None`; mypy passes; the same error is reported in other.py", "after": {"first": first, "fixed": fixed, "again": again}}));
+    checks.push(check("a first failure has nothing to recall", committed && !first.contains("closed here before"), json!([committed, first.contains("closed here before")]), json!([true, false])));
+    checks.push(check("the same kind of failure in another file is answered with the change that closed it", again.contains("closed here before") && again.contains("util.py: ") && again.contains("+    return a is None"), json!(again), json!("closed here before ... util.py: +    return a is None")));
+
     // 6. Repository view: newest result of each check, and what CI runs.
     let d = s.call("diagnose", json!({"project": name}))?;
     s.stop();

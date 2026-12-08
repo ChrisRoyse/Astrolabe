@@ -27,7 +27,10 @@ fn check(args: &Value, command: &str) -> Res<String> {
     };
     let found = if pass { Vec::new() } else { found };
     let cmd = crate::checks::normal(command, &ctx.p.root);
-    let d = crate::ledger::add(&ctx.p.name, kind, &cmd, pass, &found)?;
+    // The working tree as it stands, so that a later passing run can say what closed a finding.
+    let tree = std::process::Command::new("git").arg("-C").arg(&ctx.p.root).args(["diff", "HEAD", "--unified=0", "--no-color"]).output().ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).chars().take(60_000).collect::<String>()).unwrap_or_default();
+    let d = crate::ledger::add(&ctx.p.name, kind, &cmd, pass, &found, &tree)?;
     let mut body = format!("check {kind} {}  {} finding{}  `{cmd}`\n", if pass { "pass" } else { "fail" }, found.len(), if found.len() == 1 { "" } else { "s" });
     if d.first {
         body.push_str("first run of this command recorded here\n");
@@ -36,6 +39,9 @@ fn check(args: &Value, command: &str) -> Res<String> {
         for f in d.new.iter().take(6) {
             body.push_str(&format!("  new  {}\n", crate::ledger::line(f)));
         }
+    }
+    for (what, day, fix) in d.closed_before.iter().take(2) {
+        body.push_str(&format!("  closed here before ({day})  {what}\n    by the change  {fix}\n"));
     }
     Ok(Packet::new(Status::Exact, found.len().max(1), &ctx.p.generation, body).render())
 }

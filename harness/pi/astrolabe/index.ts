@@ -284,6 +284,9 @@ export default function (pi: ExtensionAPI) {
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
+			// The same kind of failure, closed here before: the change that closed it.
+			const recalled = ck ? fresh(body(ck).filter((l) => /^ {2}closed here before| {4}by the change/.test(l)).map((l) => l.trim().slice(0, 420))) : [];
+			if (recalled.length && !add) add = admit("failure", `[astrolabe] from this repository's record of checks:\n${recalled.join("\n")}`);
 			if (news.length && !add) add = admit("failure", `[astrolabe] not reported by the run of this check before your last changes:\n${news.join("\n")}`);
 			if (!add) {
 				const m = shell ? cmd.match(SHELL_SEARCH) : null;
