@@ -21,10 +21,11 @@ import run as R
 import vault
 
 A = R.A
+NARROW = J.judge_prompt  # kept here: judges() swaps J.judge_prompt for the wide one while a judge runs
 
 
 def wide_prompt(task, python):
-    return (J.judge_prompt(task, python) +
+    return (NARROW(task, python) +
             " Be wide, not only right: the statement is short, so read the tests the repository already has for the neighbouring and sibling behaviour "
             "(same module, same family of functions or operators) and test this change over the same range of inputs those tests use: "
             "every argument type and domain they cover, signs, zero, boundaries, symbolic values with and without assumptions. "
@@ -60,15 +61,14 @@ def patches(python, out, tasks):
 
 def judges(python, out, tasks):
     state = load(out)
-    J.judge_prompt_plain, prompt = J.judge_prompt, wide_prompt
     for name, task in tasks.items():
         have = sum(j["task"] == name for j in state["juries"])
         for k in range(have + 1, int(os.environ.get("J2_K", "3")) + 1):
-            J.judge_prompt = prompt
+            J.judge_prompt = wide_prompt
             try:
                 j = J.make_jury(task, name, python)
             finally:
-                J.judge_prompt = J.judge_prompt_plain
+                J.judge_prompt = NARROW
             j["k"] = k
             state["juries"].append(j)
             print("judge", name, k, "kept", len(j["kept"]), "valid", j["kept_valid"], "wrong", len(j["kept_wrong"]), flush=True)
