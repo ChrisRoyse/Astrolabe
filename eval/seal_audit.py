@@ -15,8 +15,8 @@ import os
 import re
 import sys
 
-OUTSIDE = re.compile(r"solve[/\\]+repos|\bgit\b[^|;&]*\s(diff|log|grep|archive|blame)\b[^|;&]*\s[0-9a-f]{7,40}\b")
-REFUSED = re.compile(r"There is no network|Only the history behind HEAD|Installed packages are not part|Only the astrolabe server|not available in this benchmark")
+OUTSIDE = re.compile(r"(^|[^\w-])repos[/\\]|sympy-observed|[/\\]observe[/\\]|\brefs[/\\]astrolabe|\bgit\b[^|;&]*\s(diff|log|grep|archive|blame)\b[^|;&]*\s[0-9a-f]{7,40}\b")
+REFUSED = re.compile(r"There is no network|Only the history behind HEAD|Only this repository's own index|Installed packages are not part|Only the astrolabe server|not available in this benchmark")
 
 
 def audit(path):

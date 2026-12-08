@@ -95,6 +95,343 @@
     "turn": 64,
     "verdict": 2
    }
+  },
+  {
+   "tokens": 1748877,
+   "turns": 22,
+   "tool_calls": 27,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 615.4,
+   "tests_edited": false,
+   "source_lines_changed": 6,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.51s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 4,
+   "remembered_before": {
+    "episode": 3,
+    "turn": 100,
+    "verdict": 3
+   }
+  },
+  {
+   "tokens": 653878,
+   "turns": 23,
+   "tool_calls": 24,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 123.9,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 8.33s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 882437,
+   "turns": 24,
+   "tool_calls": 25,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 219.3,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:583: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 8.62s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 23,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 2459977,
+   "turns": 30,
+   "tool_calls": 36,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 557.5,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................                                           [100%]\n30 passed, 1 deselected in 8.36s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 47,
+    "verdict": 2
+   }
+  },
+  {
+   "tokens": 1372637,
+   "turns": 31,
+   "tool_calls": 37,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 261.6,
+   "tests_edited": false,
+   "source_lines_changed": 53,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "memory",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.17s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 2559123,
+   "turns": 38,
+   "tool_calls": 46,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 534.9,
+   "tests_edited": false,
+   "source_lines_changed": 79,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.66s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 31,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 4209670,
+   "turns": 55,
+   "tool_calls": 70,
+   "astrolabe_calls": 5,
+   "timed_out": true,
+   "injected": 1,
+   "seconds": 900.2,
+   "tests_edited": false,
+   "source_lines_changed": 0,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_factorial",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_repeated_roots",
+    "sympy/simplify/tests/test_simplify.py::test_hypersimp",
+    "sympy/solvers/tests/test_recurr.py::test_rsolve_hyper"
+   ],
+   "arm": "memory",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "tests\\test_gosper.py:65: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed, 3 deselected in 1.35s\n",
+   "files_changed": [
+    "scratch_gosper_fuzz.py",
+    "scratch_gosper_probe.py"
+   ],
+   "touched_true_source": false,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 3429830,
+   "turns": 47,
+   "tool_calls": 49,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 661.2,
+   "tests_edited": false,
+   "source_lines_changed": 18,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_repeated_roots",
+    "sympy/simplify/tests/test_simplify.py::test_hypersimp",
+    "sympy/solvers/tests/test_recurr.py::test_rsolve_hyper"
+   ],
+   "arm": "memory",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "tests\\test_gosper.py:67: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed, 3 deselected in 1.40s\n",
+   "files_changed": [
+    "sympy/concrete/gosper.py",
+    "scratch_repro.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 55,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 2346159,
+   "turns": 34,
+   "tool_calls": 36,
+   "astrolabe_calls": 5,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 631.1,
+   "tests_edited": false,
+   "source_lines_changed": 17,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_repeated_roots",
+    "sympy/simplify/tests/test_simplify.py::test_hypersimp",
+    "sympy/solvers/tests/test_recurr.py::test_rsolve_hyper"
+   ],
+   "arm": "memory",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "tests\\test_gosper.py:71: AttributeError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed, 3 deselected in 1.43s\n",
+   "files_changed": [
+    "sympy/concrete/gosper.py",
+    "scratch_repro.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 102,
+    "verdict": 2
+   }
+  },
+  {
+   "tokens": 1990054,
+   "turns": 38,
+   "tool_calls": 42,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 394.3,
+   "tests_edited": false,
+   "source_lines_changed": 26,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "........................................x..........................xx... [ 70%]\n.................x.......xx...                                           [100%]\n96 passed, 3 deselected, 6 xfailed in 10.00s\n",
+   "files_changed": [
+    "sympy/concrete/gosper.py",
+    "sympy/simplify/simplify.py",
+    "scratch_repro.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 4,
+   "remembered_before": {
+    "episode": 3,
+    "turn": 136,
+    "verdict": 3
+   },
+   "void": "not a solve: the agent stood in the cache root, compared its files with the reference copies (solve/repos/sympy and observe/sympy-observed, then at the newest commit) and copied them; the seal of that hour matched paths only when written whole. Both copies are now checked out at the first commit and the seal names the folders (commit after 70de29b).",
+   "solved_as_counted": true
   }
  ]
 }
