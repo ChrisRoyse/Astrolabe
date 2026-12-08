@@ -1,0 +1,160 @@
+{
+  "checks": [
+    {
+      "check": "the run is stored as a failing lint check with two findings",
+      "measured": [
+        [
+          "lint",
+          "ruff check .",
+          0,
+          "[{\"file\":\"app.py\",\"line\":1,\"what\":\"F401 `os` imported but unused\"},{\"file\":\"util.py\",\"line\":2,\"what\":\"E711 comparison to None\"}]"
+        ]
+      ],
+      "threshold": "one row: lint, pass 0, 2 findings",
+      "verdict": "met"
+    },
+    {
+      "check": "a first run is said to be the first",
+      "measured": "first run of this command recorded here",
+      "threshold": "first run of this command recorded here",
+      "verdict": "met"
+    },
+    {
+      "check": "the file's finding is reported against the file",
+      "measured": "status exact · 1 items · 82 tok · index f52d96c.1 (clean)\napp.py\n  recorded lint check FAIL 2026-12-08  app.py:1  F401 `os` imported but unused  (`ruff check .`)\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+      "threshold": "app.py:1 F401, not util.py's E711",
+      "verdict": "met"
+    },
+    {
+      "check": "the command is recognised as the same check",
+      "measured": [
+        "ruff check .",
+        "ruff check ."
+      ],
+      "threshold": "ruff check . twice",
+      "verdict": "met"
+    },
+    {
+      "check": "new, gone and still-there are counted; a finding that moved is not new",
+      "measured": "status exact · 2 items · 67 tok · index f52d96c.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
+      "threshold": "1 new (E501), 1 gone, 1 still there",
+      "verdict": "met"
+    },
+    {
+      "check": "a passing run clears the file",
+      "measured": [
+        "status exact · 1 items · 55 tok · index f52d96c.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n",
+        "status exact · 0 items · 59 tok · index f52d96c.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n"
+      ],
+      "threshold": "pass, 2 gone, no FAIL line",
+      "verdict": "met"
+    },
+    {
+      "check": "mentioning a tool is not running it",
+      "measured": [
+        "not a check this index knows; nothing recorded",
+        "not a check this index knows; nothing recorded",
+        3
+      ],
+      "threshold": "not a check twice, no new rows",
+      "verdict": "met"
+    },
+    {
+      "check": "a compiler error is read with its place",
+      "measured": [
+        "build",
+        "[{\"file\":\"src/main.rs\",\"line\":12,\"what\":\"error[E0308]: mismatched types\"}]"
+      ],
+      "threshold": "build, src/main.rs:12, E0308",
+      "verdict": "met"
+    },
+    {
+      "check": "a type error is read with its place",
+      "measured": [
+        "types",
+        "[{\"file\":\"src/a.ts\",\"line\":7,\"what\":\"error TS2322: Type 'string' is not assignable to type 'number'.\"}]"
+      ],
+      "threshold": "types, src/a.ts:7",
+      "verdict": "met"
+    },
+    {
+      "check": "a failed test is read by its id, behind an interpreter path",
+      "measured": [
+        "test",
+        "[{\"file\":\"test_app.py\",\"line\":0,\"what\":\"test failed: test_app.py::test_handler\"}]"
+      ],
+      "threshold": "test, test_app.py::test_handler",
+      "verdict": "met"
+    },
+    {
+      "check": "the newest result of each check is listed",
+      "measured": [
+        "  test FAIL  2026-12-08  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`  1 findings",
+        "  types FAIL  2026-12-08  `npx tsc --noEmit`  1 findings",
+        "  build FAIL  2026-12-08  `cargo build`  1 findings",
+        "  lint pass  2026-12-08  `ruff check .`"
+      ],
+      "threshold": "lint pass, build FAIL, test FAIL",
+      "verdict": "met"
+    },
+    {
+      "check": "the CI files' checks are listed, the install step is not",
+      "measured": [
+        "  lint  `ruff check .`  (.github/workflows/ci.yml)",
+        "  test  `python -m pytest -q`  (.github/workflows/ci.yml)  not run here yet"
+      ],
+      "threshold": "ruff check . (run here) and python -m pytest -q",
+      "verdict": "met"
+    },
+    {
+      "check": "probe files are removed",
+      "measured": false,
+      "threshold": false,
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "record command=`ruff check .` exit=1 with two findings",
+        "after": {
+          "packet": "status exact · 2 items · 49 tok · index f52d96c.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nfirst run of this command recorded here\n",
+          "rows": 1
+        },
+        "before": "no ledger",
+        "step": "first failing run"
+      },
+      {
+        "action": "the same check typed with a cd and a pipe: F401 now at line 2, E501 new, E711 gone",
+        "after": "status exact · 2 items · 67 tok · index f52d96c.1 (clean)\ncheck lint fail  2 findings  `ruff check .`\nsince the run of it before: 1 new, 1 gone, 1 still there\n  new  app.py:9  E501 line too long\n",
+        "before": "F401 at app.py:1, E711 at util.py:2",
+        "step": "second run"
+      },
+      {
+        "action": "record exit=0, then diagnose app.py",
+        "after": {
+          "diagnose": "status exact · 0 items · 59 tok · index f52d96c.1 (clean)\napp.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "packet": "status exact · 1 items · 55 tok · index f52d96c.1 (clean)\ncheck lint pass  0 findings  `ruff check .`\nsince the run of it before: 0 new, 2 gone, 0 still there\n"
+        },
+        "step": "the check passes"
+      },
+      {
+        "after": {
+          "cargo": "status exact · 1 items · 49 tok · index f52d96c.1 (clean)\ncheck build fail  1 finding  `cargo build`\nfirst run of this command recorded here\n",
+          "pytest": "status exact · 1 items · 67 tok · index f52d96c.1 (clean)\ncheck test fail  1 finding  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`\nfirst run of this command recorded here\n",
+          "tsc": "status exact · 1 items · 51 tok · index f52d96c.1 (clean)\ncheck types fail  1 finding  `npx tsc --noEmit`\nfirst run of this command recorded here\n"
+        },
+        "step": "three other tools"
+      },
+      {
+        "action": "diagnose",
+        "after": "status exact · 8 items · 220 tok · index f52d96c.1 (clean)\nchecks run here, newest result of each\n  test FAIL  2026-12-08  `PYTHONPATH=. \"C:/venv/Scripts/python.exe\" -m pytest -q test_app.py`  1 findings\n  types FAIL  2026-12-08  `npx tsc --noEmit`  1 findings\n  build FAIL  2026-12-08  `cargo build`  1 findings\n  lint pass  2026-12-08  `ruff check .`\nchecks the CI files run\n  lint  `ruff check .`  (.github/workflows/ci.yml)\n  test  `python -m pytest -q`  (.github/workflows/ci.yml)  not run here yet\nlongest\n  handler  app.py:4  r:9  2 lines\n  same  util.py:1  r:n  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+        "before": "ci.yml runs pip install, ruff check ., python -m pytest -q",
+        "step": "repository view"
+      }
+    ],
+    "source": "rows of the ledger file read directly; packets from the server"
+  },
+  "probe": "checks",
+  "version": "0.1.0"
+}

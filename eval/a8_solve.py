@@ -166,6 +166,71 @@ def agent(tree, text, agent_dir, copilot, tag=""):
     return used
 
 
+IS_TEST = re.compile(r"(^|/)(tests?/|test_[^/]*$|conftest\.py$)|_test\.py$")
+OBSERVE = os.environ.get("SOLVE_OBSERVE", "0") == "1"  # the copilot arm gets observations of the tests the index names for the task
+
+
+def observe_for(project, tree, task, python):
+    """What a kept-current observation layer would already hold: the tests the index itself
+    names for the task, run under the observer on the unchanged tree (the task's own tests are
+    whatever the tree has at the parent commit; nothing from the fix is used)."""
+    t = time.time()
+    old = os.path.join(SIDE, f"{project}.observed.db")  # each task starts from its own observation
+    if os.path.exists(old):
+        os.remove(old)
+    r = subprocess.run([BIN, "call", "context", json.dumps({"project": project, "task": (task["subject"] + "\n" + task["body"])[:600], "budget_tokens": 700})], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    files = []
+    for line in r.stdout.splitlines():
+        if line.startswith(("tests  ", "test-by-name  ", "changes-with  ")):
+            for f in re.findall(r"[\w./-]+\.py", line):
+                if IS_TEST.search(f) and f not in files and os.path.isfile(os.path.join(tree, f)):
+                    files.append(f)
+    files = files[:3]
+    said = ""
+    if files:
+        try:
+            said = subprocess.run([BIN, "observe", project, "--python", python, "--", *files], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=420).stdout.strip()
+        except subprocess.TimeoutExpired:
+            said = "timeout"
+    return {"observed_tests": files, "observe_said": said[:160], "observe_seconds": round(time.time() - t, 1)}
+
+
+def failed_ids(python, tree, tests):
+    """Ids of the tests that fail in these files, or None when the run did not finish."""
+    env = dict(os.environ, PYTHONPATH=os.path.join(tree, "src") if os.path.isdir(os.path.join(tree, "src")) else tree, PYTHONDONTWRITEBYTECODE="1")
+    try:
+        r = subprocess.run([python, "-m", "pytest", "-q", "--no-header", "-rfE", "-p", "no:cacheprovider", *tests], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=420)
+    except subprocess.TimeoutExpired:
+        return None
+    ids = sorted(set(re.findall(r"^(?:FAILED|ERROR) (\S+)", r.stdout, re.M)))
+    # A run that could not even collect (a broken import, a syntax error) names no test: say so.
+    return ids if ids or r.returncode == 0 else [f"the test run broke (exit {r.returncode}): {(r.stdout + r.stderr).strip()[-120:]}"]
+
+
+def quality(tree, task, python, changed):
+    """Beyond the task's own tests: how much source the agent changed, whether it touched tests,
+    and which tests beside the changed files now fail that pass with the real fix."""
+    q = {"tests_edited": any(IS_TEST.search(f.replace("\\", "/")) for f in changed)}
+    stat = git(tree, "diff", "--numstat", "HEAD").split("\n")
+    q["source_lines_changed"] = sum(int(a) + int(b) for a, b, f in (l.split("\t") for l in stat if l.count("\t") == 2) if a.isdigit() and b.isdigit() and not IS_TEST.search(f))
+    src = [f.replace("\\", "/") for f in changed if f.endswith(".py") and not IS_TEST.search(f.replace("\\", "/"))] + list(task["source"])
+    near = []
+    for f in src:
+        t = os.path.join(os.path.dirname(f), "tests", "test_" + os.path.basename(f)).replace("\\", "/")
+        if os.path.isfile(os.path.join(tree, t)) and t not in near:
+            near.append(t)
+    near = [t for t in near + list(task["tests"]) if os.path.isfile(os.path.join(tree, t))]
+    near = list(dict.fromkeys(near))[:4]
+    q["neighbour_tests"] = near
+    mine = failed_ids(python, tree, near) if near else []
+    # The same files with the real fix in place of the agent's change.
+    git(tree, "checkout", "HEAD", "--", ".")
+    git(tree, "checkout", task["commit"], "--", *task["source"], *task["test_side"])
+    real = failed_ids(python, tree, near) if near else []
+    q["worse_than_real_fix"] = None if mine is None or real is None else [t for t in mine if t not in real][:12]
+    return q
+
+
 def one(root, task, python, arm, idx):
     tree = worktree(root, task["commit"] + "~1", f"w-{arm}" if LEARN else f"t{idx}-{arm}")
     project = None
@@ -176,10 +241,12 @@ def one(root, task, python, arm, idx):
         if arm != "without":
             r = subprocess.run([BIN, "ensure", tree], capture_output=True, text=True, encoding="utf-8")
             project = r.stdout.strip().split(" ")[1] if r.returncode == 0 and r.stdout.startswith("indexed") else None
+        seen = observe_for(project, tree, task, python) if OBSERVE and arm == "copilot" and project else {}
         used = agent(tree, prompt(task, python), AGENT_WITHOUT if arm == "without" else AGENT_WITH, arm == "copilot", f"{task['commit'][:10]}-{arm}")
         changed = [l[3:] for l in git(tree, "status", "--porcelain").split("\n") if l.strip()]
         git(tree, "checkout", task["commit"], "--", *task["test_side"])
         code, tail = run_tests(python, tree, task["tests"])
+        used.update(seen, **quality(tree, task, python, changed))
         return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm == "without", test_tail=(tail or "")[-400:],
                     files_changed=changed[:8], touched_true_source=any(f in changed for f in task["source"]))
     finally:

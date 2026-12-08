@@ -1,0 +1,992 @@
+{
+ "suite": "methods the agent wondered about that have observed calls",
+ "project": "sympy-observed",
+ "observed_tests": "sympy/core/tests/test_numbers.py test_arit.py test_expr.py, sympy/geometry/tests, sympy/functions/special/tests/test_singularity_functions.py",
+ "transcript_folders": [
+  "sympy1",
+  "sympy2",
+  "sympy3",
+  "sympy3-b1",
+  "sympy4",
+  "sympy5-noise"
+ ],
+ "distinct": {
+  "observed": {
+   "n": 114,
+   "share": 0.722
+  },
+  "not_in_index": {
+   "n": 36,
+   "share": 0.228
+  },
+  "indexed_only": {
+   "n": 8,
+   "share": 0.051
+  }
+ },
+ "by_mention": {
+  "observed": {
+   "n": 2967,
+   "share": 0.927
+  },
+  "not_in_index": {
+   "n": 175,
+   "share": 0.055
+  },
+  "indexed_only": {
+   "n": 57,
+   "share": 0.018
+  }
+ },
+ "note": "a reference the index does not hold is often a module attribute, a builtin (`S.Zero`, `math.floor`) or a name the agent invented",
+ "rows": [
+  {
+   "ref": "Ray.distance",
+   "mentions": 349,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(0, 0), Point2D(1, 1)), Point2D(-1, -1) : Ray2D, Point2D) -> sqrt(2) (Pow)  [test_distance_2d]"
+  },
+  {
+   "ref": "Segment.distance",
+   "mentions": 250,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(0, 0), Point2D(1, 1)), Point2D(0, 0) : Segment2D, Point2D) -> 0 (Zero)  [test_distance_2d]"
+  },
+  {
+   "ref": "Plane.distance",
+   "mentions": 198,
+   "kind": "observed",
+   "example": "seen  (self=Plane(Point3D(2, 0, 0), (0, 0, 1)), Line3D(Point3D(0, 0, 0), Point3D(1, 0, 0)) : Plane, Line3D) -> 0 (Zero)  [test_distance_3d]"
+  },
+  {
+   "ref": "Integer.__floordiv__",
+   "mentions": 178,
+   "kind": "observed",
+   "example": "seen  (self=0, NonExpr() : Zero, NonExpr) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Float.__eq__",
+   "mentions": 166,
+   "kind": "observed",
+   "example": "seen  (self=6.67430000000000e-11, inf : Float, float) -> False (bool)  []"
+  },
+  {
+   "ref": "Number.__divmod__",
+   "mentions": 160,
+   "kind": "observed",
+   "example": "seen  (self=0, <sympy.core.tests.test_expr.NonBasic object at 0x0000024ACDBD8550> : Zero, NonBasic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Line3D.distance",
+   "mentions": 123,
+   "kind": "observed",
+   "example": "seen  (self=Line3D(Point3D(1, 2, 3), Point3D(1, 1, 2)), (1, 2, 3) : Line3D, tuple) -> 0 (Zero)  [test_arguments]"
+  },
+  {
+   "ref": "Point.distance",
+   "mentions": 83,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(0, 0), Point2D(-sqrt(3), 0) : Point2D, Point2D) -> sqrt(3) (Pow)  [test_construction]"
+  },
+  {
+   "ref": "Line.projection",
+   "mentions": 78,
+   "kind": "observed",
+   "example": "seen  (self=Line2D(Point2D(1, 2), Point2D(2, 3)), (1, 2) : Line2D, tuple) -> Point2D(1, 2)  [test_arguments]"
+  },
+  {
+   "ref": "Rational.__floordiv__",
+   "mentions": 76,
+   "kind": "observed",
+   "example": "seen  (self=x, y : Symbol, Symbol) -> floor(x/y)  [test_floordiv]"
+  },
+  {
+   "ref": "Rational.__eq__",
+   "mentions": 75,
+   "kind": "observed",
+   "example": "seen  (self=10, nan : Integer, NaN) -> False (bool)  []"
+  },
+  {
+   "ref": "Expr.nseries",
+   "mentions": 61,
+   "kind": "observed",
+   "example": "seen  (self=y, _x, 0, 0, '+', None, 1 : Symbol, Dummy, int, int, str, NoneType, One) -> y (Symbol)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Line.distance",
+   "mentions": 59,
+   "kind": "observed",
+   "example": "seen  (self=Line2D(Point2D(1, 2), Point2D(2, 3)), (1, 2) : Line2D, tuple) -> 0 (Zero)  [test_arguments]"
+  },
+  {
+   "ref": "Basic.__eq__",
+   "mentions": 57,
+   "kind": "observed",
+   "example": "seen  (self=Dimension(length, L), Dimension(velocity) : Dimension, Dimension) -> False (bool)  []"
+  },
+  {
+   "ref": "Float.floor",
+   "mentions": 56,
+   "kind": "observed",
+   "example": "seen  (self=1.75000000000000 : Float) -> 1 (One)  [test_divmod]"
+  },
+  {
+   "ref": "Add._eval_nseries",
+   "mentions": 55,
+   "kind": "observed",
+   "example": "seen  (self=_x + y + 1/_x, _x, 0, None, 1 : Add, Dummy, int, NoneType, One) -> _x + y + 1/_x (Add)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Expr.__floordiv__",
+   "mentions": 50,
+   "kind": "observed",
+   "example": "seen  (self=x, y : Symbol, Symbol) -> floor(x/y)  [test_floordiv]"
+  },
+  {
+   "ref": "Point.__abs__",
+   "mentions": 39,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(1, 1) : Point2D) -> sqrt(2) (Pow)  [test_angle_between]"
+  },
+  {
+   "ref": "Integer.__rfloordiv__",
+   "mentions": 38,
+   "kind": "observed",
+   "example": "seen  (self=0, NonArithmetic() : Zero, NonArithmetic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Number.__mod__",
+   "mentions": 37,
+   "kind": "observed",
+   "example": "seen  (self=-3*im(x)/(100*(re(x)**2 + im(x)**2)), pi/2 : Mul, Mul) -> Mod(-3*im(x)/(100*(re(x)**2 + im(x)**2)), pi/2)  [test_as_leading_term]"
+  },
+  {
+   "ref": "Integer.__eq__",
+   "mentions": 32,
+   "kind": "observed",
+   "example": "seen  (self=24, -1 : Integer, int) -> False (bool)  []"
+  },
+  {
+   "ref": "Integer.__divmod__",
+   "mentions": 31,
+   "kind": "observed",
+   "example": "seen  (self=1, 2 : One, Integer) -> (0, 1) (Tuple)  []"
+  },
+  {
+   "ref": "LinearEntity3D.distance",
+   "mentions": 31,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Ray3D.distance",
+   "mentions": 26,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(0, 0), Point2D(1, 1)), Point2D(-1, -1) : Ray2D, Point2D) -> sqrt(2) (Pow)  [test_distance_2d]"
+  },
+  {
+   "ref": "Tuple.__eq__",
+   "mentions": 26,
+   "kind": "observed",
+   "example": "seen  (self=(Dimension(length), 1), (Dimension(length), 1) : Tuple, Tuple) -> True (bool)  []"
+  },
+  {
+   "ref": "Ray2D.distance",
+   "mentions": 24,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(0, 0), Point2D(1, 1)), Point2D(-1, -1) : Ray2D, Point2D) -> sqrt(2) (Pow)  [test_distance_2d]"
+  },
+  {
+   "ref": "Ray.contains",
+   "mentions": 24,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(-5, -2), Point2D(-15, -20)), (-90/53, 209/53) : Ray2D, tuple) -> False (bool)  [test_is_tangent]"
+  },
+  {
+   "ref": "Point.__mul__",
+   "mentions": 24,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(-2, 3), s : Point2D, Symbol) -> Point2D(-2*s, 3*s)  [test_curve]"
+  },
+  {
+   "ref": "Expr.series",
+   "mentions": 24,
+   "kind": "observed",
+   "example": "seen  (self=x + y + 1/x, x, 0, 0, '+', None, 0 : Add, Symbol, int, int, str, NoneType, int) -> 1/x + O(1) (Add)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Segment3D.distance",
+   "mentions": 22,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(0, 0), Point2D(1, 1)), Point2D(0, 0) : Segment2D, Point2D) -> 0 (Zero)  [test_distance_2d]"
+  },
+  {
+   "ref": "Float.__floordiv__",
+   "mentions": 21,
+   "kind": "observed",
+   "example": "seen  (self=x, y : Symbol, Symbol) -> floor(x/y)  [test_floordiv]"
+  },
+  {
+   "ref": "Float.is_Rational",
+   "mentions": 21,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Rational.__mod__",
+   "mentions": 19,
+   "kind": "observed",
+   "example": "seen  (self=0, NonExpr() : Zero, NonExpr) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Expr._eval_nseries",
+   "mentions": 19,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Rational.floor",
+   "mentions": 18,
+   "kind": "observed",
+   "example": "seen  (self=1/6 : Rational) -> 0 (Zero)  [test_pow_im]"
+  },
+  {
+   "ref": "Float.__mod__",
+   "mentions": 16,
+   "kind": "observed",
+   "example": "seen  (self=0.500000000000000, NonExpr() : Float, NonExpr) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Rational.__rfloordiv__",
+   "mentions": 16,
+   "kind": "observed",
+   "example": "seen  (self=x, 3 : Symbol, Integer) -> floor(3/x)  [test_divmod]"
+  },
+  {
+   "ref": "Point3D.dot",
+   "mentions": 16,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(-10, -18), Point2D(175/53, 315/53) : Point2D, Point2D) -> -140 (Integer)  [test_is_tangent]"
+  },
+  {
+   "ref": "Integer.__mod__",
+   "mentions": 15,
+   "kind": "observed",
+   "example": "seen  (self=0, 2 : Zero, int) -> 0 (Zero)  []"
+  },
+  {
+   "ref": "Point.dot",
+   "mentions": 15,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(-10, -18), Point2D(175/53, 315/53) : Point2D, Point2D) -> -140 (Integer)  [test_is_tangent]"
+  },
+  {
+   "ref": "Polygon.distance",
+   "mentions": 15,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Point3D.norm",
+   "mentions": 15,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Rational.__int__",
+   "mentions": 14,
+   "kind": "observed",
+   "example": "seen  (self=-1/2 : Rational) -> 0 (int)  [test_Mod]"
+  },
+  {
+   "ref": "Point.norm",
+   "mentions": 14,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point.__add__",
+   "mentions": 14,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(0, 0), [-1, -2] : Point2D, list) -> Point2D(-1, -2)  [test_curve]"
+  },
+  {
+   "ref": "Mul._eval_nseries",
+   "mentions": 14,
+   "kind": "observed",
+   "example": "seen  (self=_x*y, _x, 0, None, 1 : Mul, Dummy, int, NoneType, One) -> O(1) (Order)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Rational.__new__",
+   "mentions": 14,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.core.numbers.Number'> : type) raised TypeError: expected str|int|long|float|Decimal|Number object but got 'NonBasic'  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Expr.__rfloordiv__",
+   "mentions": 13,
+   "kind": "observed",
+   "example": "seen  (self=x, 3 : Symbol, Integer) -> floor(3/x)  [test_divmod]"
+  },
+  {
+   "ref": "Point.__sub__",
+   "mentions": 13,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(0, 0), Point2D(1, 2) : Point2D, Point2D) -> Point2D(-1, -2)  [test_curve]"
+  },
+  {
+   "ref": "Integer.floor",
+   "mentions": 12,
+   "kind": "observed",
+   "example": "seen  (self=6 : Integer) -> 6 (Integer)  [test_divmod]"
+  },
+  {
+   "ref": "Float.__truediv__",
+   "mentions": 12,
+   "kind": "observed",
+   "example": "seen  (self=1.30000000000000, 2 : Float, Integer) -> 0.650000000000000 (Float)  [test_basic]"
+  },
+  {
+   "ref": "Number.__eq__",
+   "mentions": 12,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Ray.__new__",
+   "mentions": 11,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.line.Line2D'>, Point2D(0, 0), Point2D(1, 1) : type, Point2D, Point2D) -> Line2D(Point2D(0, 0), Point2D(1, 1))  [test_curve]"
+  },
+  {
+   "ref": "Float.__divmod__",
+   "mentions": 10,
+   "kind": "observed",
+   "example": "seen  (self=0, <sympy.core.tests.test_expr.NonBasic object at 0x0000024ACDBD8550> : Zero, NonBasic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Rational.__floor__",
+   "mentions": 10,
+   "kind": "observed",
+   "example": "seen  (self=3/2 : Rational) -> 1 (int)  [test_issue_26206]"
+  },
+  {
+   "ref": "Rational.__divmod__",
+   "mentions": 10,
+   "kind": "observed",
+   "example": "seen  (self=0, <sympy.core.tests.test_expr.NonBasic object at 0x0000024ACDBD8550> : Zero, NonBasic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Mul.__divmod__",
+   "mentions": 10,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point.project",
+   "mentions": 10,
+   "kind": "observed",
+   "example": "seen  (Point2D(0, 0), Point2D(1, 1) : Point2D, Point2D) -> Point2D(0, 0)  [test_arguments]"
+  },
+  {
+   "ref": "Float.__floor__",
+   "mentions": 9,
+   "kind": "observed",
+   "example": "seen  (self=3/2 : Rational) -> 1 (int)  [test_issue_26206]"
+  },
+  {
+   "ref": "Number.__rfloordiv__",
+   "mentions": 9,
+   "kind": "observed",
+   "example": "seen  (self=x, 3 : Symbol, Integer) -> floor(3/x)  [test_divmod]"
+  },
+  {
+   "ref": "Line.__new__",
+   "mentions": 9,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.line.Line2D'>, Point2D(0, 0), Point2D(1, 1) : type, Point2D, Point2D) -> Line2D(Point2D(0, 0), Point2D(1, 1))  [test_curve]"
+  },
+  {
+   "ref": "Segment.contains",
+   "mentions": 9,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(2, 5), Point2D(9, 5)), (2, 5) : Segment2D, tuple) -> True (BooleanTrue)  [test_is_tangent]"
+  },
+  {
+   "ref": "LinearEntity.distance",
+   "mentions": 9,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point.is_collinear",
+   "mentions": 8,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(-2, 0) : Point2D) -> False (bool)  [test_bounds]"
+  },
+  {
+   "ref": "Expr.__eq__",
+   "mentions": 8,
+   "kind": "observed",
+   "example": "seen  (self=Dimension(length, L), Dimension(velocity) : Dimension, Dimension) -> False (bool)  []"
+  },
+  {
+   "ref": "Number.__rdivmod__",
+   "mentions": 8,
+   "kind": "observed",
+   "example": "seen  (self=oo, NonArithmetic() : Infinity, NonArithmetic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Segment.direction",
+   "mentions": 8,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(-2, 0), Point2D(0, 2)) : Segment2D) -> Point2D(2, 2)  [test_bounds]"
+  },
+  {
+   "ref": "LinearEntity.projection",
+   "mentions": 7,
+   "kind": "observed",
+   "example": "seen  (self=Line2D(Point2D(1, 2), Point2D(2, 3)), (1, 2) : Line2D, tuple) -> Point2D(1, 2)  [test_arguments]"
+  },
+  {
+   "ref": "Point.__new__",
+   "mentions": 7,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "S.false",
+   "mentions": 7,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Symbol._eval_nseries",
+   "mentions": 7,
+   "kind": "observed",
+   "example": "seen  (self=_x, _x, 0, None, 1 : Dummy, Dummy, int, NoneType, One) -> _x (Dummy)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Pow._eval_nseries",
+   "mentions": 7,
+   "kind": "observed",
+   "example": "seen  (self=1/_x, _x, 0, None, 1 : Pow, Dummy, int, NoneType, One) -> 1/_x (Pow)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Point.__rmul__",
+   "mentions": 6,
+   "kind": "observed",
+   "example": "seen  (self=Point3D(1, -2, 1), -1/6 : Point3D, Rational) -> Point3D(-1/6, 1/3, -1/6)  [test_plane]"
+  },
+  {
+   "ref": "Point._normalize_dimension",
+   "mentions": 6,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.point.Point'> : type) -> [Point2D(0, 0), Point2D(1, 1)] (list)  [test_curve]"
+  },
+  {
+   "ref": "GeometryEntity.distance",
+   "mentions": 6,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Segment3D.contains",
+   "mentions": 6,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(2, 5), Point2D(9, 5)), (2, 5) : Segment2D, tuple) -> True (BooleanTrue)  [test_is_tangent]"
+  },
+  {
+   "ref": "Float.__ne__",
+   "mentions": 6,
+   "kind": "observed",
+   "example": "seen  (self=6.62607015000000e-31, planck : Float, PhysicalConstant) -> True (bool)  []"
+  },
+  {
+   "ref": "Expr.__mod__",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=-3*im(x)/(100*(re(x)**2 + im(x)**2)), pi/2 : Mul, Mul) -> Mod(-3*im(x)/(100*(re(x)**2 + im(x)**2)), pi/2)  [test_as_leading_term]"
+  },
+  {
+   "ref": "Float.__int__",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=705.6 : Float) -> 705 (int)  [test_as_numer_denom]"
+  },
+  {
+   "ref": "Segment2D.distance",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(0, 0), Point2D(1, 1)), Point2D(0, 0) : Segment2D, Point2D) -> 0 (Zero)  [test_distance_2d]"
+  },
+  {
+   "ref": "Line3D.projection",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=Line2D(Point2D(1, 2), Point2D(2, 3)), (1, 2) : Line2D, tuple) -> Point2D(1, 2)  [test_arguments]"
+  },
+  {
+   "ref": "Segment.length",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(-1, 0), Point2D(1, 0)) : Segment2D) -> 2 (Integer)  [test_construction]"
+  },
+  {
+   "ref": "Ray3D.contains",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(-5, -2), Point2D(-15, -20)), (-90/53, 209/53) : Ray2D, tuple) -> False (bool)  [test_is_tangent]"
+  },
+  {
+   "ref": "SingularityFunction._eval_nseries",
+   "mentions": 5,
+   "kind": "observed",
+   "example": "seen  (self=SingularityFunction(l + x, 0, 1), x, 1, None, 0 : SingularityFunction, Symbol, One, NoneType, Zero) -> l + x (Add)  [test_leading_term]"
+  },
+  {
+   "ref": "Number.__floordiv__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=x, y : Symbol, Symbol) -> floor(x/y)  [test_floordiv]"
+  },
+  {
+   "ref": "Rational.__truediv__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=1, 100000 : One, Integer) -> 1/100000 (Rational)  []"
+  },
+  {
+   "ref": "Integer.__rdivmod__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=0, NonArithmetic() : Zero, NonArithmetic) raised TypeError: unsupported operand type(s) for divmod(): 'NonArithmetic' and 'Zero'  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Number.__floor__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=3/2 : Rational) -> 1 (int)  [test_issue_26206]"
+  },
+  {
+   "ref": "Integer.__ge__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=0, <sympy.core.tests.test_expr.NonBasic object at 0x0000024ACDBD8550> : Zero, NonBasic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "S.true",
+   "mentions": 4,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point3D.distance",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(0, 0), Point2D(-sqrt(3), 0) : Point2D, Point2D) -> sqrt(3) (Pow)  [test_construction]"
+  },
+  {
+   "ref": "Point.affine_rank",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  ( : ) -> 2 (int)  [test_bounds]"
+  },
+  {
+   "ref": "Rational.__ge__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=0, NonExpr() : Zero, NonExpr) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Line2D.distance",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=Line2D(Point2D(1, 2), Point2D(2, 3)), (1, 2) : Line2D, tuple) -> 0 (Zero)  [test_arguments]"
+  },
+  {
+   "ref": "Ray.__sub__",
+   "mentions": 4,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Float.__rmod__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=0.500000000000000, NonArithmetic() : Float, NonArithmetic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Float.is_Float",
+   "mentions": 4,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Pi.negated",
+   "mentions": 4,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float.__sub__",
+   "mentions": 4,
+   "kind": "observed",
+   "example": "seen  (self=1.30000000000000, 2 : Float, Integer) -> -0.700000000000000 (Float)  [test_basic]"
+  },
+  {
+   "ref": "SF._eval_nseries",
+   "mentions": 4,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float.__ge__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=0.500000000000000, <sympy.core.tests.test_expr.NonBasic object at 0x0000024ACDBE08D0> : Float, NonBasic) -> NotImplemented (NotImplementedType)  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Float.is_integer",
+   "mentions": 3,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float._hashable_content",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=6.67430000000000e-11 : Float) -> ((0, 1290997375656627, -84, 51), 53) (tuple)  []"
+  },
+  {
+   "ref": "Expr.is_integer",
+   "mentions": 3,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float._as_mpf_val",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=6.67430000000000e-11, 53 : Float, int) -> (0, 1290997375656627, -84, 51) (tuple)  []"
+  },
+  {
+   "ref": "Line.__sub__",
+   "mentions": 3,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Entity.distance",
+   "mentions": 3,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point3D.__sub__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(0, 0), Point2D(1, 2) : Point2D, Point2D) -> Point2D(-1, -2)  [test_curve]"
+  },
+  {
+   "ref": "Point.scale",
+   "mentions": 3,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Add.as_key",
+   "mentions": 3,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Point3D.__abs__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=Point2D(1, 1) : Point2D) -> sqrt(2) (Pow)  [test_angle_between]"
+  },
+  {
+   "ref": "Segment.__new__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.line.Line2D'>, Point2D(0, 0), Point2D(1, 1) : type, Point2D, Point2D) -> Line2D(Point2D(0, 0), Point2D(1, 1))  [test_curve]"
+  },
+  {
+   "ref": "GeometryEntity.__new__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.core.numbers.Integer'> : type) -> <Integer>  []"
+  },
+  {
+   "ref": "Mod.__new__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (cls=Abs : FunctionClass) -> boltzmann_constant (PhysicalConstant)  []"
+  },
+  {
+   "ref": "LinearEntity.__new__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.curve.Curve'> : type) -> Curve((2*s, s**2), (z, 0, 2))  [test_curve]"
+  },
+  {
+   "ref": "Plane.__new__",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.geometry.plane.Plane'>, Point3D(0, 0, 0), (0, 0, 1), None : type, Point3D, tuple, NoneType) -> Plane(Point3D(0, 0, 0), (0, 0, 1))  [test_subs]"
+  },
+  {
+   "ref": "AtomicExpr._eval_nseries",
+   "mentions": 3,
+   "kind": "observed",
+   "example": "seen  (self=_x, _x, 0, None, 1 : Dummy, Dummy, int, NoneType, One) -> _x (Dummy)  [test_series_expansion_for_uniform_order]"
+  },
+  {
+   "ref": "Expr.__divmod__",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=x, y : Symbol, Symbol) -> (floor(x/y), Mod(x, y)) (tuple)  [test_divmod]"
+  },
+  {
+   "ref": "LinearEntity.contains",
+   "mentions": 2,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "LinearEntity.direction",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=Segment2D(Point2D(-2, 0), Point2D(0, 2)) : Segment2D) -> Point2D(2, 2)  [test_bounds]"
+  },
+  {
+   "ref": "Point.eval_fact",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Line.perpendicular_segment",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=Line3D(Point3D(0, 0, 0), Point3D(1, 1, 1)), Point3D(t, t, t) : Line3D, Point3D) -> Point3D(t, t, t)  [test_arbitrary_point]"
+  },
+  {
+   "ref": "Vector.distance",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float._eval_power",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=1.38064900000000e-20, 4 : Float, Integer) -> 3.63356664923223e-80 (Float)  []"
+  },
+  {
+   "ref": "Float.__rne__",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Integer._hashable_content",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=1/10 : Rational) -> (1, 10) (tuple)  []"
+  },
+  {
+   "ref": "Float.is_Integer",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Floor.floor",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Expr.__rdivmod__",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=x, 3 : Symbol, Integer) -> (floor(3/x), Mod(3, x)) (tuple)  [test_divmod]"
+  },
+  {
+   "ref": "NumberSymbol.__truediv__",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=pi, 180 : Pi, Integer) -> pi/180 (Mul)  []"
+  },
+  {
+   "ref": "Pi.__neg__",
+   "mentions": 2,
+   "kind": "observed",
+   "example": "seen  (self=x : Symbol) -> -x (Mul)  [test_basic]"
+  },
+  {
+   "ref": "Line.parameter",
+   "mentions": 2,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Number.__truediv__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=2, x : Integer, Symbol) -> 2/x (Mul)  [test_basic]"
+  },
+  {
+   "ref": "Float.__rtruediv__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=meter, 1 : Quantity, One) -> 1/meter (Pow)  []"
+  },
+  {
+   "ref": "RationalField.divides",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Number.floor",
+   "mentions": 1,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "RationalField.dfloordiv",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Relational.__ge__",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Float._eval_relation",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Basic.__rfloordiv__",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Rational.is_integer",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Rational.__ne__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=1/1000, milli : Rational, Prefix) -> True (bool)  []"
+  },
+  {
+   "ref": "Float.__new__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.core.numbers.Number'> : type) raised TypeError: expected str|int|long|float|Decimal|Number object but got 'NonBasic'  [test_cooperative_operations]"
+  },
+  {
+   "ref": "Tuple.__new__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (cls=<class 'sympy.core.containers.Tuple'> : type) -> (Dimension(length, L), 1) (Tuple)  []"
+  },
+  {
+   "ref": "Integer.is_integer",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Mul.is_integer",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Poly._eval_nseries",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "DiracDelta._eval_nseries",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=Heaviside((-_w*y - 1)/_w), _w, 2, -_p, 0 : Heaviside, Dummy, Integer, Mul, int) raised PoleError:"
+  },
+  {
+   "ref": "SF.nseries",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "DiracDelta._eval_rewrite_as_SingularityFunction",
+   "mentions": 1,
+   "kind": "indexed_only",
+   "example": null
+  },
+  {
+   "ref": "Expr.lseries",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=x**3, x, 0, '+', None, 0 : Pow, Symbol, int, str, NoneType, int) -> <generator>  [test_as_leading_term_deriv_integral]"
+  },
+  {
+   "ref": "Integer.__int__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=-1 : NegativeOne) -> -1 (int)  [test_leadterm]"
+  },
+  {
+   "ref": "Rational.__rtruediv__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=2, 5 : Integer, Integer) -> 5/2 (Rational)  [test_basic]"
+  },
+  {
+   "ref": "Rational.__trunc__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=-1 : NegativeOne) -> -1 (int)  [test_trunc]"
+  },
+  {
+   "ref": "Point.abs",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  },
+  {
+   "ref": "Ray.__contains__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=Ray2D(Point2D(-5, -2), Point2D(-15, -20)), (-90/53, 209/53) : Ray2D, tuple) -> False (bool)  [test_is_tangent]"
+  },
+  {
+   "ref": "Expr.__mul__",
+   "mentions": 1,
+   "kind": "observed",
+   "example": "seen  (self=kilogram, meter : Quantity, Quantity) -> kilogram*meter (Mul)  []"
+  },
+  {
+   "ref": "Point.__rsub__",
+   "mentions": 1,
+   "kind": "not_in_index",
+   "example": null
+  }
+ ]
+}

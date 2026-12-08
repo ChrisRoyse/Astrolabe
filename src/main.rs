@@ -3,6 +3,7 @@
 mod atom;
 mod base;
 mod card;
+mod checks;
 mod enrich;
 mod fail;
 mod fsv;
@@ -11,6 +12,7 @@ mod history;
 mod kernel;
 mod motifs;
 mod lease;
+mod ledger;
 mod mcp;
 mod mined;
 mod notes;

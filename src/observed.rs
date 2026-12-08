@@ -185,7 +185,7 @@ pub fn lines(s: &Seen, examples: usize) -> Vec<String> {
         out.push(format!("   seen called from  {}", s.callers.iter().take(6).cloned().collect::<Vec<_>>().join(", ")));
     }
     for (args, outcome, test) in s.examples.iter().take(examples) {
-        out.push(format!("   seen  ({args}) {outcome}  [{test}]"));
+        out.push(format!("   seen  ({args}) {outcome}  [{}]", if test.is_empty() { "outside a test" } else { test }));
     }
     out
 }

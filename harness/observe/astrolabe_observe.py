@@ -55,7 +55,7 @@ def show(v):
         s = None
     finally:
         busy[0] = False
-    return s if s is not None and len(s) <= REPR else f"<{type(v).__name__}>"
+    return s if s is not None and len(s) <= REPR and " object at 0x" not in s else f"<{type(v).__name__}>"
 
 
 def span(code):

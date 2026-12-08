@@ -67,8 +67,27 @@ fn listed(p: &Project, side: &Side, kind: &str, area: Option<&str>, what: impl F
     Ok(out)
 }
 
+/// The newest result of each check run here, and the checks CI runs that were not run here.
+fn checks(p: &Project) -> Res<(Vec<String>, Vec<String>)> {
+    let runs = crate::ledger::latest(&p.name)?;
+    let ran: Vec<String> = runs
+        .iter()
+        .take(SHOWN)
+        .map(|r| format!("  {} {}  {}  `{}`{}\n", r.kind, if r.pass { "pass" } else { "FAIL" }, notes::day(r.at), r.command, if r.pass { String::new() } else { format!("  {} findings", r.findings.len()) }))
+        .collect();
+    let ci = crate::checks::ci_commands(&p.root)
+        .iter()
+        .take(SHOWN)
+        .map(|(file, cmd, kind)| format!("  {kind}  `{cmd}`  ({file}){}\n", if runs.iter().any(|r| r.command.contains(cmd.as_str()) || cmd.contains(r.command.as_str())) { "" } else { "  not run here yet" }))
+        .collect();
+    Ok((ran, ci))
+}
+
 fn repository(p: &Project, side: &Side, area: Option<&str>, o: &mut Out) -> Res<()> {
     o.section("recorded problems, not yet marked fixed", problems(p, None, SHOWN)?);
+    let (ran, ci) = checks(p)?;
+    o.section("checks run here, newest result of each", ran);
+    o.section("checks the CI files run", ci);
     let window = side.count("commits");
     let mut fix = Vec::new();
     for f in side.facts("fixprone", 40)? {
@@ -101,6 +120,11 @@ fn one_file(p: &Project, side: &Side, file: &str, o: &mut Out) -> Res<()> {
     let mut lines: Vec<String> = Vec::new();
     for l in problems(p, Some(file), 4)? {
         lines.push(format!("  recorded{}", &l[1..]));
+    }
+    for r in crate::ledger::latest(&p.name)?.iter().filter(|r| !r.pass) {
+        for f in r.findings.iter().filter(|f| f.file == file).take(4) {
+            lines.push(format!("  recorded {} check FAIL {}  {}  (`{}`)\n", r.kind, notes::day(r.at), crate::ledger::line(f), r.command));
+        }
     }
     if let Some(fid) = side.file_id(file) {
         let total = side.file_commits(fid);

@@ -1,4 +1,7 @@
-//! `record`: store an outcome or a decision so later sessions know it.
+//! `record`: store an outcome or a decision so later sessions know it. With `command` and
+//! `output` it takes the run of a check as it happened: what the check is and what it reported
+//! are read from them, the run goes into the ledger, and the answer says what is new since
+//! the run of the same command before it.
 
 use super::Ctx;
 use crate::atom::{self, Found};
@@ -10,7 +13,37 @@ use serde_json::Value;
 
 const KINDS: &[&str] = &["test", "build", "review", "bug", "perf", "decision", "note", "howto", "baseline"];
 
+/// A check as it was run: classify it, read its findings, store it, report the difference.
+fn check(args: &Value, command: &str) -> Res<String> {
+    let ctx = Ctx::open(args)?;
+    let output = args["output"].as_str().unwrap_or("");
+    let Some(kind) = crate::checks::kind_of(command) else {
+        return Ok(Packet::new(Status::Exact, 0, &ctx.p.generation, "not a check this index knows; nothing recorded\n".to_string()).render());
+    };
+    let found = crate::checks::findings(output, &ctx.p.root);
+    let pass = match args["exit"].as_i64() {
+        Some(code) => code == 0,
+        None => found.is_empty() && !args["failed"].as_bool().unwrap_or(false),
+    };
+    let found = if pass { Vec::new() } else { found };
+    let cmd = crate::checks::normal(command, &ctx.p.root);
+    let d = crate::ledger::add(&ctx.p.name, kind, &cmd, pass, &found)?;
+    let mut body = format!("check {kind} {}  {} finding{}  `{cmd}`\n", if pass { "pass" } else { "fail" }, found.len(), if found.len() == 1 { "" } else { "s" });
+    if d.first {
+        body.push_str("first run of this command recorded here\n");
+    } else {
+        body.push_str(&format!("since the run of it before: {} new, {} gone, {} still there\n", d.new.len(), d.gone, d.still));
+        for f in d.new.iter().take(6) {
+            body.push_str(&format!("  new  {}\n", crate::ledger::line(f)));
+        }
+    }
+    Ok(Packet::new(Status::Exact, found.len().max(1), &ctx.p.generation, body).render())
+}
+
 pub fn call(args: &Value) -> Res<String> {
+    if let Some(command) = args["command"].as_str().filter(|c| !c.trim().is_empty()) {
+        return check(args, command);
+    }
     let text = args["text"].as_str().map(str::trim).filter(|t| !t.is_empty()).ok_or_else(|| Fail::new("bad_args", "`text` is required", "say what happened in one or two sentences"))?;
     if text.len() > 600 {
         return Err(Fail::new("bad_args", format!("`text` is {} bytes; the limit is 600", text.len()), "shorten it"));
