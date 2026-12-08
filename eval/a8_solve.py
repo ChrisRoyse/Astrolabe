@@ -6,7 +6,7 @@ local model) starts in a fresh checkout of the parent commit with the commit's t
 place, is told what to do and how to run the tests, and edits the source. Afterwards the
 commit's tests are put back exactly as the authors wrote them and run: solved means they pass.
   copilot   the owner's harness with Astrolabe's tools, its section of the system prompt, and
-            this repository's extension (harness/pi/astrolabe.ts) injecting its answers; the
+            this repository's extension (harness/pi/astrolabe/) injecting its answers; the
             checkout is indexed first
   tools     the same with the automatic injection switched off
   without   the same harness with no Astrolabe server, no extension and the earlier system prompt
@@ -41,7 +41,7 @@ AGENT_SRC = os.environ.get("SOLVE_AGENT_SRC", r"C:\code\qwen4\agent")
 AGENT_WITH = os.path.join(SOLVE, "agent-with")
 AGENT_WITHOUT = os.path.join(SOLVE, "agent-without")
 MEMORY = os.path.join(SOLVE, "agent-memory")
-HARNESS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness", "pi", "astrolabe.ts")
+HARNESS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness", "pi", "astrolabe")
 TIMEOUT = int(os.environ.get("SOLVE_TIMEOUT", "900"))
 # Node is started directly: through `pi.cmd`, cmd.exe cuts the prompt at its first line break.
 CLI = os.path.join(os.environ.get("APPDATA", ""), "npm", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js")
@@ -77,9 +77,15 @@ def prepare_agents():
         entry = json.load(open(os.path.join(AGENT_SRC, "mcp.json"), encoding="utf-8")).get("mcpServers", {}).get("astrolabe", {"exposure": "direct", "timeout": 180})
         servers = {"astrolabe": dict(entry, command=BIN.replace("\\", "/"))} if with_astrolabe else {}
         json.dump({"mcpServers": servers}, open(os.path.join(dest, "mcp.json"), "w"), indent=1)
-        ext = os.path.join(dest, "extensions", "astrolabe.ts")
+        # Whatever the owner has installed (one file, or a folder) is replaced by this repository's extension.
+        for old in ("astrolabe.ts", "astrolabe", "astrolabe.bak"):
+            path = os.path.join(dest, "extensions", old)
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            elif os.path.exists(path):
+                os.remove(path)
         if with_astrolabe:
-            shutil.copyfile(HARNESS, ext)
+            shutil.copytree(HARNESS, os.path.join(dest, "extensions", "astrolabe"))
             if PROTOCOL:  # the section under test replaces the installed Astrolabe section
                 f = os.path.join(dest, "APPEND_SYSTEM.md")
                 text = open(f, encoding="utf-8").read()
@@ -87,8 +93,6 @@ def prepare_agents():
                 swapped = re.sub(r"(?ms)^# Astrolabe.*?(?=^# |\Z)", lambda _m: new, text, count=1)
                 open(f, "w", encoding="utf-8").write(swapped if swapped != text else text.rstrip() + "\n\n" + new)
         else:
-            if os.path.exists(ext):
-                os.remove(ext)
             before = [f for f in os.listdir(AGENT_SRC) if f.startswith("APPEND_SYSTEM.md.bak")]
             if before:  # the system prompt as it was before Astrolabe's section was added
                 shutil.copyfile(os.path.join(AGENT_SRC, sorted(before)[0]), os.path.join(dest, "APPEND_SYSTEM.md"))
@@ -301,7 +305,7 @@ def main(tasks_file, python, out, n):
         return {"mean": round(sum(d) / len(d), 4), "ci95": [round(means[50], 4), round(means[1949], 4)], "n": len(d)}
 
     report = {"suite": "A8 solving arm", "repository": root, "model": "qwen4-35b-a3b via the Pi harness", "seed": SEED, "timeout_s": TIMEOUT,
-              "hidden_tests": HIDDEN, "agent_source": AGENT_SRC, "extension": "harness/pi/astrolabe.ts of this repository", "notes_carry_between_tasks": LEARN, "arms": {a: summary(a) for a in ARMS},
+              "hidden_tests": HIDDEN, "agent_source": AGENT_SRC, "extension": "harness/pi/astrolabe/ of this repository", "notes_carry_between_tasks": LEARN, "arms": {a: summary(a) for a in ARMS},
               "differences": {f"{a}_minus_{b}": {k: paired(a, b, k) for k in ("solved", "tokens", "seconds")} for a, b in (("copilot", "without"), ("copilot", "tools"), ("tools", "without")) if a in ARMS and b in ARMS},
               "sealed": "web tools, network commands and git commands that read other commits are refused for every arm (eval/sealed.ts)",
               "caveat": "one run per task and arm; tasks are from one repository's history", "runs": rows}

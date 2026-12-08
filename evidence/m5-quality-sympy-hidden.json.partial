@@ -34,6 +34,57 @@
     "sympy/core/numbers.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 2516309,
+   "turns": 52,
+   "tool_calls": 63,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 306.1,
+   "tests_edited": false,
+   "source_lines_changed": 14,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.45s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1343168,
+   "turns": 40,
+   "tool_calls": 45,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 135.0,
+   "tests_edited": false,
+   "source_lines_changed": 55,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.74s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true
   }
  ]
 }

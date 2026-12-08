@@ -40,12 +40,15 @@ Write-Host "  { `"mcpServers`": { `"astrolabe`": { `"command`": `"$json`", `"arg
 Write-Host ''
 Write-Host 'The server answers for the indexed project that contains its working directory; pass `project` to name another.'
 Write-Host ''
-$ext = Join-Path $repo 'harness\pi\astrolabe.ts'
+$ext = Join-Path $repo 'harness\pi\astrolabe'
 if ($PiAgent -and (Test-Path (Join-Path $PiAgent 'extensions'))) {
-    $to = Join-Path $PiAgent 'extensions\astrolabe.ts'
-    if (Test-Path $to) { Copy-Item $to "$to.bak" -Force }
-    Copy-Item $ext $to -Force
-    Write-Host "Pi coding harness: installed the extension at $to (the earlier copy, if any, is astrolabe.ts.bak)."
+    $to = Join-Path $PiAgent 'extensions\astrolabe'
+    # The extension used to be one file; it must not stay beside the folder or it would load twice.
+    $old = Join-Path $PiAgent 'extensions\astrolabe.ts'
+    if (Test-Path $old) { Move-Item $old "$old.bak" -Force }
+    if (Test-Path $to) { Remove-Item "$to.bak" -Recurse -Force -ErrorAction SilentlyContinue; Move-Item $to "$to.bak" -Force }
+    Copy-Item $ext $to -Recurse -Force
+    Write-Host "Pi coding harness: installed the extension at $to (the earlier copy, if any, is beside it with .bak)."
     Write-Host '  It reads each turn of the agent and puts the index''s answer before its next one. ASTROLABE_COPILOT=off disables it.'
 } else {
     Write-Host 'Pi coding harness: re-run with -PiAgent <agent directory> to install the extension, or copy'
