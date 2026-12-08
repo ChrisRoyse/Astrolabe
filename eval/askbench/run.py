@@ -37,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,11 +66,21 @@ Ask what you need to know before you change anything: a question the layer can a
 Do not guess what code returns when you can ask. You have {q} questions and {s} submissions. Tests you cannot see decide whether a change is right."""
 
 
+class ModelError(Exception):
+    """The endpoint refused or could not be reached: said in the row, never swallowed."""
+
+
 def ask_model(messages):
     body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": MAXTOK, "temperature": 0.2}).encode()
     req = urllib.request.Request(BASE + "/chat/completions", body, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
-        out = json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            out = json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = e.read()[:300].decode("utf-8", "replace").strip()
+        raise ModelError(f"the endpoint answered {e.code}: {detail}") from None
+    except urllib.error.URLError as e:
+        raise ModelError(f"the endpoint could not be reached: {e.reason}") from None
     return out["choices"][0]["message"].get("content") or ""
 
 
@@ -135,7 +146,11 @@ def one(task, python, arm, model):
         messages = [{"role": "system", "content": RULES.format(q=QUESTIONS, s=SUBMITS)}, {"role": "user", "content": f"{task['prompt']}\n\n{shown}"}]
         log, asked, submits, solved, earlier = [], 0, 0, False, []
         for _ in range(QUESTIONS + SUBMITS + 4):
-            reply = model(messages)
+            try:
+                reply = model(messages)
+            except ModelError as e:
+                log.append({"form": "model_error", "error": str(e)[:400]})
+                break
             messages.append({"role": "assistant", "content": reply})
             kind, a, b = parse(reply)
             if kind == "ask" and asked < QUESTIONS:
@@ -180,8 +195,10 @@ def one(task, python, arm, model):
                 log.append({"form": "malformed", "reply": reply[:200]})
                 messages.append({"role": "user", "content": "That was not one of the allowed replies (or its budget is spent). Send exactly one ASK line, or SUBMIT with the whole file."})
         qs = [l for l in log if l["form"] in ("eval", "source", "uses")]
+        errs = [l["error"] for l in log if l["form"] == "model_error"]
         return {"arm": arm, "solved": solved, "questions": len(qs), "answerable": sum(l["answerable"] for l in qs), "submits": submits,
-                "asked_before_first_submit": next((i for i, l in enumerate(log) if l["form"] == "submit"), len(log)), "log": log}
+                "asked_before_first_submit": next((i for i, l in enumerate(log) if l["form"] == "submit"), len(log)),
+                "error": errs[-1] if errs else None, "log": log}
     finally:
         shutil.rmtree(tree, ignore_errors=True)
 
