@@ -4,6 +4,8 @@ mod atom;
 mod base;
 mod card;
 mod checks;
+mod cover;
+mod cover_run;
 mod enrich;
 mod fail;
 mod fsv;
@@ -35,7 +37,8 @@ astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
 astrolabe forget <project>               delete a project's index and sidecar
-astrolabe observe <project> --python <exe> [-- <pytest args>]   run the tests and record what the code did (Python)
+astrolabe observe <project> --python <exe> | --cargo | --go | --node | --lcov <file>  [-- <test arguments>]
+                                         run the tests and record what the code did
 astrolabe projects                       list indexed projects
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
 astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard, enrich, history)

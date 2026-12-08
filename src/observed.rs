@@ -115,7 +115,7 @@ pub fn ingest(project: &str, report: &Value) -> Res<(usize, usize)> {
 }
 
 /// Hash of lines `first..=last` (1-based), each stripped on the right: the observer's own form.
-fn hash_of(lines: &[&str], first: usize, last: usize) -> Option<String> {
+pub fn hash_of(lines: &[&str], first: usize, last: usize) -> Option<String> {
     if first == 0 || last < first || last > lines.len() {
         return None;
     }

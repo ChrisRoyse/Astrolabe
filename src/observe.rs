@@ -9,12 +9,28 @@ use crate::{base, observed, paths};
 use std::process::Command;
 
 const PLUGIN: &str = include_str!("../harness/observe/astrolabe_observe.py");
-const USAGE: &str = "usage: astrolabe observe <project> --python <interpreter> [-- <pytest arguments>]\n       astrolabe observe <project> --ingest <report.json>";
+const USAGE: &str = "usage: astrolabe observe <project> --python <interpreter> [-- <pytest arguments>]   Python: calls, callers, values
+       astrolabe observe <project> --cargo [-- <cargo test arguments>]              Rust: which tests reach which functions
+       astrolabe observe <project> --go [-- <go test arguments>]                    Go: functions reached
+       astrolabe observe <project> --node -- <test command>                         JavaScript run by Node: functions reached
+       astrolabe observe <project> --lcov <file> [--label <text>]                   any language: an LCOV report
+       astrolabe observe <project> --ingest <report.json>";
 
 pub fn run(args: &[String]) -> Res<String> {
     let name = args.first().filter(|a| !a.starts_with("--")).ok_or_else(|| Fail::new("bad_args", USAGE, "name an indexed project"))?;
     let p = base::resolve(Some(name))?;
     let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1));
+    let has = |flag: &str| args.iter().any(|a| a == flag);
+    let tail: Vec<&String> = args.iter().position(|a| a == "--").map(|i| args[i + 1..].iter().collect()).unwrap_or_default();
+    if has("--cargo") {
+        return crate::cover_run::cargo(&p, &tail);
+    } else if has("--go") {
+        return crate::cover_run::go(&p, &tail);
+    } else if has("--node") {
+        return crate::cover_run::node(&p, &tail);
+    } else if let Some(file) = after("--lcov") {
+        return crate::cover_run::lcov_file(&p, file, after("--label").map(String::as_str).unwrap_or("a coverage run"));
+    }
     let report = if let Some(file) = after("--ingest") {
         std::path::PathBuf::from(file)
     } else {

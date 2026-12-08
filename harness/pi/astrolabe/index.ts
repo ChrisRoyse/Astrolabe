@@ -51,6 +51,7 @@ import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, NAME, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, COMMON, MEMBER, OWNS, WONDERS, ASKS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
 import type { Kind } from "./lib.ts";
+import { Loop } from "./loop.ts";
 
 export default function (pi: ExtensionAPI) {
 	if (!existsSync(EXE)) return;
@@ -65,6 +66,7 @@ export default function (pi: ExtensionAPI) {
 	const seen = new Set<string>(); // files the model has opened or changed
 	const told = new Set<string>(); // lines and names already given
 	const edited = new Set<string>(); // files changed since a test command last ran
+	const loop = new Loop(); // the newest answer of each check, and whether the check itself was changed
 	const changed = new Set<string>(); // files changed in this session
 	const failing = new Map<string, string>(); // command -> receipt of the code it failed in
 	const marks: { kind: Kind; files: string[]; used: boolean }[] = []; // injections and the files they named
@@ -204,6 +206,7 @@ export default function (pi: ExtensionAPI) {
 			touch(file);
 			edited.add(file);
 			changed.add(file);
+			loop.noteEdit(file);
 			const impact = call(ctx.cwd, "impact", { files: [file], budget_tokens: 300 });
 			const lines = sections(call(ctx.cwd, "check", { files: [file], budget_tokens: 300 }), /^(usually changes too|departs from a convention)/, 2).filter((l) => ![...changed, ...seen].some((f) => l.startsWith(f)));
 			const give = [...fresh(lines), ...freshTests(sections(impact, /^tests to run/, 2))];
@@ -279,7 +282,9 @@ export default function (pi: ExtensionAPI) {
 			// Every check the model runs goes into the ledger; findings that were not there in the run before come back.
 			const ck = shell && !off.has("failure") ? call(ctx.cwd, "record", { command: cmd, output: out.slice(-6000), failed: FAILED.test(out) }, 3000) : null;
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
-			if (news.length) add = admit("failure", `[astrolabe] not reported by the run of this check before your last changes:\n${news.join("\n")}`);
+			const judged = ck ? loop.noteCheck(ck.text) : undefined;
+			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
+			if (news.length && !add) add = admit("failure", `[astrolabe] not reported by the run of this check before your last changes:\n${news.join("\n")}`);
 			if (!add) {
 				const m = shell ? cmd.match(SHELL_SEARCH) : null;
 				const name = nameIn(shell ? (m?.[1] ?? m?.[2] ?? m?.[3] ?? "") : String(input.pattern ?? ""));
@@ -372,6 +377,8 @@ export default function (pi: ExtensionAPI) {
 				);
 			}
 		}
+		const no = loop.stillNo();
+		if (no.length) asks.push(`${no.join(" ")} Fix the code and run it again, or say plainly in your answer that it still fails; do not report the work as done.`);
 		if (fixedThisRun) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");
 		if (!asks.length) return;
 		nudged = true;
@@ -385,7 +392,7 @@ export default function (pi: ExtensionAPI) {
 		for (const m of marks) if (!m.used && m.files.some((f) => changed.has(f))) (m.used = true), (by[m.kind].used += 1);
 		try {
 			mkdirSync(join(LOG, ".."), { recursive: true });
-			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by })}\n`);
+			appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), cwd: ctx.cwd, chars: used, fixed, changed: changed.size, off: [...off], by, loop: loop.counts })}\n`);
 		} catch {}
 		marks.length = 0;
 	});
