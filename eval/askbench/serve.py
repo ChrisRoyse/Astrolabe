@@ -29,6 +29,9 @@ FAMILY, REPO = sys.argv[1], sys.argv[2]
 PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 9940
 CONTEXT = {"sigma": 8192, "flung": 4096, "dream": 2048, "llada": 4096}[FAMILY]
 STEPS = int(sys.argv[4]) if len(sys.argv) > 4 else {"sigma": 32, "flung": 32, "dream": 256, "llada": 128}[FAMILY]
+# The sigma card's few-step table: (classifier-free guidance, score temperature) per step
+# budget. A budget the table does not list keeps the 32-step settings, its full-budget recipe.
+SIGMA_STEP_TABLE = {4: (2.0, 0.8), 8: (3.0, 0.6), 16: (3.0, 0.4), 32: (3.0, 0.3)}
 
 tok = AutoTokenizer.from_pretrained(REPO, trust_remote_code=True)
 model = AutoModel.from_pretrained(REPO, trust_remote_code=True, torch_dtype=torch.bfloat16).cuda().eval()
@@ -42,7 +45,8 @@ def generate(messages, max_new):
         room = CONTEXT - ids.shape[1] - 8
         if room < 32:
             return None, ids.shape[1], 0
-        out, _nfe = model.generate(ids, max_new_tokens=min(max_new, room), sampler="ddim", time_schedule="log_snr", steps=STEPS, block_length=32, guidance_scale=3.0, score_temp=0.3)
+        guidance, score_temp = SIGMA_STEP_TABLE.get(STEPS, (3.0, 0.3))
+        out, _nfe = model.generate(ids, max_new_tokens=min(max_new, room), sampler="ddim", time_schedule="log_snr", steps=STEPS, block_length=32, guidance_scale=guidance, score_temp=score_temp)
         new = out[0, ids.shape[1]:]
         return tok.decode(new, skip_special_tokens=True), ids.shape[1], int(new.shape[0])
     if FAMILY == "flung":
