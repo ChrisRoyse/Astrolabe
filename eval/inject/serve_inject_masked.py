@@ -38,6 +38,9 @@ print("loaded", REPO, "VRAM MiB", torch.cuda.max_memory_allocated() // 2**20, fl
 
 class Inject:
     def __init__(self, spec, prompt_len):
+        if "text" in spec:  # text placed from reply position `at`, tokenized here
+            ids = tok(spec["text"], add_special_tokens=False)["input_ids"]
+            spec = dict(spec, targets=[[int(spec.get("at", 0)) + i, t] for i, t in enumerate(ids)])
         self.mode, self.w = spec["mode"], float(spec.get("weight", 0))
         self.scale = float(spec.get("scale", 0))  # injection guidance (LLaDA only), see masked.llada
         self.lo, self.hi = spec["steps"]
