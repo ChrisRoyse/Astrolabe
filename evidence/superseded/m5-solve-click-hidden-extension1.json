@@ -361,6 +361,8 @@
  ],
  "why_superseded": [
   "A transcript read afterwards showed the agent fetching the upstream fix from GitHub with curl and applying it, so `solved` here does not measure solving. Later runs are sealed (eval/sealed.ts).",
-  "Notes recorded by the injected arm in an earlier run of the same tasks were still on disk (notes outlive `forget`), so its briefs may have carried failures from that run. Later runs delete the notes file."
+  "Notes recorded by the injected arm in an earlier run of the same tasks were still on disk (notes outlive `forget`), so its briefs may have carried failures from that run. Later runs delete the notes file.",
+  "The task prompt was passed through pi.cmd, and cmd.exe cut it at its first line break: the agent saw only the commit subject, not the body or the instructions. This also holds for the earlier visible-test run (m4-a8-solve-click-run1-partial.json), where the test command was on a later line.",
+  "The injected arms ran in the owner's agent directory; a memory an agent saved in one run was read by later runs. Later runs use private copies with the memory folder reset before each run."
  ]
 }

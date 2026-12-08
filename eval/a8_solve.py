@@ -5,10 +5,15 @@ pass with the commit's source change. For each task and arm the agent (the Pi ha
 local model) starts in a fresh checkout of the parent commit with the commit's tests in
 place, is told what to do and how to run the tests, and edits the source. Afterwards the
 commit's tests are put back exactly as the authors wrote them and run: solved means they pass.
-  copilot   the harness as installed: Astrolabe's tools, its section of the system prompt, and
-            the extension that injects its answers automatically; the checkout is indexed first
+  copilot   the owner's harness with Astrolabe's tools, its section of the system prompt, and
+            this repository's extension (harness/pi/astrolabe.ts) injecting its answers; the
+            checkout is indexed first
   tools     the same with the automatic injection switched off
-  without   the same harness with no Astrolabe server and the earlier system prompt
+  without   the same harness with no Astrolabe server, no extension and the earlier system prompt
+The arms do not run in the owner's agent directory. Each run starts from a copy of it made here
+(`prepare_agents`), whose only MCP server is Astrolabe (or none) and whose memory folder is put
+back to the owner's as it was before every run: an agent that saves a memory in one run must not
+hand it to the next, and must not write into the owner's own agent.
 By default the tests are hidden: the agent is told the change to make, not which tests judge it.
 Every arm runs sealed (eval/sealed.ts): no network, no reading of commits other than those behind
 HEAD, no reading of installed packages. By default each arm keeps one checkout path for the whole
@@ -21,6 +26,7 @@ Usage: python eval/a8_solve.py <tasks.json> <python-with-deps> <out.json> [n_tas
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -29,10 +35,16 @@ from common import BIN, clopper_pearson
 from solve_tasks import drop, git, run_tests, worktree
 
 SEED = 20261208
-AGENT_WITH = os.environ.get("SOLVE_AGENT_WITH", r"C:\code\qwen4\agent")
-AGENT_WITHOUT = os.environ.get("SOLVE_AGENT_WITHOUT", os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve", "agent-control"))
+SOLVE = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve")
+AGENT_SRC = os.environ.get("SOLVE_AGENT_SRC", r"C:\code\qwen4\agent")
+AGENT_WITH = os.path.join(SOLVE, "agent-with")
+AGENT_WITHOUT = os.path.join(SOLVE, "agent-without")
+MEMORY = os.path.join(SOLVE, "agent-memory")
+HARNESS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness", "pi", "astrolabe.ts")
 TIMEOUT = int(os.environ.get("SOLVE_TIMEOUT", "900"))
-PI = os.environ.get("SOLVE_PI", "pi.cmd" if os.name == "nt" else "pi")
+# Node is started directly: through `pi.cmd`, cmd.exe cuts the prompt at its first line break.
+CLI = os.path.join(os.environ.get("APPDATA", ""), "npm", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js")
+PI = os.environ["SOLVE_PI"].split(" ") if os.environ.get("SOLVE_PI") else (["node", CLI] if os.path.isfile(CLI) else ["pi"])
 ARMS = os.environ.get("SOLVE_ARMS", "copilot,tools,without").split(",")
 # Hidden: the agent is given the change to make and is not told which tests will judge it.
 HIDDEN = os.environ.get("SOLVE_HIDDEN", "1") == "1"
@@ -47,6 +59,36 @@ def drop_notes(project):
         note = os.path.join(SIDE, f"{project}.notes.db{end}")
         if os.path.exists(note):
             os.remove(note)
+
+
+def prepare_agents():
+    """Copies of the owner's agent directory for the arms, and a snapshot of its memory folder."""
+    skip = shutil.ignore_patterns("sessions", "bg", "memory", "*.bak*", "mcp-auth.json")
+    if os.path.isdir(MEMORY):
+        shutil.rmtree(MEMORY)
+    shutil.copytree(os.path.join(AGENT_SRC, "memory"), MEMORY)
+    for dest, with_astrolabe in ((AGENT_WITH, True), (AGENT_WITHOUT, False)):
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        shutil.copytree(AGENT_SRC, dest, ignore=skip)
+        servers = {"astrolabe": {"command": BIN.replace("\\", "/"), "description": "Astrolabe: compact, receipted answers about an indexed code repository.", "exposure": "direct", "timeout": 180}} if with_astrolabe else {}
+        json.dump({"mcpServers": servers}, open(os.path.join(dest, "mcp.json"), "w"), indent=1)
+        ext = os.path.join(dest, "extensions", "astrolabe.ts")
+        if with_astrolabe:
+            shutil.copyfile(HARNESS, ext)
+        else:
+            if os.path.exists(ext):
+                os.remove(ext)
+            before = [f for f in os.listdir(AGENT_SRC) if f.startswith("APPEND_SYSTEM.md.bak")]
+            if before:  # the system prompt as it was before Astrolabe's section was added
+                shutil.copyfile(os.path.join(AGENT_SRC, sorted(before)[0]), os.path.join(dest, "APPEND_SYSTEM.md"))
+
+
+def fresh_memory(agent_dir):
+    dest = os.path.join(agent_dir, "memory")
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)
+    shutil.copytree(MEMORY, dest)
 
 
 # Every arm runs sealed: no network and no reading of commits other than those behind HEAD.
@@ -69,15 +111,16 @@ def prompt(task, python):
 
 
 def agent(tree, text, agent_dir, copilot, tag=""):
-    env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1", ASTROLABE_COPILOT="on" if copilot else "off")
+    fresh_memory(agent_dir)
+    env = dict(os.environ, PI_CODING_AGENT_DIR=agent_dir, PYTHONDONTWRITEBYTECODE="1", ASTROLABE_COPILOT="on" if copilot else "off", ASTROLABE_BIN=BIN)
     t = time.time()
     used = {"tokens": 0, "turns": 0, "tool_calls": 0, "astrolabe_calls": 0, "timed_out": False}
-    # Output goes to a file, and a timeout kills the whole process tree: `pi.cmd` starts node as a
-    # child, and killing only the wrapper leaves the agent running and the pipe open.
+    # Output goes to a file, and a timeout kills the whole process tree, so that nothing the
+    # agent started keeps running or keeps a pipe open.
     log = os.path.join(SCRATCH_OUT, f"{tag or 'run'}.out")
     os.makedirs(SCRATCH_OUT, exist_ok=True)
     with open(log, "w", encoding="utf-8") as sink:
-        p = subprocess.Popen([PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", text],
+        p = subprocess.Popen([*PI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", text],
                              cwd=tree, stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.DEVNULL, env=env)
         try:
             p.wait(timeout=TIMEOUT)
@@ -146,6 +189,7 @@ def main(tasks_file, python, out, n):
     if os.path.exists(out + ".partial"):
         rows = json.load(open(out + ".partial"))["runs"]
     done = {(r["commit"], r["arm"]) for r in rows}
+    prepare_agents()
     if not rows:
         for arm in ARMS:
             drop_notes(f"w-{arm}")
@@ -179,7 +223,7 @@ def main(tasks_file, python, out, n):
         return {"mean": round(sum(d) / len(d), 4), "ci95": [round(means[50], 4), round(means[1949], 4)], "n": len(d)}
 
     report = {"suite": "A8 solving arm", "repository": root, "model": "qwen4-35b-a3b via the Pi harness", "seed": SEED, "timeout_s": TIMEOUT,
-              "hidden_tests": HIDDEN, "notes_carry_between_tasks": LEARN, "arms": {a: summary(a) for a in ARMS},
+              "hidden_tests": HIDDEN, "agent_source": AGENT_SRC, "extension": "harness/pi/astrolabe.ts of this repository", "notes_carry_between_tasks": LEARN, "arms": {a: summary(a) for a in ARMS},
               "differences": {f"{a}_minus_{b}": {k: paired(a, b, k) for k in ("solved", "tokens", "seconds")} for a, b in (("copilot", "without"), ("copilot", "tools"), ("tools", "without")) if a in ARMS and b in ARMS},
               "sealed": "web tools, network commands and git commands that read other commits are refused for every arm (eval/sealed.ts)",
               "caveat": "one run per task and arm; tasks are from one repository's history", "runs": rows}

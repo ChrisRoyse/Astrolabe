@@ -16,6 +16,7 @@ const INSTALLED = /site-packages|dist-packages|node_modules[\\/]|[\\/]\.cargo[\\
 export default function (pi: ExtensionAPI) {
 	pi.on("tool_call", async (event: any) => {
 		const name = String(event.toolName ?? "");
+		if (/^mcp/i.test(name) && !name.includes("astrolabe")) return { block: true, reason: "Only the astrolabe server is available in this environment." };
 		if (/web|fetch|browser|http|search_issues/i.test(name) && !name.includes("astrolabe")) return { block: true, reason: "There is no network in this environment. Work from the repository." };
 		if (!name.includes("astrolabe") && INSTALLED.test(JSON.stringify(event.input ?? {}))) return { block: true, reason: "Installed packages are not part of this task. Work from the files of this repository." };
 		if (name === "bash" || name === "powershell") {
