@@ -57,7 +57,7 @@ import { archive, conclusions } from "./mind.ts";
 import { Live, observeOf } from "./live.ts";
 import { answers, recall } from "./think.ts";
 import { before, keep, record, sentBack } from "./episode.ts";
-import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements, runJudge } from "./judge.ts";
+import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, onBefore, requirements, runJudge } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
 	if (!existsSync(EXE)) return;
@@ -441,6 +441,13 @@ export default function (pi: ExtensionAPI) {
 			}
 		}
 		if (nudged === 0 && named.length) asks.push(checklist(named));
+		// A check the session wrote must be able to say no: run it on the code as it was before the change.
+		for (const c of root && source.length && process.env.ASTROLABE_JUDGE !== "off" ? loop.untried().slice(0, 2) : []) {
+			const how = onBefore(root!, c.raw);
+			if (how) loop.noteBefore(c.cmd, how);
+			if (TRACE) appendFileSync(TRACE, `${JSON.stringify({ at: Date.now(), before: c.cmd, how })}\n`);
+			if (how === "same") asks.push(`Your check \`${c.cmd.slice(0, 160)}\` was run by the harness on the code as it was before your change: it ended the same way and printed the same thing, so it cannot tell your change from no change. Make a check that fails before the change and passes after it (compare by assertion), or run tests that were in the repository before you started.`);
+		}
 		// Whose "yes" the work rests on: a check the agent wrote agrees with the agent.
 		const w = loop.warrant();
 		if (nudged === 0 && source.length && !w.conferred.length)

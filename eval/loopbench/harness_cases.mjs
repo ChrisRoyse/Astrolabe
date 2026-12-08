@@ -108,4 +108,45 @@ it("the tests a command ran can be run again under the observer", () => {
 	assert.equal(observeOf("ls"), null);
 });
 
+// A check must be able to say no: a real repository, a real change, three checks the session wrote.
+const { onBefore } = await mod("judge.ts");
+const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+const { tmpdir } = await import("node:os");
+const { spawnSync } = await import("node:child_process");
+it("a check the session wrote is run on the code before the change", () => {
+	const root = mkdtempSync(join(tmpdir(), "lb-before-"));
+	const git = (...a) => assert.equal(spawnSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@localhost", ...a]).status, 0);
+	try {
+		writeFileSync(join(root, "calc.py"), "def half(x):\n    return x // 2\n");
+		git("init", "-q");
+		git("add", "-A");
+		git("commit", "-q", "-m", "as given");
+		writeFileSync(join(root, "calc.py"), "def half(x):\n    return x / 2\n"); // the change
+		writeFileSync(join(root, "asserts.py"), "import calc\nassert calc.half(3) == 1.5\nprint('ok')\n");
+		writeFileSync(join(root, "blind.py"), "import calc\ncalc.half(4)\nprint('ok')\n");
+		writeFileSync(join(root, "prints.py"), "import calc\nprint(calc.half(3))\n");
+		assert.equal(onBefore(root, "python asserts.py"), "fails");
+		assert.equal(onBefore(root, "python blind.py"), "same");
+		assert.equal(onBefore(root, "python prints.py"), "differs");
+		assert.equal(onBefore(root, 'python -c "import calc; assert calc.half(3) == 1.5"'), "fails");
+		assert.equal(onBefore(root, "python no_such_file.py"), null); // it does not pass now: no answer
+		assert.equal(spawnSync("git", ["-C", root, "worktree", "list"], { encoding: "utf8" }).stdout.trim().split("\n").length, 1); // nothing left behind
+		assert.equal(spawnSync("git", ["-C", root, "status", "--porcelain"], { encoding: "utf8" }).stdout.includes("calc.py"), true); // the change is still there
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+it("what the test found goes into the account of the attempt", () => {
+	const l = new Loop();
+	l.noteEdit("asserts.py", true);
+	l.noteCheck(pk("pass", "python asserts.py"), "python asserts.py");
+	assert.deepEqual(l.untried(), [{ cmd: "python asserts.py", raw: "python asserts.py" }]);
+	l.noteBefore("python asserts.py", "fails");
+	assert.deepEqual(l.untried(), []);
+	assert.ok(l.summary()[0].endsWith("passed [a check the session wrote itself] (it fails on the code as it was before the change)"));
+	l.noteCheck(pk("pass", "python asserts.py"), "python asserts.py"); // run again unchanged: not tried again
+	assert.deepEqual(l.untried(), []);
+});
+
 console.log(`${passed} cases passed`);

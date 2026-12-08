@@ -15,6 +15,9 @@
  *    for another.
  */
 import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
 /** The separate things a task asks for: the parts of its title, and body lines that state a case. */
 export function requirements(task: string): string[] {
@@ -47,6 +50,45 @@ export const CHANGED_BEFORE_ANY_NO =
 
 export function checklist(items: string[]): string {
 	return `The task names ${items.length === 1 ? "this" : "these"}:\n${items.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}\nFor each, a command you ran in this session should show it holds now, for every kind of input it covers. If one is not shown, show it or say plainly that it is not covered.`;
+}
+
+/**
+ * A check must be able to say no. A check the session wrote passes after the change; whether it
+ * means anything depends on how it ends on the code as it was before. The harness runs it there
+ * (a second checkout of HEAD, with the check's own script copied in) and compares: it fails
+ * before (it can tell the change from no change), it ends and prints the same (it cannot), or
+ * it prints something else without failing. Null when no answer could be had.
+ */
+export function onBefore(root: string, raw: string, timeoutMs = 90_000): "fails" | "same" | "differs" | null {
+	const sh = (cmd: string, cwd: string) => spawnSync("bash", ["-c", cmd], { cwd, timeout: timeoutMs, encoding: "utf8", windowsHide: true, maxBuffer: 16_000_000 });
+	const tmp = mkdtempSync(join(tmpdir(), "astrolabe-before-"));
+	const there = join(tmp, "t");
+	try {
+		if (spawnSync("git", ["-C", root, "worktree", "add", "--detach", "-f", there, "HEAD"], { timeout: 60_000, windowsHide: true }).status !== 0) return null;
+		// Scripts the command names that the session wrote (they are not in HEAD) go along.
+		for (const m of raw.matchAll(/[\w.\/\\-]+\.(?:py|sh|js|mjs|ts|rb|go|rs)\b/g)) {
+			const rel = m[0].replace(/\\/g, "/");
+			if (!/^([A-Za-z]:|\/)/.test(rel) && existsSync(join(root, rel)) && !existsSync(join(there, rel))) {
+				mkdirSync(dirname(join(there, rel)), { recursive: true });
+				copyFileSync(join(root, rel), join(there, rel));
+			}
+		}
+		// The command may name the checkout by its full path, in any of the ways a shell here writes one.
+		const fwd = (p: string) => p.replace(/\\/g, "/");
+		const posix = (p: string) => fwd(p).replace(/^([A-Za-z]):/, (_m, d) => `/${d.toLowerCase()}`);
+		let moved = raw;
+		for (const [a, b] of [[root, there], [fwd(root), fwd(there)], [posix(root), posix(there)]]) moved = moved.split(a).join(b);
+		const now = sh(raw, root);
+		if (now.error || now.status !== 0) return null; // it does not pass now: not a question for this test
+		const was = sh(moved, there);
+		if (was.error || was.status === null) return null;
+		if (was.status !== 0) return "fails";
+		return (was.stdout ?? "").trim() === (now.stdout ?? "").trim() ? "same" : "differs";
+	} finally {
+		spawnSync("git", ["-C", root, "worktree", "remove", "--force", there], { timeout: 60_000, windowsHide: true });
+		rmSync(tmp, { recursive: true, force: true });
+		spawnSync("git", ["-C", root, "worktree", "prune"], { timeout: 20_000, windowsHide: true });
+	}
 }
 
 /**

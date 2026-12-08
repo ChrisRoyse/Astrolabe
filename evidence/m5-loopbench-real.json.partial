@@ -1,0 +1,43 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 1619047,
+   "turns": 42,
+   "tool_calls": 50,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 267.7,
+   "task": "b09d025710",
+   "family": "real-commit",
+   "arm": "plain",
+   "attempt": 1,
+   "rep": 1,
+   "solved": false,
+   "hidden_failed": [],
+   "regressions": [
+    "the test run did not finish in 420 s"
+   ],
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "tests_touched": [],
+   "unrelated_touched": [],
+   "false_done": true,
+   "last_words": "ns.py` \u2014 passed\n- Manual checks: `nseries(x, n=10)` on exponent 3 now returns the full `x**3 + 3*x**2 + 3*x + 1`; exponent 10 with order 3 returns `1 + 10*x + 45*x**2 + O(x**3)`; symbolic exponent now gives `1 + p*x + p*x**2*(p - 1)/2 + O(x**3)`; negative/zero-exponent and `cdir` behavior unchanged.",
+   "indexed": true,
+   "verdict": "the project's own tests for this change, run after the session ended, failed: FAILED the test run did not finish in 420 s",
+   "corrections": {
+    "work": 1,
+    "scorekeeper": 1,
+    "record": 0,
+    "meaning": 0,
+    "looking": 16
+   },
+   "refused": 2,
+   "outside": 0,
+   "narrowed": 0
+  }
+ ]
+}

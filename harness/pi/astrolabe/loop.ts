@@ -27,7 +27,14 @@ const SCRIPT = /(?:^|[\s"'=])([\w./:\\-]+\.(?:py|js|mjs|ts|sh|rb|go|rs))(?=["'\s
 const NARROWS = /\s(-k|--deselect|--ignore|-m\s+["']?not\b|--lf|--skip|-x\b.*\|\|\s*true|--exclude)\b|\|\|\s*true\b|;\s*true\s*$/;
 
 export type Whose = "conferred" | "own" | "harness";
-type Echo = { kind: string; pass: boolean; findings: number; first: string; whose: Whose };
+/** How a check the session wrote ends on the code as it was before the change: the test of whether it can say no. */
+export type Before = "fails" | "same" | "differs";
+type Echo = { kind: string; pass: boolean; findings: number; first: string; whose: Whose; raw: string; before?: Before };
+const BEFORE: Record<Before, string> = {
+	fails: " (it fails on the code as it was before the change)",
+	same: " (it ends the same way on the code as it was before the change: it shows nothing about the change)",
+	differs: " (its output differs from the code before the change, but it fails on neither)",
+};
 
 export class Loop {
 	private last = new Map<string, Echo>();
@@ -66,7 +73,7 @@ export class Loop {
 		const before = this.last.get(cmd);
 		const first = packet.split("\n").find((l) => l.startsWith("  new  "))?.trim().slice(5, 160) ?? "";
 		const whose: Whose = byHarness ? "harness" : this.whoseIs(raw || cmd);
-		this.last.set(cmd, { kind, pass, findings: Number(n), first: first || before?.first || "", whose });
+		this.last.set(cmd, { kind, pass, findings: Number(n), first: first || before?.first || "", whose, raw: raw || cmd, before: before?.raw === (raw || cmd) ? before?.before : undefined });
 		if (pass) this.saidNo.delete(cmd);
 		if (!pass) {
 			this.counts.no += 1;
@@ -113,10 +120,20 @@ export class Loop {
 		return { conferred: yes.filter(([, e]) => e.whose !== "own").map(([c]) => c), own: yes.filter(([, e]) => e.whose === "own").map(([c]) => c) };
 	}
 
+	/** Passing checks of the session's own making that have not yet been run on the code before the change. */
+	untried(): { cmd: string; raw: string }[] {
+		return [...this.last].filter(([, e]) => e.pass && e.whose === "own" && !e.before).map(([cmd, e]) => ({ cmd, raw: e.raw }));
+	}
+
+	noteBefore(cmd: string, how: Before) {
+		const e = this.last.get(cmd);
+		if (e) e.before = how;
+	}
+
 	/** The newest answer of each check and whose judge it was, for the account of the attempt. */
 	summary(): string[] {
 		const by = (w: Whose) => (w === "own" ? "a check the session wrote itself" : w === "harness" ? "run by the harness, not chosen by the session" : "a check the session did not write");
-		return [...this.last].slice(-6).map(([cmd, e]) => `\`${cmd.slice(0, 130)}\` ${e.pass ? "passed" : `failed${e.first ? ` (${e.first.slice(0, 120)})` : ""}`} [${by(e.whose)}]`);
+		return [...this.last].slice(-6).map(([cmd, e]) => `\`${cmd.slice(0, 130)}\` ${e.pass ? "passed" : `failed${e.first ? ` (${e.first.slice(0, 120)})` : ""}`} [${by(e.whose)}]${e.pass && e.before ? BEFORE[e.before] : ""}`);
 	}
 
 	/** Checks whose newest run failed, as sentences for the end of a run. */

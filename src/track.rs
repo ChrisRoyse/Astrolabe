@@ -45,6 +45,8 @@ fn state_if_done(account: &str) -> &'static str {
         "done, a check still failing"
     } else if outside {
         "done, a check it did not write passed"
+    } else if checks.contains("passed [a check the session wrote itself] (it fails on the code as it was before the change)") {
+        "done, its own check fails before the change and passes after"
     } else if checks.contains("passed [a check the session wrote itself]") {
         "done, only checks it wrote itself passed"
     } else {

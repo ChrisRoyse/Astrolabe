@@ -2,44 +2,44 @@
   "checks": [
     {
       "check": "before the overlay a changed file is reported as stale",
-      "measured": "status stale · 1 items · 51 tok · index e497944.1 (stale:1)",
+      "measured": "status stale · 1 items · 51 tok · index 523f8cc.1 (stale:1)",
       "threshold": "status stale",
       "verdict": "met"
     },
     {
       "check": "the overlay is built from the one changed file",
-      "measured": "live fsv-live-47260: 1 changed files indexed in 3.3 s (base 1.3 s)",
+      "measured": "live fsv-live-45516: 1 changed files indexed in 3.3 s (base 1.3 s)",
       "threshold": "1 changed files",
       "verdict": "met"
     },
     {
       "check": "the moved, changed function is answered as it is now",
-      "measured": "status exact · 1 items · 94 tok · index e497944.1 (clean)\nthis file changed since the full index; place and signature are from the overlay of changed files, edges are as of the full index\nFunction  app.py:6-7  handler(x, strict=False)  r:7\nnext  trace from=r:7 · open r=r:7\n",
+      "measured": "status exact · 1 items · 94 tok · index 523f8cc.1 (clean)\nthis file changed since the full index; place and signature are from the overlay of changed files, edges are as of the full index\nFunction  app.py:6-7  handler(x, strict=False)  r:7\nnext  trace from=r:7 · open r=r:7\n",
       "threshold": "exact, app.py:6, strict=False, says it is from the overlay",
       "verdict": "met"
     },
     {
       "check": "a function added after the index is found, and said to be new",
-      "measured": "status exact · 1 items · 91 tok · index e497944.1 (clean)\nnot in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\nFunction  app.py:10-11  added_later(y)  r:0\nnext  trace from=r:0 · open r=r:0\n",
+      "measured": "status exact · 1 items · 91 tok · index 523f8cc.1 (clean)\nnot in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\nFunction  app.py:10-11  added_later(y)  r:0\nnext  trace from=r:0 · open r=r:0\n",
       "threshold": "added_later(y), not in the full index yet",
       "verdict": "met"
     },
     {
       "check": "an unchanged file is answered from the full index as before",
-      "measured": "status exact · 1 items · 47 tok · index e497944.1 (clean)",
+      "measured": "status exact · 1 items · 47 tok · index 523f8cc.1 (clean)",
       "threshold": "status exact, no overlay",
       "verdict": "met"
     },
     {
       "check": "building the overlay takes seconds, not a full index",
-      "measured": 3360,
+      "measured": 3368,
       "threshold": "< 15000 ms",
       "verdict": "met"
     },
     {
       "check": "with nothing changed the overlay is removed",
       "measured": [
-        "live fsv-live-47260: nothing changed since the index",
+        "live fsv-live-45516: nothing changed since the index",
         true
       ],
       "threshold": [
@@ -60,8 +60,8 @@
     {
       "check": "a command run as the outside judge is kept with the attempt, failing or passing",
       "measured": [
-        "verdict fsv-live-47260: fail; kept with the newest attempt",
-        "verdict fsv-live-47260: pass; kept with the newest attempt"
+        "verdict fsv-live-45516: fail; kept with the newest attempt",
+        "verdict fsv-live-45516: pass; kept with the newest attempt"
       ],
       "threshold": "fail and pass, each kept with the newest attempt",
       "verdict": "met"
@@ -69,7 +69,7 @@
     {
       "check": "an account longer than the budget is given cut, not dropped",
       "measured": [
-        "status exact · 1 items · 516 tok · index e497944.1 (clean)",
+        "status exact · 1 items · 516 tok · index 523f8cc.1 (clean)",
         "cases verdicts have named so far (1); a change must hold for every one of them"
       ],
       "threshold": "exact, third account, cut for the budget",
@@ -77,13 +77,13 @@
     },
     {
       "check": "a verdict with no attempt to tie it to is refused",
-      "measured": "status not_in_index · 0 items · 40 tok · index e497944.1 (clean)",
+      "measured": "status not_in_index · 0 items · 40 tok · index 523f8cc.1 (clean)",
       "threshold": "status not_in_index",
       "verdict": "met"
     },
     {
       "check": "the same task gets the newest account of the earlier attempt, once",
-      "measured": "status exact · 1 items · 109 tok · index e497944.1 (clean)\nattempt  2026-12-08  this task (100% of its words)\n  verdict from outside the session  the project's own tests failed afterwards: test_handler_zero\n  task: second account\n  files changed: app.py\n  the change it made:\n  +    if strict and x < 0: raise ValueError\n",
+      "measured": "status exact · 1 items · 109 tok · index 523f8cc.1 (clean)\nattempt  2026-12-08  this task (100% of its words)\n  verdict from outside the session  the project's own tests failed afterwards: test_handler_zero\n  task: second account\n  files changed: app.py\n  the change it made:\n  +    if strict and x < 0: raise ValueError\n",
       "threshold": "one attempt, the second account, with its change",
       "verdict": "met"
     },
@@ -95,19 +95,19 @@
     },
     {
       "check": "the session that made the attempt is not handed it",
-      "measured": "status not_in_index · 0 items · 39 tok · index e497944.1 (clean)",
+      "measured": "status not_in_index · 0 items · 39 tok · index 523f8cc.1 (clean)",
       "threshold": "status not_in_index",
       "verdict": "met"
     },
     {
       "check": "a different task gets no attempt",
-      "measured": "status not_in_index · 0 items · 39 tok · index e497944.1 (clean)",
+      "measured": "status not_in_index · 0 items · 39 tok · index 523f8cc.1 (clean)",
       "threshold": "status not_in_index",
       "verdict": "met"
     },
     {
       "check": "attempts are not mixed into recall by name",
-      "measured": "status exact · 1 items · 137 tok · index e497944.1 (clean)",
+      "measured": "status exact · 1 items · 137 tok · index 523f8cc.1 (clean)",
       "threshold": "no attempt text",
       "verdict": "met"
     },
@@ -136,32 +136,32 @@
       "check": "a kept verification record is remembered, once, with what was missed",
       "measured": [
         "remembered 1 verification records",
-        "status exact · 1 items · 81 tok · index 062dd54.1 (clean)\nmet before  2026-12-08 fsv in astrolabe-fsv  verification probe `zzprobe` (astrolabe 0): 1 of 2 checks met missed: the widget count is exact; measured 3; required 4 met: it starts\n"
+        "status exact · 1 items · 81 tok · index 2d29b05.1 (clean)\nmet before  2026-12-08 fsv in astrolabe-fsv  verification probe `zzprobe` (astrolabe 0): 1 of 2 checks met missed: the widget count is exact; measured 3; required 4 met: it starts\n"
       ],
       "threshold": "remembered 1; one row; 1 of 2 checks met; the missed check",
       "verdict": "met"
     },
     {
       "check": "a moment is found from another session by a name it holds",
-      "measured": "status exact · 4 items · 400 tok · index e497944.1 (clean)\nmet before  2026-12-08 turn  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
+      "measured": "status exact · 4 items · 400 tok · index 523f8cc.1 (clean)\nmet before  2026-12-08 turn  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
       "threshold": "met before ... because helper adds one",
       "verdict": "met"
     },
     {
       "check": "it is not handed back to the session that lived it",
-      "measured": "status exact · 4 items · 494 tok · index e497944.1 (clean)",
+      "measured": "status exact · 4 items · 494 tok · index 523f8cc.1 (clean)",
       "threshold": "the session's own moment is not in the answer",
       "verdict": "met"
     },
     {
       "check": "it is found from another project, and says where it happened",
-      "measured": "status exact · 4 items · 406 tok · index 062dd54.1 (clean)\nmet before  2026-12-08 turn in fsv-live-47260  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
+      "measured": "status exact · 4 items · 406 tok · index 2d29b05.1 (clean)\nmet before  2026-12-08 turn in fsv-live-45516  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
       "threshold": "met before ... in the first project",
       "verdict": "met"
     },
     {
       "check": "a name never met recalls nothing",
-      "measured": "status not_in_index · 0 items · 35 tok · index e497944.1 (clean)",
+      "measured": "status not_in_index · 0 items · 35 tok · index 523f8cc.1 (clean)",
       "threshold": "status not_in_index",
       "verdict": "met"
     },
@@ -175,21 +175,21 @@
   "detail": {
     "audits": [
       {
-        "action": "live fsv-live-47260: 1 changed files indexed in 3.3 s (base 1.3 s)",
+        "action": "live fsv-live-45516: 1 changed files indexed in 3.3 s (base 1.3 s)",
         "after": {
-          "added_later": "status exact · 1 items · 91 tok · index e497944.1 (clean)\nnot in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\nFunction  app.py:10-11  added_later(y)  r:0\nnext  trace from=r:0 · open r=r:0\n",
-          "handler": "status exact · 1 items · 94 tok · index e497944.1 (clean)\nthis file changed since the full index; place and signature are from the overlay of changed files, edges are as of the full index\nFunction  app.py:6-7  handler(x, strict=False)  r:7\nnext  trace from=r:7 · open r=r:7\n"
+          "added_later": "status exact · 1 items · 91 tok · index 523f8cc.1 (clean)\nnot in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\nFunction  app.py:10-11  added_later(y)  r:0\nnext  trace from=r:0 · open r=r:0\n",
+          "handler": "status exact · 1 items · 94 tok · index 523f8cc.1 (clean)\nthis file changed since the full index; place and signature are from the overlay of changed files, edges are as of the full index\nFunction  app.py:6-7  handler(x, strict=False)  r:7\nnext  trace from=r:7 · open r=r:7\n"
         },
-        "before": "status stale · 1 items · 51 tok · index e497944.1 (stale:1)\nFunction  app.py:5-6  handler(x)  r:7\nstale  app.py\nnext  trace from=r:7 · open r=r:7\n",
+        "before": "status stale · 1 items · 51 tok · index 523f8cc.1 (stale:1)\nFunction  app.py:5-6  handler(x)  r:7\nstale  app.py\nnext  trace from=r:7 · open r=r:7\n",
         "step": "edit, then overlay"
       },
       {
         "action": "record an account twice in one session, then a verdict; ask from another session for the same task",
         "after": {
-          "another_task": "status not_in_index · 0 items · 39 tok · index e497944.1 (clean)\nno earlier attempt at this task is remembered\n",
-          "same_task": "status exact · 1 items · 109 tok · index e497944.1 (clean)\nattempt  2026-12-08  this task (100% of its words)\n  verdict from outside the session  the project's own tests failed afterwards: test_handler_zero\n  task: second account\n  files changed: app.py\n  the change it made:\n  +    if strict and x < 0: raise ValueError\n",
-          "tied": "status exact · 1 items · 34 tok · index e497944.1 (clean)\nverdict kept with the newest attempt\n",
-          "verdict_before_any_attempt": "status not_in_index · 0 items · 40 tok · index e497944.1 (clean)\nno attempt is remembered here to tie a verdict to\n"
+          "another_task": "status not_in_index · 0 items · 39 tok · index 523f8cc.1 (clean)\nno earlier attempt at this task is remembered\n",
+          "same_task": "status exact · 1 items · 109 tok · index 523f8cc.1 (clean)\nattempt  2026-12-08  this task (100% of its words)\n  verdict from outside the session  the project's own tests failed afterwards: test_handler_zero\n  task: second account\n  files changed: app.py\n  the change it made:\n  +    if strict and x < 0: raise ValueError\n",
+          "tied": "status exact · 1 items · 34 tok · index 523f8cc.1 (clean)\nverdict kept with the newest attempt\n",
+          "verdict_before_any_attempt": "status not_in_index · 0 items · 40 tok · index 523f8cc.1 (clean)\nno attempt is remembered here to tie a verdict to\n"
         },
         "step": "an attempt and its verdict"
       },
@@ -199,7 +199,7 @@
           "judged": 5,
           "report": "state at the end of the attempt | judged | judged right | forecast for the next\ndone, only checks it wrote itself passed | 5 | 1 | 0.29\nunfinished | 1 | 1 | 0.67\n6 forecasts scored, each made from the attempts judged before it (2 more waiting for a verdict)\nBrier score, lower is better: the layer 0.244 | the attempt's own claim (done means right) 0.833 | a coin 0.250\nwhat the harness sent an attempt back with | times | where the attempt stood changed afterwards | judged | judged right\nnothing it did not write had said yes | 1 | 1 | 0 | 0\n",
           "right": 1,
-          "said": "status exact · 1 items · 82 tok · index e497944.1 (clean)\nremembered\nRecorded here: of 5 earlier attempts that ended as this one stands (done, only checks it wrote itself passed), a judge the attempt did not write agreed afterwards with 1.\n"
+          "said": "status exact · 1 items · 82 tok · index 523f8cc.1 (clean)\nremembered\nRecorded here: of 5 earlier attempts that ended as this one stands (done, only checks it wrote itself passed), a judge the attempt did not write agreed afterwards with 1.\n"
         },
         "before": {
           "judged": 0,
@@ -210,15 +210,15 @@
       {
         "action": "record experience in session one; recall from sessions two, one, and another project",
         "after": {
-          "kept": "status exact · 1 items · 25 tok · index e497944.1 (clean)\nremembered\n",
-          "other_project": "status exact · 4 items · 406 tok · index 062dd54.1 (clean)\nmet before  2026-12-08 turn in fsv-live-47260  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
-          "other_session": "status exact · 4 items · 400 tok · index e497944.1 (clean)\nmet before  2026-12-08 turn  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
-          "same_session": "status exact · 4 items · 494 tok · index e497944.1 (clean)\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\nmet before  2026-12-08 turn in w-copilot  ... There's a handler: is_positive → extended_positive and real? For oo, is_real is not declared… hmm, but the result showed False, and it should be None. Actually wait — in the assumption system, if there's a rule like `is_positive → is_extended_positive`, then when `is_extended_positive=True` but `is_real` is unknown, `is_positive ...\n"
+          "kept": "status exact · 1 items · 25 tok · index 523f8cc.1 (clean)\nremembered\n",
+          "other_project": "status exact · 4 items · 406 tok · index 2d29b05.1 (clean)\nmet before  2026-12-08 turn in fsv-live-45516  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
+          "other_session": "status exact · 4 items · 400 tok · index 523f8cc.1 (clean)\nmet before  2026-12-08 turn  handler returned 3 for 2 because helper adds one. == what came back == 1 passed\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\n",
+          "same_session": "status exact · 4 items · 494 tok · index 523f8cc.1 (clean)\nmet before  2026-12-08 turn in w-copilot  ... and there's an ask handler. Actually, I recall that `Q.positive(S.Infinity)` is True in sympy? Let me test with the repository's ask system. == what came back == Q.positive(oo): Q.positive(oo) Q.nonnegative(oo): Q.nonnegative(oo) Q.positive(zoo): Q.positive(zoo ...\nmet before  2026-12-08 turn in w-copilot  ... Let me think: \"Q.positive(oo)\" — the handler \"is_positive\" requires \"is_real\". \"oo.is_real\" is False. Therefore \"oo.is_positive\" is False... Hmm, but actually there's something special: I think in sympy \"S.Infinity.is_positive\" is \"False\"? Hmm wait, I actually think in upstream sympy \"oo.is_positive\" returns True ...\nmet before  2026-12-08 turn in w-copilot  ... Let me check the handler rules in assumptions.py more carefully. Actually, wait — but the PR title says \"fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power\". The actual upstream sympy PR #31502... I can't access the network. Let me infer the intended fix. Current `_eval_power`: ```python ...\nmet before  2026-12-08 turn in w-copilot  ... There's a handler: is_positive → extended_positive and real? For oo, is_real is not declared… hmm, but the result showed False, and it should be None. Actually wait — in the assumption system, if there's a rule like `is_positive → is_extended_positive`, then when `is_extended_positive=True` but `is_real` is unknown, `is_positive ...\n"
         },
         "step": "remember and recall"
       }
     ],
-    "overlay_ms": 3360,
+    "overlay_ms": 3368,
     "source": "packets from the server; output and timing of `astrolabe live`; the list of projects in the base store"
   },
   "probe": "live",
