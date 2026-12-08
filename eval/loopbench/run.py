@@ -102,12 +102,16 @@ def remove_tree():
             fn(path)
         except OSError:
             pass
+    # The extended-length form also deletes names Windows reserves (an agent's `> nul` in a Unix-style
+    # shell leaves a real file named nul, which a plain delete cannot remove; it stopped a run, #1173).
+    target = "\\\\?\\" + os.path.abspath(TREE) if os.name == "nt" else TREE
     for _ in range(20):
         if not os.path.isdir(TREE):
             return
-        shutil.rmtree(TREE, onerror=unlock)
+        shutil.rmtree(target, onerror=unlock)
         if os.path.isdir(TREE):
             time.sleep(2)
+    raise RuntimeError(f"could not remove {TREE}: {os.listdir(TREE)[:5]}")
 
 
 def from_clone(task, rev, paths):
