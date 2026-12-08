@@ -23,6 +23,8 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import torch
+
+import masked
 from transformers import AutoModel, AutoTokenizer
 
 FAMILY, REPO = sys.argv[1], sys.argv[2]
@@ -30,7 +32,8 @@ PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 9940
 # Checked 8 Dec 2026: flung MAX_CONTEXT in its generation code; dream "context length (input+output) ... is 2048"
 # in the project README; llada max_sequence_length in config.json.
 CONTEXT = {"sigma": 8192, "flung": 16384, "dream": 2048, "llada": 4096}[FAMILY]
-STEPS = int(sys.argv[4]) if len(sys.argv) > 4 else {"sigma": 32, "flung": 32, "dream": 256, "llada": 128}[FAMILY]
+# steps: per 32-token block for sigma and llada (32 = one token per step for llada), per reply for dream and flung.
+STEPS = int(sys.argv[4]) if len(sys.argv) > 4 else {"sigma": 32, "flung": 32, "dream": 256, "llada": 32}[FAMILY]
 # The sigma card's few-step table: (classifier-free guidance, score temperature) per step
 # budget. A budget the table does not list keeps the 32-step settings, its full-budget recipe.
 SIGMA_STEP_TABLE = {4: (2.0, 0.8), 8: (3.0, 0.6), 16: (3.0, 0.4), 32: (3.0, 0.3)}
@@ -77,39 +80,14 @@ def generate(messages, max_new):
     if room < 64:
         return None, ids.shape[1], 0, 0
     if FAMILY == "dream":
-        out = model.diffusion_generate(ids, attention_mask=enc.attention_mask.cuda(), max_new_tokens=min(max_new, room), steps=STEPS, temperature=0.2, top_p=0.95, alg="entropy", alg_temp=0.0, return_dict_in_generate=True)
-        made = out.sequences[0][ids.shape[1]:].tolist()
-        text = tok.decode(made).split(tok.eos_token)[0]
-        return text, ids.shape[1], len(tok(text).input_ids), len(made)
+        made = masked.dream(model, enc, min(max_new, room), STEPS)
+        text, n = masked.reply_text(tok, made, "dream")
+        return text, ids.shape[1], n, len(made)
     if FAMILY == "llada":
-        new = llada(ids, max(64, min(max_new, room) // 64 * 64))
-        text = tok.decode(new, skip_special_tokens=True)
-        return text, ids.shape[1], len(tok(text).input_ids), int(new.shape[0])
+        made = masked.llada(model, tok, ids, min(max_new, room), steps=STEPS)
+        text, n = masked.reply_text(tok, made, "llada")
+        return text, ids.shape[1], n, len(made)
     raise SystemExit(f"no such family: {FAMILY}")
-
-
-def llada(prompt, length, block=64, mask_id=126336):
-    """The LLaDA project's sampler at temperature 0: in each block, every step fills the masked
-    places the model is surest of. `length` is a multiple of `block`."""
-    x = torch.full((1, prompt.shape[1] + length), mask_id, dtype=torch.long, device=prompt.device)
-    x[:, : prompt.shape[1]] = prompt
-    blocks = length // block
-    steps = max(1, STEPS // blocks)
-    for b in range(blocks):
-        end = prompt.shape[1] + (b + 1) * block
-        for i in range(steps):
-            masked = x == mask_id
-            masked[:, end:] = False
-            left = int(masked.sum())
-            if not left:
-                break
-            probs = torch.softmax(model(x).logits.float(), dim=-1)
-            conf, guess = probs.max(dim=-1)
-            conf = torch.where(masked, conf, torch.full_like(conf, -1.0))
-            take = left if i == steps - 1 else max(1, left // (steps - i))
-            where = torch.topk(conf[0], take).indices
-            x[0, where] = guess[0, where]
-    return x[0, prompt.shape[1]:]
 
 
 class H(BaseHTTPRequestHandler):
