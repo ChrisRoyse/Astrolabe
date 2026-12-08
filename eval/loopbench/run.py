@@ -86,13 +86,24 @@ def wipe():
         os.remove(thoughts)
 
 
-def fresh_tree(task):
+def remove_tree():
+    """Git marks its object files read-only, which stops a plain delete on Windows."""
+    def unlock(fn, path, _exc):
+        try:
+            os.chmod(path, 0o700)
+            fn(path)
+        except OSError:
+            pass
     for _ in range(20):
         if not os.path.isdir(TREE):
-            break
-        shutil.rmtree(TREE, ignore_errors=True)
+            return
+        shutil.rmtree(TREE, onerror=unlock)
         if os.path.isdir(TREE):
             time.sleep(2)
+
+
+def fresh_tree(task):
+    remove_tree()
     os.makedirs(TREE)
     vault.write_tree(TREE, task["files"])
     for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=loopbench", "-c", "user.email=loopbench@localhost", "commit", "-q", "-m", "the repository as given"]):
@@ -199,7 +210,7 @@ def attempt(task, name, python, arm, n, rep, earlier):
         subprocess.run([BIN, "call", "record", json.dumps({"project": project, "experience": said, "kind": "verdict"})], capture_output=True, cwd=TREE)
     if project:
         subprocess.run([BIN, "forget", project], capture_output=True)
-    shutil.rmtree(TREE, ignore_errors=True)
+    remove_tree()
     last = seen.pop("last")
     return dict(used, task=name, family=task["family"], arm=arm, attempt=n, rep=rep, solved=solved, hidden_failed=hidden_failed[:12], regressions=regressions[:8],
                 files_changed=changed[:10], tests_touched=[f for f in changed if f.startswith("tests/")], unrelated_touched=[f for f in changed if f in task["unrelated"]],
