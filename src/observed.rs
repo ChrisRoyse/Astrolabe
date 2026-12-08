@@ -14,7 +14,7 @@ use std::path::Path;
 
 /// Tests, callers and examples kept per function after merging runs.
 const KEEP: usize = 24;
-const KEEP_EXAMPLES: usize = 8;
+const KEEP_EXAMPLES: usize = 16;
 
 pub struct Seen {
     pub at: i64,
@@ -189,7 +189,22 @@ pub fn lines(s: &Seen, examples: usize) -> Vec<String> {
         let more = if s.tests.len() > 5 || s.more_tests { " and others" } else { "" };
         out.push(format!("   seen reached by  {}{more}", s.tests.iter().take(5).cloned().collect::<Vec<_>>().join(", ")));
     }
-    for (args, outcome, test) in s.examples.iter().take(examples) {
+    // Every combination of argument types it was given, in one line: what a change must hold for.
+    let mut kinds: Vec<&str> = Vec::new();
+    for (args, _, _) in &s.examples {
+        if let Some((_, types)) = args.rsplit_once(" : ") {
+            if !kinds.contains(&types) {
+                kinds.push(types);
+            }
+        }
+    }
+    if kinds.len() > 1 {
+        out.push(format!("   seen with  {}", kinds.iter().take(12).map(|k| format!("({k})")).collect::<Vec<_>>().join(" ")));
+    }
+    // Calls that produced a value say more than calls that declined.
+    let mut ordered: Vec<&(String, String, String)> = s.examples.iter().collect();
+    ordered.sort_by_key(|e| e.1.contains("NotImplemented"));
+    for (args, outcome, test) in ordered.into_iter().take(examples) {
         out.push(format!("   seen  ({args}) {outcome}  [{}]", if test.is_empty() { "outside a test" } else { test }));
     }
     out

@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "the tests run under the observer and a report is stored",
-      "measured": "observed fsv-observe-25960: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0) ",
+      "measured": "observed fsv-observe-9876: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0) ",
       "threshold": "exit 0, pytest exit 0",
       "verdict": "met"
     },
@@ -30,6 +30,7 @@
       "measured": [
         "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
         "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen with  (int, int) (float, int)",
         "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
         "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
       ],
@@ -41,6 +42,7 @@
       "measured": [
         "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
         "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen with  (int, int) (float, int)",
         "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
         "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
       ],
@@ -83,7 +85,7 @@
     },
     {
       "check": "observing again after the change succeeds",
-      "measured": "observed fsv-observe-25960: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0) ",
+      "measured": "observed fsv-observe-9876: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0) ",
       "threshold": "exit 0, pytest exit 0",
       "verdict": "met"
     },
@@ -92,6 +94,7 @@
       "measured": [
         "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
         "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen with  (int, int) (float, int)",
         "seen  (3, 2 : int, int) -> 7 (int)  [test_scale]",
         "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
       ],
@@ -118,19 +121,19 @@
             "scale",
             "total"
           ],
-          "said": "observed fsv-observe-25960: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0)"
+          "said": "observed fsv-observe-9876: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0)"
         },
         "before": "no observations file",
         "step": "observe"
       },
       {
         "action": "explain scale",
-        "after": "status exact · 1 items · 144 tok · index c37f988.1 (clean)\nFunction  calc.py:18-21  scale(x, k)  r:c\n   seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched\n   seen called from  test_calc.py:11, test_calc.py:6\n   seen  (3, 2 : int, int) -> 6 (int)  [test_scale]\n   seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]\nnext  trace from=r:c · open r=r:c\n",
+        "after": "status exact · 1 items · 157 tok · index 551f4df.1 (clean)\nFunction  calc.py:18-21  scale(x, k)  r:c\n   seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched\n   seen called from  test_calc.py:11, test_calc.py:6\n   seen with  (int, int) (float, int)\n   seen  (3, 2 : int, int) -> 6 (int)  [test_scale]\n   seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]\nnext  trace from=r:c · open r=r:c\n",
         "step": "explain a reached function"
       },
       {
         "action": "explain Square.area",
-        "after": "status exact · 1 items · 111 tok · index c37f988.1 (clean)\nMethod  calc.py:10-11  Square.area(self)  r:a\n   seen running (tests run 2026-12-08; text unchanged since): reached by 1 test, 2 calls watched\n   seen called from  calc.py:15\n   seen  (self=<Square> : Square) -> 4 (int)  [test_total]\nnext  trace from=r:a · open r=r:a\n",
+        "after": "status exact · 1 items · 111 tok · index 551f4df.1 (clean)\nMethod  calc.py:10-11  Square.area(self)  r:a\n   seen running (tests run 2026-12-08; text unchanged since): reached by 1 test, 2 calls watched\n   seen called from  calc.py:15\n   seen  (self=<Square> : Square) -> 4 (int)  [test_total]\nnext  trace from=r:a · open r=r:a\n",
         "before": "total() calls s.area() on a Shape; the tests pass Square",
         "step": "a call through the parent type"
       },
@@ -139,6 +142,7 @@
         "after": [
           "seen running (tests run 2026-12-08; THE TEXT HAS CHANGED SINCE, so this may no longer hold): reached by 2 tests, 2 calls watched",
           "seen called from  test_calc.py:11, test_calc.py:6",
+          "seen with  (int, int) (float, int)",
           "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
           "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
         ],
@@ -150,6 +154,7 @@
         "after": [
           "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
           "seen called from  test_calc.py:11, test_calc.py:6",
+          "seen with  (int, int) (float, int)",
           "seen  (3, 2 : int, int) -> 7 (int)  [test_scale]",
           "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
         ],

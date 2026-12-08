@@ -205,11 +205,11 @@ export default function (pi: ExtensionAPI) {
 		// For code the task names: the kinds of arguments it was seen called with while the tests ran.
 		for (const l of sure.slice(0, 2)) {
 			const r = l.match(/\br:[0-9a-z]+\b/)?.[0];
-			const p = r ? call(ctx.cwd, "explain", { atom: r, detail: 1, budget_tokens: 420 }, 3000) : null;
+			const p = r ? call(ctx.cwd, "explain", { atom: r, detail: 1, budget_tokens: 700, resend: true }, 4000) : null;
 			const earlier = r ? call(ctx.cwd, "explain", { atom: r, detail: 2, budget_tokens: 700, resend: true }, 3000) : null;
 			const wrote = earlier ? body(earlier).filter((x) => /^\s+note {2}\S+ thought /.test(x)).map((x) => x.trim().replace(/^note {2}(\S+) thought said {2}/, "$1  ").replace(/ {2}n:\d+$/, "").slice(0, 300)) : [];
 			if (wrote.length) parts.push(`an earlier session wrote this about ${l.split(/\s{2,}/)[2] ?? "it"} (its own conclusion, not checked by the index):`, ...fresh(wrote.slice(0, 3)));
-			const seenCalls = p && !p.text.includes("HAS CHANGED SINCE") ? body(p).filter((x) => /^\s+seen {2}\(/.test(x)).map((x) => x.trim().slice(0, 170)) : [];
+			const seenCalls = p && !p.text.includes("HAS CHANGED SINCE") ? body(p).filter((x) => /^\s+seen ( \(|with )/.test(x)).map((x) => x.trim().slice(0, 260)) : [];
 			if (seenCalls.length) parts.push(`kinds of input ${l.split(/\s{2,}/)[2] ?? "it"} was seen called with while the tests ran (a fix must hold for each kind):`, ...fresh(seenCalls.slice(0, 5)));
 		}
 		parts.push(REPRODUCE_FIRST);

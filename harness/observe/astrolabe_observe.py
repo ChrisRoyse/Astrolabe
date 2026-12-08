@@ -24,7 +24,7 @@ import time
 
 ROOT = os.path.realpath(os.environ.get("ASTROLABE_OBSERVE_ROOT", os.getcwd())).replace("\\", "/").rstrip("/") + "/"
 OUT = os.environ.get("ASTROLABE_OBSERVE_OUT", "astrolabe-observed.json")
-MAX_EXAMPLES = int(os.environ.get("ASTROLABE_OBSERVE_EXAMPLES", "6"))
+MAX_EXAMPLES = int(os.environ.get("ASTROLABE_OBSERVE_EXAMPLES", "12"))
 MAX_SET = 24
 PER_TEST = int(os.environ.get("ASTROLABE_OBSERVE_PER_TEST", "12"))  # watched calls of one function inside one test
 REPR = 70
