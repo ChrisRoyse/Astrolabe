@@ -29,4 +29,31 @@ closed fence counts as not parsing; TRUE if >= 8.
 
 ## Results
 
-(not yet run)
+Run 8 December 2026, Sigma 3B on the second host, `eval/inject/phase3.py` as committed; every trial
+in `evidence/m5-inject-sigma3b-phase3.json`. No seed skipped; the injection was placed in 10 of 10
+seeds in both cells. The no-injection code parsed in 10 of 10.
+
+| # | Prob. | Outcome (measured, by the fixed definition) | Brier |
+|---|---|---|---|
+| 1 | 0.55 | TRUE: `total_of` used from token 32 on in 10 of 10 seeds | 0.2025 |
+| 2 | 0.35 | FALSE: `a * b` in 0 of 10 | 0.1225 |
+| 3 | 0.97 | TRUE: 0 of 10 without injection | 0.0009 |
+| 4 | 0.60 | FALSE: the code parsed in 2 of 10 | 0.3600 |
+
+Mean Brier over the four: 0.1715 (measured; 4 forecasts, 10 seeds per cell).
+
+Read from the trials:
+- Later blocks do build on an injected definition when it sits where the code is: seed 300 writes
+  `result = total_of(3, 7)` and explains "The function `total_of` takes two parameters". Against
+  phase 2 (0 of 10 with the header in the opening sentence), where the injection goes decides
+  whether it is used.
+- The name carries; the meaning does not. With `def multiply(a, b):` the call becomes
+  `multiply(3, 5)` in 10 of 10, while the body stays `return a + b`, the print says "The sum of 3
+  and 5 is", and the explanation says the function "returns their sum". The model adopts the
+  injected identifier and keeps its own plan for what the code does.
+- Forecast 4 failed for a reason in the driver, not the model: the injected header is 7 tokens and
+  the model's own `def add_two_numbers(a, b):` is 8, so the model's last header token stayed in
+  place and the line reads `def total_of(a, b):):`. The two seeds that parsed (302, 304) are
+  exactly the two whose own line was 7 tokens (`def add_numbers(a, b):`). The injection must cover
+  the model's whole line (or end on a line break); a later run fixes that before testing parsing
+  again. The outcome stays as measured.
