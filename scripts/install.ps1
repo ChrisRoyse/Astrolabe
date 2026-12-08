@@ -1,5 +1,9 @@
 # Builds Astrolabe, installs the binary for the current user and prints client settings.
-# Nothing is started and nothing is left running. Usage: pwsh scripts/install.ps1
+# Nothing is started and nothing is left running.
+# Usage: pwsh scripts/install.ps1 [-PiAgent <Pi agent directory>]
+#   -PiAgent  also installs the extension for the Pi coding harness into that agent directory
+#             (default: $env:PI_CODING_AGENT_DIR when it is set)
+param([string]$PiAgent = $env:PI_CODING_AGENT_DIR)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\astrolabe'
@@ -35,3 +39,15 @@ Write-Host 'llama.cpp and other clients that read an mcpServers file:'
 Write-Host "  { `"mcpServers`": { `"astrolabe`": { `"command`": `"$json`", `"args`": [] } } }"
 Write-Host ''
 Write-Host 'The server answers for the indexed project that contains its working directory; pass `project` to name another.'
+Write-Host ''
+$ext = Join-Path $repo 'harness\pi\astrolabe.ts'
+if ($PiAgent -and (Test-Path (Join-Path $PiAgent 'extensions'))) {
+    $to = Join-Path $PiAgent 'extensions\astrolabe.ts'
+    if (Test-Path $to) { Copy-Item $to "$to.bak" -Force }
+    Copy-Item $ext $to -Force
+    Write-Host "Pi coding harness: installed the extension at $to (the earlier copy, if any, is astrolabe.ts.bak)."
+    Write-Host '  It reads each turn of the agent and puts the index''s answer before its next one. ASTROLABE_COPILOT=off disables it.'
+} else {
+    Write-Host 'Pi coding harness: re-run with -PiAgent <agent directory> to install the extension, or copy'
+    Write-Host "  $ext into <agent directory>\extensions\"
+}

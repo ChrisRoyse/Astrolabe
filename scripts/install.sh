@@ -35,3 +35,15 @@ llama.cpp and other clients that read an mcpServers file:
 
 The server answers for the indexed project that contains its working directory; pass \`project\` to name another.
 TEXT
+echo
+ext="$repo/harness/pi/astrolabe.ts"
+agent="${1:-${PI_CODING_AGENT_DIR:-}}"
+if [ -n "$agent" ] && [ -d "$agent/extensions" ]; then
+    [ -f "$agent/extensions/astrolabe.ts" ] && cp "$agent/extensions/astrolabe.ts" "$agent/extensions/astrolabe.ts.bak"
+    cp "$ext" "$agent/extensions/astrolabe.ts"
+    echo "Pi coding harness: installed the extension at $agent/extensions/astrolabe.ts (the earlier copy, if any, is astrolabe.ts.bak)."
+    echo "  It reads each turn of the agent and puts the index's answer before its next one. ASTROLABE_COPILOT=off disables it."
+else
+    echo "Pi coding harness: pass the agent directory as the first argument to install the extension, or copy"
+    echo "  $ext into <agent directory>/extensions/"
+fi
