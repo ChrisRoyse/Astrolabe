@@ -211,10 +211,11 @@ def one(task, python, arm, model):
                     why = " The failure as printed: " + " | ".join(l.strip() for l in tail.splitlines() if l.startswith(("E  ", ">  ")))[:700]
                 messages.append({"role": "user", "content": f"Tests you cannot see say no: {len(failed)} failing.{why} ({QUESTIONS - asked} questions and {SUBMITS - submits} submissions left)"})
             else:
-                if submits >= SUBMITS or kind == "none" and len(log) and log[-1].get("form") == "malformed":
-                    break
+                ends = submits >= SUBMITS or kind == "none" and len(log) and log[-1].get("form") == "malformed"
                 spent = kind == "ask"
                 log.append({"form": "over_budget" if spent else "malformed", "reply": reply[:200]})
+                if ends:
+                    break
                 messages.append({"role": "user", "content": f"No questions are left. The only reply allowed now is SUBMIT with the whole file ({SUBMITS - submits} submissions left)." if spent else
                                  "That was not one of the allowed replies. Send exactly one ASK line, or SUBMIT with the whole file."})
         qs = [l for l in log if l["form"] in ("eval", "source", "uses")]
