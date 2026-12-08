@@ -31,14 +31,12 @@ const KINDS: &[(&str, &[&str])] = &[
 /// assignments, `sudo`/`time`/`npx`, `uv run` and the like, and an interpreter with `-m`.
 fn head(segment: &str) -> String {
     let mut t: Vec<&str> = segment.split_whitespace().collect();
-    loop {
-        let Some(first) = t.first().map(|x| x.trim_matches(['"', '\''])) else { break };
+    while let Some(first) = t.first().map(|x| x.trim_matches(['"', '\''])) {
         let base = first.rsplit('/').next().unwrap_or(first).trim_end_matches(".exe");
         if first.contains('=') && !first.starts_with('-') || matches!(base, "sudo" | "time" | "npx" | "env") {
             t.remove(0);
-        } else if matches!(base, "uv" | "poetry" | "pipenv" | "hatch" | "pdm") && t.get(1) == Some(&"run") {
-            t.drain(..2);
-        } else if (base.starts_with("python") || base == "py") && t.get(1) == Some(&"-m") {
+        } else if matches!(base, "uv" | "poetry" | "pipenv" | "hatch" | "pdm") && t.get(1) == Some(&"run")
+            || (base.starts_with("python") || base == "py") && t.get(1) == Some(&"-m") {
             t.drain(..2);
         } else {
             if let Some(f) = t.first_mut() {

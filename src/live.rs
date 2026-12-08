@@ -18,6 +18,10 @@ use rusqlite::params;
 use serde_json::Value;
 use std::path::PathBuf;
 
+/// One node row of the overlay as `find_new` reads it: id, label, name, qualified name, start
+/// line, end line, properties, file path.
+type OverlayRow = (i64, String, String, String, i64, i64, String, String);
+
 pub fn overlay_name(project: &str) -> String {
     format!("{project}-live")
 }
@@ -35,7 +39,7 @@ pub fn sync(p: &Project) -> Res<(usize, u128)> {
     let _ = std::fs::remove_dir_all(&dir);
     let present: Vec<&String> = changed.iter().filter(|f| p.root.join(f).is_file()).collect();
     if present.is_empty() {
-        if base::project_names()?.iter().any(|n| *n == name) {
+        if base::project_names()?.contains(&name) {
             child::delete(&name)?;
         }
         return Ok((0, 0));
@@ -95,7 +99,7 @@ pub fn find_new(p: &Project, reference: &str) -> Res<Option<Atom>> {
         .con
         .prepare("select id, label, name, qualified_name, start_line, end_line, properties, file_path from nodes where project = ?1 and name = ?2 and label not in ('File','Folder','Module','Project','Branch') limit 20")
         .map_err(|e| sql("read the overlay", e))?;
-    let rows: Vec<(i64, String, String, String, i64, i64, String, String)> = st
+    let rows: Vec<OverlayRow> = st
         .query_map(params![o.name, last], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)))
         .map_err(|e| sql("read the overlay", e))?
         .filter_map(Result::ok)

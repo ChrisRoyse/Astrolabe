@@ -141,13 +141,17 @@ fn judged(con: &Connection) -> Vec<(String, String, bool)> {
     st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? == 1))).map(|rows| rows.filter_map(Result::ok).collect()).unwrap_or_default()
 }
 
+/// One judged reading with its gain and whether it is admitted; and the three controls beside it.
+type Readings = Vec<(String, Gain, bool)>;
+type Controls = Vec<(&'static str, Gain, Option<bool>)>;
+
 /// The three controls, through `gain` like any reading: (name, result, passed). `None` for
 /// passed means it cannot be judged yet.
-fn controls(all: &[(String, String, bool)]) -> Vec<(&'static str, Gain, Option<bool>)> {
+fn controls(all: &[(String, String, bool)]) -> Controls {
     let with = |f: &dyn Fn(&(String, String, bool)) -> String| all.iter().map(|r| (r.1.clone(), f(r), r.2)).collect::<Vec<_>>();
     let copy = gain(&with(&|r| (r.1.len() % 3).to_string()));
     let coin = gain(&with(&|r| (hash(&r.0) >> 7 & 1).to_string()));
-    let planted = gain(&with(&|r| (r.2 != (hash(&r.0) % 10 == 0)).to_string()));
+    let planted = gain(&with(&|r| (r.2 != hash(&r.0).is_multiple_of(10)).to_string()));
     let enough = planted.n >= FLOOR_CASES && planted.entropy >= FLOOR_ENTROPY;
     let (copy_ok, coin_ok, planted_ok) = (copy.mean.abs() < 1e-9, coin.verdict() != Verdict::Admitted, planted.verdict() == Verdict::Admitted);
     vec![
@@ -158,7 +162,7 @@ fn controls(all: &[(String, String, bool)]) -> Vec<(&'static str, Gain, Option<b
 }
 
 /// Every reading with its measured gain: (name, gain, admitted). Nothing is admitted when a control fails.
-pub fn measure(con: &Connection) -> (Vec<(String, Gain, bool)>, Vec<(&'static str, Gain, Option<bool>)>) {
+pub fn measure(con: &Connection) -> (Readings, Controls) {
     let all = judged(con);
     let ctl = controls(&all);
     let standing = ctl.iter().all(|c| c.2 == Some(true));
@@ -170,7 +174,7 @@ pub fn measure(con: &Connection) -> (Vec<(String, Gain, bool)>, Vec<(&'static st
             }
         }
     }
-    let mut out: Vec<(String, Gain, bool)> = values
+    let mut out: Readings = values
         .into_iter()
         .map(|(name, by)| {
             let rows: Vec<_> = all.iter().filter_map(|(s, state, y)| Some((state.clone(), level(*by.get(s)?).to_string(), *y))).collect();
