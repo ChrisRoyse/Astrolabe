@@ -235,7 +235,7 @@ def quality(tree, task, python, changed):
     return q
 
 
-def one(root, task, python, arm, idx):
+def one(root, task, python, arm, idx, after=None):
     tree = worktree(root, task["commit"] + "~1", f"w-{arm}" if LEARN else f"t{idx}-{arm}")
     project = None
     try:
@@ -251,6 +251,8 @@ def one(root, task, python, arm, idx):
         git(tree, "checkout", task["commit"], "--", *task["test_side"])
         code, tail = run_tests(python, tree, task["tests"])
         used.update(seen, **quality(tree, task, python, changed))
+        if after:  # while the project is still indexed: what the caller wants kept about this run
+            after(project, tree, code, tail)
         return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm == "without", test_tail=(tail or "")[-400:],
                     files_changed=changed[:8], touched_true_source=any(f in changed for f in task["source"]))
     finally:

@@ -65,6 +65,31 @@ pub fn run() -> Res<Value> {
     let own = s.call("history", json!({"project": name, "recall": "handler", "session": "one"}))?;
     let far = s.call("history", json!({"project": name2, "recall": "handler", "session": "three"}))?;
     let none = s.call("history", json!({"project": name, "recall": "zqxvwk", "session": "two"}))?;
+    // 4. A whole attempt at a task: rewritten as the session goes on, given back for the same task with its verdict.
+    let task = "Make handler reject negative numbers when strict is set";
+    let none_yet = s.call("record", json!({"project": name, "experience": "the project's own tests failed afterwards", "kind": "verdict"}))?;
+    s.call("record", json!({"project": name, "experience": "task: first account\nfiles changed: none", "session": "one", "kind": "episode", "keys": task}))?;
+    s.call("record", json!({"project": name, "experience": "task: second account\nfiles changed: app.py\nthe change it made:\n+    if strict and x < 0: raise ValueError", "session": "one", "kind": "episode", "keys": task}))?;
+    let tied = s.call("record", json!({"project": name, "experience": "the project's own tests failed afterwards: test_handler_zero", "kind": "verdict"}))?;
+    let again = s.call("history", json!({"project": name, "task": format!("{task}."), "session": "two"}))?;
+    let mine = s.call("history", json!({"project": name, "task": task, "session": "one"}))?;
+    let unlike = s.call("history", json!({"project": name, "task": "Rename the configuration loader and document every option", "session": "two"}))?;
+    let named_only = s.call("history", json!({"project": name, "recall": "strict", "session": "two"}))?;
+    audits.push(json!({"step": "an attempt and its verdict", "action": "record an account twice in one session, then a verdict; ask from another session for the same task", "after": {"verdict_before_any_attempt": none_yet, "tied": tied, "same_task": again, "another_task": unlike}}));
+    checks.push(check("a verdict with no attempt to tie it to is refused", none_yet.starts_with("status not_in_index"), json!(none_yet.lines().next()), json!("status not_in_index")));
+    checks.push(check("the same task gets the newest account of the earlier attempt, once", again.matches("attempt  ").count() == 1 && again.contains("second account") && !again.contains("first account") && again.contains("x < 0"), json!(again), json!("one attempt, the second account, with its change")));
+    checks.push(check("the verdict from outside comes with it", tied.contains("verdict kept") && again.contains("verdict from outside the session  the project's own tests failed afterwards: test_handler_zero"), json!(again.lines().nth(2)), json!("verdict from outside the session ...")));
+    checks.push(check("the session that made the attempt is not handed it", mine.starts_with("status not_in_index"), json!(mine.lines().next()), json!("status not_in_index")));
+    checks.push(check("a different task gets no attempt", unlike.starts_with("status not_in_index"), json!(unlike.lines().next()), json!("status not_in_index")));
+    checks.push(check("attempts are not mixed into recall by name", !named_only.contains("second account"), json!(named_only.lines().next()), json!("no attempt text")));
+
+    // 5. A verification record is remembered and found by the probe's name from any project.
+    let rec = scratch.write("kept/sample-fsv.json", &json!({"probe": "zzprobe", "version": "0", "checks": [{"check": "the widget count is exact", "verdict": "missed", "measured": 3, "threshold": 4}, {"check": "it starts", "verdict": "met", "measured": 1, "threshold": 1}]}).to_string())?;
+    let rec_path = rec.to_string_lossy().to_string();
+    let (c1, said1, _) = run_self(&["fsv", "remember", &rec_path], &[])?;
+    let (_, _, _) = run_self(&["fsv", "remember", &rec_path], &[])?;
+    let seen = s.call("history", json!({"project": name2, "recall": "zzprobe widget", "session": "x"}))?;
+    checks.push(check("a kept verification record is remembered, once, with what was missed", c1 == 0 && said1.contains("remembered 1") && seen.matches("met before").count() == 1 && seen.contains("1 of 2 checks met") && seen.contains("missed: the widget count is exact"), json!([said1.trim(), seen]), json!("remembered 1; one row; 1 of 2 checks met; the missed check")));
     s.stop();
     audits.push(json!({"step": "remember and recall", "action": "record experience in session one; recall from sessions two, one, and another project", "after": {"kept": kept, "other_session": other, "same_session": own, "other_project": far}}));
     checks.push(check("a moment is found from another session by a name it holds", other.contains("met before") && other.contains("because helper adds one"), json!(other), json!("met before ... because helper adds one")));
@@ -84,6 +109,10 @@ pub fn run() -> Res<Value> {
     // The shared memory keeps rows of every project; the probe's rows are taken out by project name.
     if let Ok(con) = rusqlite::Connection::open(side.join("all.memory.db")) {
         let _ = con.execute("delete from moments where project = ?1 or project = ?2", rusqlite::params![name, name2]);
+        let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);
+    }
+    if let Ok(con) = rusqlite::Connection::open(side.join("astrolabe-fsv.memory.db")) {
+        let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);
     }
     checks.push(check("probe projects are removed", !crate::base::project_names()?.iter().any(|n| n.starts_with(&format!("fsv-live-{me}")) || n.starts_with(&format!("fsv-live2-{me}"))), json!(true), json!(true)));
     Ok(record("live", checks, json!({"audits": audits, "overlay_ms": ms, "source": "packets from the server; output and timing of `astrolabe live`; the list of projects in the base store"})))

@@ -49,12 +49,14 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, NAME, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, COMMON, MEMBER, OWNS, WONDERS, ASKS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
+import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
 import type { Kind } from "./lib.ts";
 import { Loop } from "./loop.ts";
 import { Responses } from "./respond.ts";
 import { archive, conclusions } from "./mind.ts";
-import { Live, pytestOf } from "./live.ts";
+import { Live, observeOf } from "./live.ts";
+import { answers, recall } from "./think.ts";
+import { before, keep } from "./episode.ts";
 import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
@@ -75,7 +77,10 @@ export default function (pi: ExtensionAPI) {
 	const edited = new Set<string>(); // files changed since a test command last ran
 	const live = new Live(EXE, process.env.ASTROLABE_LIVE !== "off"); // background jobs that keep the index in step
 	let turnEdited = false; // a file changed in the turn now ending
-	let turnTests: { python: string; tests: string[] } | null = null; // a pytest command ran in it
+	let turnTests: string[] | null = null; // a test command ran in it: how to run the same tests under the observer
+	let task = ""; // the task as asked
+	let lastSaid = "";
+	let turnChecked = false;
 	const concluded = new Set<string>(); // conclusions already recorded in this session
 	const session = `${Date.now().toString(36)}-${process.pid}`;
 	const responses = new Responses(); // how the agent takes each injection, decided over its next two turns
@@ -184,10 +189,14 @@ export default function (pi: ExtensionAPI) {
 		toldRepro = false;
 		fixedThisRun = false;
 		if (!on || event.messageType !== "user") return;
-		const task = String(event.prompt ?? "").trim();
+		task = String(event.prompt ?? "").trim();
 		if (task.length < 15 || task.startsWith("/") || !project(ctx.cwd)) return;
+		// An earlier attempt at this task, whole, with any verdict that came from outside it.
+		const was = before(ctx.cwd, session, task);
+		const earlier = was ? admit("episode", was) : null;
+		const attempt = earlier ? { message: { customType: "astrolabe", content: earlier, display: false } } : undefined;
 		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 700 });
-		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return;
+		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return attempt;
 		for (const l of body(c)) if (l.startsWith("fails-before-any-change  ")) for (const id of l.slice(25).replace(/ {2}\(seen .*$/, "").split(" ; ")) baseline.add(id.trim());
 		const seeds = body(c).filter((l) => /^\w+ {2}[\w./@+<>-]+:\d+/.test(l));
 		const sure = seeds.filter((l) => /\[(named in the task|focus|name|qualified name)\]/.test(l));
@@ -218,7 +227,8 @@ export default function (pi: ExtensionAPI) {
 		}
 		parts.push(REPRODUCE_FIRST);
 		const text = admit("brief", parts.join("\n"));
-		if (text) return { message: { customType: "astrolabe", content: text, display: false } };
+		if (text) return { message: { customType: "astrolabe", content: earlier ? `${earlier}\n\n${text}` : text, display: false } };
+		return attempt;
 	});
 
 	pi.on("tool_result", async (event: any, ctx) => {
@@ -318,7 +328,8 @@ export default function (pi: ExtensionAPI) {
 			const ck = shell && !off.has("failure") ? call(ctx.cwd, "record", { command: cmd, output: out.slice(-6000), failed: FAILED.test(out) }, 3000) : null;
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
 			if (shell && (FAILED.test(out) || event.isError)) sawNo = true;
-			if (shell) turnTests = pytestOf(String(input.command ?? "")) ?? turnTests;
+			if (shell) turnTests = observeOf(String(input.command ?? "")) ?? turnTests;
+			if (ck) turnChecked = true;
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
@@ -350,7 +361,10 @@ export default function (pi: ExtensionAPI) {
 		if (root) {
 			archive(root, session, textOf(content), content.filter((c) => c?.type === "toolCall").map((c) => ({ name: c.name, arguments: c.arguments })));
 			live.turn(root, turnEdited, turnTests);
+			lastSaid = textOf(content.filter((c) => c?.type === "text")) || lastSaid;
+			if (turnEdited || turnChecked) keep(ctx.cwd, session, task, false, [...changed], loop.summary(), lastSaid);
 			turnEdited = false;
+			turnChecked = false;
 			turnTests = null;
 			// The turn as it happened, findable later by anything it names.
 			const results = ((event.toolResults ?? []) as any[]).map((r) => textOf(r?.content).slice(-400)).join("\n---\n");
@@ -371,74 +385,17 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("turn_end", async (event: any, ctx) => {
-		if (!on || off.has("thought") || event.outcome !== "completed" || !(event.toolResults?.length > 0) || !project(ctx.cwd)) return;
+		if (!on || event.outcome !== "completed" || !(event.toolResults?.length > 0) || !project(ctx.cwd)) return;
 		const said = textOf(event.message?.content);
 		const shown = (event.toolResults as any[]).map((r) => textOf(r?.content)).join("\n");
-		const answers: string[] = [];
-		const named = (s: string) => [...s.matchAll(NAME)].map((m) => (m[1] ?? m[2] ?? "").replace(/[.:]+$/, "")).filter((n) => n.length >= 5 && !COMMON.has(n));
-		// Which type a member comes from: asked in many forms, and one exact lookup answers it.
-		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
-			if (answers.length >= 1) break;
-			if (!WONDERS.test(sentence)) continue;
-			const pairs = [...sentence.matchAll(MEMBER)].map((m) => `${m[1]}.${m[2]}`);
-			const owns = sentence.match(OWNS) ?? sentence.replace(/`/g, "").match(OWNS);
-			if (owns) pairs.push(`${owns[1]}.${owns[2]}`);
-			for (const ref of pairs.slice(0, 3)) {
-				if (told.has(`member:${ref}`) || answers.length >= 1) continue;
-				told.add(`member:${ref}`);
-				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 320 }, 3000);
-				if (!p || p.status !== "exact" || !/^(Method|Function) /m.test(p.text)) continue;
-				// With the place: calls of it that were watched while the tests ran, unless its text has changed since.
-				const stale = p.text.includes("HAS CHANGED SINCE");
-				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /has no method|^(Method|Function) /.test(l) || (!stale && /^seen \(/.test(l)));
-				// A method defined right where the model said, in a file it has open, is not news.
-				const inherited = lines.some((l) => l.includes("has no method"));
-				const where = lines.map((l) => l.match(/^\w+ ([\w./@+-]+):\d+/)?.[1]).find(Boolean);
-				if (!inherited && where && seen.has(where) && shown.includes(`def ${ref.split(".")[1]}`) && !lines.some((l) => l.startsWith("seen ("))) continue;
-				const give = fresh(lines);
-				if (give.length) answers.push(give.join("\n"));
-			}
-		}
-		// Then each sentence that asks something else the index can answer.
-		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
-			if (answers.length >= 1) break;
-			const ask = ASKS.find(([re]) => re.test(sentence))?.[1];
-			if (!ask) continue;
-			const name = named(sentence).find((n) => !told.has(`${ask}:${n}`));
-			if (ask === "tests") {
-				const files = [...changed, ...seen].filter((f) => /\.\w+$/.test(f) && !/(^|\/)(tests?\/|test_)|_test\./.test(f)).slice(-2);
-				const lines = files.length ? freshTests(sections(call(ctx.cwd, "impact", { files, budget_tokens: 260 }), /^tests to run/, 3)) : [];
-				if (lines.length) answers.push(`tests that reach ${files.join(", ")}:\n${lines.join("\n")}`);
-				continue;
-			}
-			if (!name) continue;
-			told.add(`${ask}:${name}`);
-			if (ask === "callers") {
-				const p = call(ctx.cwd, "trace", { from: name, direction: "up", depth: 1, budget_tokens: 260 }, 3000);
-				const lines = p && p.status === "exact" ? fresh(body(p).slice(1).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 200))).slice(0, 6) : [];
-				if (lines.length) answers.push(`what calls \`${name}\` (recorded calls only):\n${lines.join("\n")}`);
-			} else if (ask === "history") {
-				const p = call(ctx.cwd, "history", { atom: name, budget_tokens: 420 }, 3000);
-				const lines = p && p.status === "exact" && p.items > 0 ? fresh(body(p).slice(1).map((l) => l.trim().slice(0, 200))).slice(0, 5) : [];
-				if (lines.length) answers.push(`history of \`${name}\`:\n${lines.join("\n")}`);
-			} else if (!told.has(name) && !shown.includes(`def ${name}`) && !shown.includes(`class ${name}`)) {
-				told.add(name);
-				const c = card(ctx.cwd, name, `\`${name}\``);
-				if (c) answers.push(c);
-			}
-		}
-		if (!answers.length) {
-			const thing = named(said).find((n) => !told.has(`recall:${n}`));
-			if (thing) {
-				told.add(`recall:${thing}`);
-				const p = call(ctx.cwd, "history", { recall: thing, session, budget_tokens: 300 }, 3000);
-				const met = p && p.status === "exact" ? fresh(body(p).concat(p.text.split("\n").slice(1, 2)).filter((l) => l.startsWith("met before")).map((l) => l.slice(0, 420))).slice(0, 2) : [];
-				if (met.length) answers.push(`earlier sessions met \`${thing}\` (what was said and seen then, not checked now):\n${met.join("\n")}`);
-			}
-		}
-		if (!answers.length) return;
-		const text = admit("thought", `[astrolabe] From the index, on what you are working out:\n${answers.join("\n")}`);
-		if (text) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }] };
+		const picture = { told, seen, changed, session, fresh, freshTests, card };
+		const found = off.has("thought") ? [] : answers(ctx.cwd, said, shown, picture);
+		const met = off.has("recall") ? [] : recall(ctx.cwd, said, picture);
+		const texts = [
+			found.length ? admit("thought", `[astrolabe] From the index, on what you are working out:\n${found.join("\n")}`) : null,
+			met.length ? admit("recall", `[astrolabe] From memory: earlier sessions met these (what was said and seen then, not checked now):\n${met.join("\n")}`) : null,
+		].filter(Boolean);
+		if (texts.length) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: texts.join("\n"), display: false }] };
 	});
 
 	pi.on("agent_before_settle", async (event: any, ctx) => {
@@ -466,6 +423,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("agent_settled", async (_e: any, ctx) => {
+		if (on && root && (changed.size || loop.summary().length)) keep(ctx.cwd, session, task, true, [...changed], loop.summary(), lastSaid);
 		if (!used && !fixed) return;
 		for (const m of marks) if (m.files.some((f) => changed.has(f))) by[m.kind].hit += 1;
 		for (const m of marks) if (!m.used && m.files.some((f) => changed.has(f))) (m.used = true), (by[m.kind].used += 1);

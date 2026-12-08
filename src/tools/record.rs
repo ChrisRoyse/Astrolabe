@@ -50,6 +50,10 @@ fn check(args: &Value, command: &str) -> Res<String> {
 fn experience(args: &Value, text: &str) -> Res<String> {
     let ctx = Ctx::open(args)?;
     let text: String = text.chars().take(4000).collect();
+    if args["kind"].as_str() == Some("verdict") {
+        let tied = crate::memory::verdict(&ctx.p.name, &text)?;
+        return Ok(Packet::new(if tied { Status::Exact } else { Status::NotInIndex }, usize::from(tied), &ctx.p.generation, if tied { "verdict kept with the newest attempt\n" } else { "no attempt is remembered here to tie a verdict to\n" }.to_string()).render());
+    }
     crate::memory::add(&ctx.p.name, args["session"].as_str().unwrap_or(""), args["kind"].as_str().unwrap_or("turn"), args["keys"].as_str().unwrap_or(""), &text)?;
     Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, "remembered\n".to_string()).render())
 }

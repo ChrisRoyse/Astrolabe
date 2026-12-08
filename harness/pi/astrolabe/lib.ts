@@ -11,13 +11,13 @@ import { join, relative, resolve } from "node:path";
 export const EXE = process.env.ASTROLABE_BIN ?? join(process.env.LOCALAPPDATA ?? join(homedir(), ".local"), "Programs", "astrolabe", "astrolabe.exe");
 export const LOG = join(homedir(), ".cache", "astrolabe", "harness", "log.jsonl");
 export const TRACE = process.env.ASTROLABE_TRACE; // a file that receives every injection in full, for reading afterwards
-export const KINDS = ["brief", "search", "read", "thought", "edit", "failure", "verify"] as const;
+export const KINDS = ["brief", "search", "read", "thought", "edit", "failure", "verify", "recall", "episode"] as const;
 export type Kind = (typeof KINDS)[number];
 /** Most characters one injection of each kind may carry, and the most for a whole session. */
-export const CAP: Record<Kind, number> = { brief: 2800, search: 400, read: 400, thought: 500, edit: 800, failure: 900, verify: 1600 };
+export const CAP: Record<Kind, number> = { brief: 2800, search: 400, read: 400, thought: 500, edit: 800, failure: 900, verify: 1600, recall: 800, episode: 3400 };
 /** Lines of a `context` packet the brief keeps: where the code is and what is known about it. */
 export const BRIEF_KEEP = /^(tests|test-by-name|last-changed-inside|ran-here|fails-before-any-change) {2}/;
-export const SESSION_CHARS = 24_000;
+export const SESSION_CHARS = 28_000;
 /** A kind is switched off when at least this many logged injections were followed or hit less than this often. */
 export const POLICY_MIN = 40;
 export const POLICY_RATE = 0.05;

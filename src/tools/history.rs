@@ -41,7 +41,53 @@ fn recall(args: &Value, words: &str) -> Res<String> {
     Ok(Packet::new(Status::Exact, shown, &ctx.p.generation, body).emit(args, budget))
 }
 
+/// `task`: earlier attempts at this task, or one like it, whole: what was changed, how the
+/// session's own checks ended, and any verdict that came from outside afterwards.
+fn attempts(args: &Value, task: &str) -> Res<String> {
+    let budget = budget_of(args)?;
+    let cap = bytes_for(budget).saturating_sub(OVERHEAD);
+    let ctx = Ctx::open(args)?;
+    let found = crate::memory::episodes(&ctx.p.name, task, args["session"].as_str().unwrap_or(""), 3)?;
+    if found.is_empty() {
+        return Ok(Packet::new(Status::NotInIndex, 0, &ctx.p.generation, "no earlier attempt at this task is remembered\n".to_string()).emit(args, budget));
+    }
+    let mut body = String::new();
+    let mut shown = 0;
+    for (i, m) in found.iter().enumerate() {
+        let from = if m.project == ctx.p.name { String::new() } else { format!(" in {}", m.project) };
+        let what = if m.alike >= 90 { "this task" } else { "a task like this" };
+        let mut l = format!("attempt  {}{from}  {what} ({}% of its words)\n", crate::notes::day(m.at), m.alike);
+        for v in &m.verdicts {
+            l.push_str(&format!("  verdict from outside the session  {}\n", v.split_whitespace().collect::<Vec<_>>().join(" ")));
+        }
+        if m.verdicts.is_empty() {
+            l.push_str("  no verdict from outside the session is recorded for it\n");
+        }
+        // The newest attempt is given whole; older ones by their verdict and first lines.
+        let room = cap.saturating_sub(body.len() + l.len());
+        let keep = if i == 0 { room } else { room.min(500) };
+        for line in m.text.lines() {
+            if l.len() + line.len() + 3 > keep + 200 {
+                l.push_str("  (cut for the budget)\n");
+                break;
+            }
+            l.push_str("  ");
+            l.push_str(line);
+            l.push('\n');
+        }
+        if body.len() + l.len() > cap {
+            break;
+        }
+        body.push_str(&l);
+        shown += 1;
+    }
+    Ok(Packet::new(Status::Exact, shown, &ctx.p.generation, body).emit(args, budget))
+}
+
 pub fn call(args: &Value) -> Res<String> {
+    if let Some(task) = args["task"].as_str().filter(|w| !w.trim().is_empty()) {
+        return attempts(args, task);
+    }
     if let Some(words) = args["recall"].as_str().filter(|w| !w.trim().is_empty()) {
         return recall(args, words);
     }

@@ -52,6 +52,11 @@ export class Loop {
 		return `\`${cmd}\` passes now. Between its failing run and this one, ${touched.slice(0, 3).join(", ")} changed: the tests are not the tests that failed. If the task was to make the code right, show the tests as they were passing, or say in your answer that you changed them and why.`;
 	}
 
+	/** The newest answer of each check, for the account of the attempt. */
+	summary(): string[] {
+		return [...this.last].slice(-6).map(([cmd, e]) => `\`${cmd.slice(0, 140)}\` ${e.pass ? "passed" : `failed${e.first ? ` (${e.first.slice(0, 120)})` : ""}`}`);
+	}
+
 	/** Checks whose newest run failed, as sentences for the end of a run. */
 	stillNo(): string[] {
 		const out: string[] = [];

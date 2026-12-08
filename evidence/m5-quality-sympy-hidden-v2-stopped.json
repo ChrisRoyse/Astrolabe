@@ -188,6 +188,114 @@
     "sympy/functions/special/singularity_functions.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 3851921,
+   "turns": 61,
+   "tool_calls": 73,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 490.2,
+   "tests_edited": false,
+   "source_lines_changed": 26,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "copilot",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": true,
+   "indexed": false,
+   "test_tail": "........................................x..........................xx... [ 70%]\n.................x.......xx...                                           [100%]\n96 passed, 3 deselected, 6 xfailed in 10.05s\n",
+   "files_changed": [
+    "sympy/concrete/gosper.py",
+    "sympy/simplify/simplify.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 458170,
+   "turns": 20,
+   "tool_calls": 19,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 94.1,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "copilot",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": false,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.39s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 924294,
+   "turns": 31,
+   "tool_calls": 36,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 169.1,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "without",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.41s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 252724,
+   "turns": 12,
+   "tool_calls": 15,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 66.7,
+   "tests_edited": false,
+   "source_lines_changed": 4,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_spec_polynomials.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "d559de69ab",
+   "subject": "functions: fix alpha-derivative of assoc_laguerre (#31525)",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".........                                                                [100%]\n9 passed in 0.44s\n",
+   "files_changed": [
+    "sympy/functions/special/polynomials.py"
+   ],
+   "touched_true_source": true
   }
- ]
+ ],
+ "note": "stopped after 10 runs on 2026-12-07 to free the model for the repeat-task run; this run used the extension as of commit 894b5df (judge changes, before live upkeep and memory). Injected arm 2 of 5 solved, plain arm 3 of 5. One run per task and arm."
 }

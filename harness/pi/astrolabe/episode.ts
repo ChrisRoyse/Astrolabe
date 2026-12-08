@@ -1,0 +1,55 @@
+/**
+ * An attempt at a task, remembered whole.
+ *
+ * A session that works on a task leaves one account of it: the task as asked, the files it
+ * changed, how its own checks ended, what it said last, and the change itself. The account is
+ * rewritten as the session goes on (so a session that is killed still leaves one) and marked
+ * finished when the run settles. A verdict from outside the session (the project's own tests
+ * run afterwards, CI, a reviewer) is kept with it by `record {kind: "verdict"}`.
+ *
+ * When a later session is asked for the same task, or one like it, the brief gives the account
+ * back with its verdict. It is the earlier session's own record: it says what was tried and how
+ * that ended, never that it was right. Only a verdict from outside says that.
+ */
+import { execFileSync } from "node:child_process";
+import { call, body } from "./lib.ts";
+
+function diff(cwd: string): string {
+	try {
+		const d = execFileSync("git", ["diff", "HEAD", "--no-color", "--unified=1"], { cwd, timeout: 5000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 8_000_000 });
+		// File headers and changed lines; index lines and mode lines say nothing a later session needs.
+		return d.split("\n").filter((l) => !/^(diff --git|index |new file mode|old mode|new mode|--- )/.test(l)).join("\n");
+	} catch {
+		return "";
+	}
+}
+
+/** Writes (or rewrites) this session's account of its attempt. */
+export function keep(cwd: string, session: string, task: string, finished: boolean, changed: string[], checks: string[], last: string) {
+	if (!task) return;
+	const d = diff(cwd);
+	const text = [
+		`task: ${task.replace(/\s+/g, " ").slice(0, 360)}`,
+		`state: ${finished ? "the session finished and reported its work as done" : "the session was still working when this was last written (it may have been stopped)"}`,
+		`files changed: ${changed.length ? changed.slice(0, 8).join(", ") : "none"}`,
+		`its own checks, newest run of each: ${checks.length ? checks.join("; ") : "it ran no check that was recorded"}`,
+		last ? `what it said last: ${last.replace(/\s+/g, " ").slice(-520)}` : "",
+		d ? `the change it made:\n${d.slice(0, 1900)}${d.length > 1900 ? "\n(cut)" : ""}` : "",
+	].filter(Boolean).join("\n");
+	call(cwd, "record", { experience: text, session, kind: "episode", keys: task.slice(0, 900) }, 4000);
+}
+
+/** Earlier attempts at this task, as lines for the brief; empty when none is remembered. */
+export function before(cwd: string, session: string, task: string): string | null {
+	const p = call(cwd, "history", { task: task.slice(0, 900), session, budget_tokens: 900 }, 4000);
+	if (!p || p.status !== "exact" || p.items === 0) return null;
+	const lines = body(p);
+	const failed = lines.some((l) => /verdict from outside the session\s+.*\b(fail|failed|FAILED|not solved|rejected)\b/.test(l));
+	const passed = lines.some((l) => /verdict from outside the session\s+.*\b(passed|solved|accepted)\b/.test(l)) && !failed;
+	const lead = failed
+		? "A verdict from outside says an earlier attempt did not do what was asked: find what that attempt missed before writing; repeating its change unchanged repeats its result."
+		: passed
+			? "A verdict from outside says an earlier attempt did what was asked: its change is the known answer."
+			: "No verdict from outside is recorded: its own checks are all that is known about whether it was right.";
+	return `[astrolabe] From memory: this task was attempted here before. This is the earlier session's own account (what it tried and how its checks ended), not checked now. ${lead}\n${lines.join("\n")}`;
+}

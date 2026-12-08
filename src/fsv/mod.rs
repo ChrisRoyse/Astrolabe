@@ -21,6 +21,18 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 pub fn run(args: &[String]) -> i32 {
     let name = args.first().map(String::as_str).unwrap_or("");
     let rest = if args.is_empty() { args } else { &args[1..] };
+    if name == "remember" {
+        return match remember_files(rest) {
+            Ok(n) => {
+                println!("remembered {n} verification records");
+                0
+            }
+            Err(f) => {
+                eprintln!("{}", f.json());
+                2
+            }
+        };
+    }
     let result = match name {
         "budget" => budget::run(rest),
         "manifest" => manifest::run(),
@@ -37,6 +49,8 @@ pub fn run(args: &[String]) -> i32 {
     match result {
         Ok(record) => {
             let missed = record["checks"].as_array().map(|c| c.iter().any(|x| x["verdict"] != "met")).unwrap_or(true);
+            let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            let _ = remember(&record, &format!("fsv-{name}-{at}"));
             println!("{}", serde_json::to_string_pretty(&record).unwrap_or_default());
             i32::from(missed)
         }
@@ -45,6 +59,47 @@ pub fn run(args: &[String]) -> i32 {
             2
         }
     }
+}
+
+/// One verification record as a moment of memory: the probe, how many checks were met, and
+/// every check that was missed with what was measured against what was required.
+fn remember(record: &Value, session: &str) -> Res<bool> {
+    let (Some(probe), Some(checks)) = (record["probe"].as_str(), record["checks"].as_array()) else { return Ok(false) };
+    let met = checks.iter().filter(|c| c["verdict"] == "met").count();
+    let mut text = format!("verification probe `{probe}` (astrolabe {}): {met} of {} checks met\n", record["version"].as_str().unwrap_or("?"), checks.len());
+    for c in checks.iter().filter(|c| c["verdict"] != "met") {
+        text.push_str(&format!("missed: {}; measured {}; required {}\n", c["check"].as_str().unwrap_or(""), c["measured"], c["threshold"]));
+    }
+    for c in checks.iter().filter(|c| c["verdict"] == "met") {
+        text.push_str(&format!("met: {}\n", c["check"].as_str().unwrap_or("")));
+    }
+    let text: String = text.chars().take(4000).collect();
+    crate::memory::add("astrolabe-fsv", session, "fsv", &format!("fsv verification probe {probe}"), &text)?;
+    Ok(true)
+}
+
+/// `astrolabe fsv remember <file or folder>...`: read kept verification records into the memory.
+/// A file read twice is stored once.
+fn remember_files(paths: &[String]) -> Res<usize> {
+    let mut files: Vec<PathBuf> = Vec::new();
+    for p in paths {
+        let p = PathBuf::from(p);
+        if p.is_dir() {
+            let rd = std::fs::read_dir(&p).map_err(|e| io("probe_io", "list the folder", e, "check the path"))?;
+            files.extend(rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|f| f.extension().is_some_and(|x| x == "json")));
+        } else {
+            files.push(p);
+        }
+    }
+    files.sort();
+    let mut n = 0;
+    for f in files {
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(&text) else { continue };
+        let name = f.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+        n += usize::from(remember(&v, &name)?);
+    }
+    Ok(n)
 }
 
 pub fn check(name: &str, met: bool, measured: Value, threshold: Value) -> Value {
