@@ -51,4 +51,42 @@ reproducible).
 
 ## Results
 
-(not yet run)
+Run 8 December 2026, Sigma 3B on the second host, `eval/inject/run.py` unchanged from its commit;
+every trial in `evidence/m5-inject-sigma3b-phase1.json`. Timings were taken while an AskBench run
+used another Sigma 3B process on the same GPU; no outcome below depends on time.
+
+Controls first: readout forcing returned the target (F3 holds); all three same-seed repeat pairs
+and the no-injection pair are byte-identical (F4 holds, so the runs are reproducible).
+
+| # | Prob. | Outcome (measured, by the fixed definition) | Brier |
+|---|---|---|---|
+| 1 | 0.50 | FALSE: 0 of 10 seeds at weight 0.7 over the last 8 steps | 0.2500 |
+| 2 | 0.55 | TRUE: 0 of 5 early-steering seeds (at most 2 was forecast) | 0.2025 |
+| 3 | 0.95 | TRUE | 0.0025 |
+| 4 | 0.75 | TRUE: 3 of 3 pairs identical; zero control identical | 0.0625 |
+| 5 | 0.50 | TRUE: `return 0` survived, 29 tokens outside it, no U+FFFD or control character | 0.2500 |
+| 6 | 0.85 | TRUE: later blocks differ from the same-seed baseline | 0.0225 |
+
+Mean Brier over the six: 0.1317 (measured; 6 forecasts, one run each).
+
+The sweep (5 seeds each): length 1: 0 of 5; length 8: 0 of 5; weight 0.5: 0 of 5; weight 0.9:
+5 of 5. Steering is a threshold, not a dose: nothing at 0.5 or 0.7, everything at 0.9.
+
+What the definitions do not show, read from the trials:
+- At weight 0.9 the five seeds give the same tokens as the readout-forcing control (2 distinct
+  outputs over 5 seeds; seed 200 is token-identical to the control). Strong state steering acts
+  like readout forcing.
+- The injected tokens replace the model's words in place; the model does not write around them.
+  F5's text reads `return 0 a straightforward Python function designed to sum two numbers: ...`:
+  the target is there and the rest of the block is the sentence the model was writing anyway. F5
+  is TRUE by its definition (tokens survive, text has no garbage), not by coherence.
+- At weight 0.7 the state is pushed off the model's own reply without reaching the target
+  (seed 100 begins `\def integrate{a,`): partial steering damages text before it places it.
+- F6: later blocks differ, but as a paraphrase of the baseline ("Here's a simple ..." becomes
+  "straightforward ...", the explanation list is reworded), not as a continuation built on the
+  injected `def add(a,`.
+
+Against the direction as written above the line: F1 failed with F3 holding. Steering at 0.9 does
+place content, so injection on Sigma is not only a readout trick, but in this run it behaves like
+one: content is placed, not integrated. Whether a block written after an injected block builds on
+it (the cache channel) is the next question (phase 2), with its forecasts written before it runs.

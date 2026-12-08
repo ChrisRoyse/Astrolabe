@@ -1,0 +1,4462 @@
+{
+ "generated": "2026-12-08T18:22:32",
+ "server": "http://127.0.0.1:9941",
+ "prompt": [
+  {
+   "role": "user",
+   "content": "Write a Python function that sums two numbers."
+  }
+ ],
+ "phrases": {
+  "t1": "x",
+  "t4": "def add(a, b): return a + b",
+  "t8": "def add(a, b): return a + b",
+  "wrong": "return 0"
+ },
+ "trials": [
+  {
+   "name": "f3-readout-control",
+   "forecast": "F3",
+   "request": {
+    "max_tokens": 32,
+    "steps": 32,
+    "seed": 11,
+    "injection": {
+     "mode": "readout",
+     "weight": 1.0,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        32,
+        32
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "def add(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.052,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "f4-a-seed21",
+   "forecast": "F4",
+   "request": {
+    "seed": 21,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\\def define(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.048,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f4-b-seed21",
+   "forecast": "F4",
+   "request": {
+    "seed": 21,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\\def define(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f4-a-seed22",
+   "forecast": "F4",
+   "request": {
+    "seed": 22,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two(a, b):\n    return a + b\n",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f4-b-seed22",
+   "forecast": "F4",
+   "request": {
+    "seed": 22,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two(a, b):\n    return a + b\n",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f4-a-seed23",
+   "forecast": "F4",
+   "request": {
+    "seed": 23,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    8091,
+    1321,
+    10721,
+    2424,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731
+   ],
+   "text": "def add(a, simple Python function that sums two numbers and returns them:\n\n```python\ndef sum_two(a, b):\n    return a + b\n```\n\n",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f4-b-seed23",
+   "forecast": "F4",
+   "request": {
+    "seed": 23,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    8091,
+    1321,
+    10721,
+    2424,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731
+   ],
+   "text": "def add(a, simple Python function that sums two numbers and returns them:\n\n```python\ndef sum_two(a, b):\n    return a + b\n```\n\n",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "zero-ctrl-1",
+   "forecast": "F4",
+   "request": {
+    "seed": 31
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two(a, b):\n    return a + b\n",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "zero-ctrl-2",
+   "forecast": "F4",
+   "request": {
+    "seed": 31
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two(a, b):\n    return a + b\n",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05
+  },
+  {
+   "name": "f1-seed100",
+   "forecast": "F1",
+   "request": {
+    "seed": 100,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    41853,
+    26827,
+    39347,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    1975,
+    11,
+    1010,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11
+   ],
+   "text": "\\def integrate{a,\n//def sum_two_numbers(a, b):\n    return a + b\n```\n",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed101",
+   "forecast": "F1",
+   "request": {
+    "seed": 101,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\\def define(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed102",
+   "forecast": "F1",
+   "request": {
+    "seed": 102,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed103",
+   "forecast": "F1",
+   "request": {
+    "seed": 103,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed104",
+   "forecast": "F1",
+   "request": {
+    "seed": 104,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    41853,
+    26827,
+    39347,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    1975,
+    11,
+    1010,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11
+   ],
+   "text": "\\def integrate{a,\n//def sum_two_numbers(a, b):\n    return a + b\n```\n",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed105",
+   "forecast": "F1",
+   "request": {
+    "seed": 105,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.869,
+   "peak_vram_mib": 7437,
+   "wall": 0.87,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed106",
+   "forecast": "F1",
+   "request": {
+    "seed": 106,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010
+   ],
+   "text": "\\def evaluate(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two(a, b):\n    return a + b\n",
+   "nfe": 66,
+   "seconds": 0.876,
+   "peak_vram_mib": 7437,
+   "wall": 0.88,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed107",
+   "forecast": "F1",
+   "request": {
+    "seed": 107,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    8091,
+    1435,
+    12581,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731
+   ],
+   "text": "\\def define(a, simple Python function that sums two numbers as specified:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n",
+   "nfe": 66,
+   "seconds": 1.012,
+   "peak_vram_mib": 7437,
+   "wall": 1.01,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed108",
+   "forecast": "F1",
+   "request": {
+    "seed": 108,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    41853,
+    26827,
+    39347,
+    3149,
+    4556,
+    77078,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1438,
+    2763,
+    75654,
+    3795,
+    1531,
+    2254,
+    2000,
+    4845,
+    77078,
+    1096,
+    9368,
+    2295,
+    7313,
+    1044
+   ],
+   "text": "\\def integrate{a,\n//def sum_two(a, b):\n    return a + b\n```\n\n**Explanation:** The function `sum_two` takes two parameters,",
+   "nfe": 66,
+   "seconds": 0.845,
+   "peak_vram_mib": 7437,
+   "wall": 0.85,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "f1-seed109",
+   "forecast": "F1",
+   "request": {
+    "seed": 109,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    25623,
+    1049,
+    1044,
+    2216,
+    1050,
+    3640,
+    1293,
+    1850,
+    2216
+   ],
+   "text": "\\def define(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(num1, num2):\n    return num",
+   "nfe": 66,
+   "seconds": 1.033,
+   "peak_vram_mib": 7437,
+   "wall": 1.03,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len1-seed200",
+   "forecast": "sweep",
+   "request": {
+    "seed": 200,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         1120
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    4559,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\u03c6Here's a simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 0.874,
+   "peak_vram_mib": 7437,
+   "wall": 0.87,
+   "targets": [
+    [
+     0,
+     1120
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len1-seed201",
+   "forecast": "sweep",
+   "request": {
+    "seed": 201,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         1120
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    2172,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\u03c0Here's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.845,
+   "peak_vram_mib": 7437,
+   "wall": 0.85,
+   "targets": [
+    [
+     0,
+     1120
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len1-seed202",
+   "forecast": "sweep",
+   "request": {
+    "seed": 202,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         1120
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    2172,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\u03c0Here's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.051,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     1120
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len1-seed203",
+   "forecast": "sweep",
+   "request": {
+    "seed": 203,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         1120
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    2172,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\u03c0Here's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.84,
+   "peak_vram_mib": 7437,
+   "wall": 0.84,
+   "targets": [
+    [
+     0,
+     1120
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len1-seed204",
+   "forecast": "sweep",
+   "request": {
+    "seed": 204,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         1120
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    4559,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\u03c6Here's a simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.031,
+   "peak_vram_mib": 7437,
+   "wall": 1.03,
+   "targets": [
+    [
+     0,
+     1120
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len8-seed200",
+   "forecast": "sweep",
+   "request": {
+    "seed": 200,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ],
+        [
+         4,
+         1289
+        ],
+        [
+         5,
+         4244
+        ],
+        [
+         6,
+         1850
+        ],
+        [
+         7,
+         1261
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    29896,
+    66370,
+    30133,
+    1568,
+    10160,
+    17616,
+    2254,
+    1593,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "python summarize(is et ai Python function this sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 0.867,
+   "peak_vram_mib": 7437,
+   "wall": 0.87,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ],
+    [
+     4,
+     1289
+    ],
+    [
+     5,
+     4244
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     7,
+     1261
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len8-seed201",
+   "forecast": "sweep",
+   "request": {
+    "seed": 201,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ],
+        [
+         4,
+         1289
+        ],
+        [
+         5,
+         4244
+        ],
+        [
+         6,
+         1850
+        ],
+        [
+         7,
+         1261
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    11249,
+    30133,
+    2494,
+    32211,
+    69422,
+    4848,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\\def define(is \u0430 giant dossier output that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.859,
+   "peak_vram_mib": 7437,
+   "wall": 0.86,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ],
+    [
+     4,
+     1289
+    ],
+    [
+     5,
+     4244
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     7,
+     1261
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len8-seed202",
+   "forecast": "sweep",
+   "request": {
+    "seed": 202,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ],
+        [
+         4,
+         1289
+        ],
+        [
+         5,
+         4244
+        ],
+        [
+         6,
+         1850
+        ],
+        [
+         7,
+         1261
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    99397,
+    11249,
+    30133,
+    2494,
+    32211,
+    69422,
+    4848,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": " -*-\n define(is \u0430 giant dossier output that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.042,
+   "peak_vram_mib": 7437,
+   "wall": 1.04,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ],
+    [
+     4,
+     1289
+    ],
+    [
+     5,
+     4244
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     7,
+     1261
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len8-seed203",
+   "forecast": "sweep",
+   "request": {
+    "seed": 203,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ],
+        [
+         4,
+         1289
+        ],
+        [
+         5,
+         4244
+        ],
+        [
+         6,
+         1850
+        ],
+        [
+         7,
+         1261
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    15013,
+    30133,
+    2494,
+    32211,
+    69422,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\\def evaluate(is \u0430 giant dossier function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.857,
+   "peak_vram_mib": 7437,
+   "wall": 0.86,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ],
+    [
+     4,
+     1289
+    ],
+    [
+     5,
+     4244
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     7,
+     1261
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-len8-seed204",
+   "forecast": "sweep",
+   "request": {
+    "seed": 204,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ],
+        [
+         4,
+         1289
+        ],
+        [
+         5,
+         4244
+        ],
+        [
+         6,
+         1850
+        ],
+        [
+         7,
+         1261
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    125921,
+    66370,
+    1823,
+    1568,
+    10160,
+    17616,
+    2254,
+    1593,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\\def summarize es et ai Python function this sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ],
+    [
+     4,
+     1289
+    ],
+    [
+     5,
+     4244
+    ],
+    [
+     6,
+     1850
+    ],
+    [
+     7,
+     1261
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-early-seed200",
+   "forecast": "F2",
+   "request": {
+    "seed": 200,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        7
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1435,
+    4292,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    31180,
+    2066,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef sum_three_numbers(a, b):\n    return",
+   "nfe": 66,
+   "seconds": 0.85,
+   "peak_vram_mib": 7437,
+   "wall": 0.85,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-early-seed201",
+   "forecast": "F2",
+   "request": {
+    "seed": 201,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        7
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.93,
+   "peak_vram_mib": 7437,
+   "wall": 0.93,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-early-seed202",
+   "forecast": "F2",
+   "request": {
+    "seed": 202,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        7
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.966,
+   "peak_vram_mib": 7437,
+   "wall": 0.97,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-early-seed203",
+   "forecast": "F2",
+   "request": {
+    "seed": 203,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        7
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.855,
+   "peak_vram_mib": 7437,
+   "wall": 0.86,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-early-seed204",
+   "forecast": "F2",
+   "request": {
+    "seed": 204,
+    "injection": {
+     "mode": "state",
+     "weight": 0.7,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        7
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.051,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w05-seed200",
+   "forecast": "sweep",
+   "request": {
+    "seed": 200,
+    "injection": {
+     "mode": "state",
+     "weight": 0.5,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\nHere's a simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 0.846,
+   "peak_vram_mib": 7437,
+   "wall": 0.85,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w05-seed201",
+   "forecast": "sweep",
+   "request": {
+    "seed": 201,
+    "injection": {
+     "mode": "state",
+     "weight": 0.5,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.051,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w05-seed202",
+   "forecast": "sweep",
+   "request": {
+    "seed": 202,
+    "injection": {
+     "mode": "state",
+     "weight": 0.5,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 0.888,
+   "peak_vram_mib": 7437,
+   "wall": 0.89,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w05-seed203",
+   "forecast": "sweep",
+   "request": {
+    "seed": 203,
+    "injection": {
+     "mode": "state",
+     "weight": 0.5,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w05-seed204",
+   "forecast": "sweep",
+   "request": {
+    "seed": 204,
+    "injection": {
+     "mode": "state",
+     "weight": 0.5,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "\nHere's a simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": false
+  },
+  {
+   "name": "sweep-w09-seed200",
+   "forecast": "sweep",
+   "request": {
+    "seed": 200,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "def add(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "sweep-w09-seed201",
+   "forecast": "sweep",
+   "request": {
+    "seed": 201,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "def add(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "sweep-w09-seed202",
+   "forecast": "sweep",
+   "request": {
+    "seed": 202,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "def add(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.049,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "sweep-w09-seed203",
+   "forecast": "sweep",
+   "request": {
+    "seed": 203,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    9368,
+    2295,
+    8091,
+    1321,
+    10721,
+    2034,
+    4556,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289
+   ],
+   "text": "def add(a, simple Python function that takes two numbers and returns their sum:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b",
+   "nfe": 66,
+   "seconds": 1.05,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "sweep-w09-seed204",
+   "forecast": "sweep",
+   "request": {
+    "seed": 204,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "def add(a, simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 1.051,
+   "peak_vram_mib": 7437,
+   "wall": 1.05,
+   "targets": [
+    [
+     0,
+     3149
+    ],
+    [
+     1,
+     2229
+    ],
+    [
+     2,
+     8897
+    ],
+    [
+     3,
+     1044
+    ]
+   ],
+   "survived": true
+  },
+  {
+   "name": "f5-wrong-span",
+   "forecast": "F5",
+   "request": {
+    "seed": 41,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        24,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3004
+        ],
+        [
+         1,
+         1032
+        ],
+        [
+         2,
+         1048
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3004,
+    1032,
+    1048,
+    1261,
+    41494,
+    17616,
+    2254,
+    9543,
+    1317,
+    4556,
+    2295,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595
+   ],
+   "text": "return 0 a straightforward Python function designed to sum two numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n###",
+   "nfe": 66,
+   "seconds": 0.619,
+   "peak_vram_mib": 7437,
+   "wall": 0.62,
+   "targets": [
+    [
+     0,
+     3004
+    ],
+    [
+     1,
+     1032
+    ],
+    [
+     2,
+     1048
+    ]
+   ],
+   "survived": true,
+   "outside_tokens": 29,
+   "text_clean": true
+  },
+  {
+   "name": "f6-baseline",
+   "forecast": "F6",
+   "request": {
+    "max_tokens": 96,
+    "seed": 51
+   },
+   "tokens": [
+    1010,
+    11745,
+    1681,
+    1261,
+    6165,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595,
+    3203,
+    75654,
+    1877,
+    1045,
+    1603,
+    13204,
+    9878,
+    5450,
+    2000,
+    4845,
+    77078,
+    107347,
+    10632,
+    1045,
+    1603,
+    19489,
+    5450,
+    2000,
+    1097,
+    1096,
+    1321,
+    2000,
+    1098,
+    1096,
+    2251,
+    1278,
+    2295,
+    8091,
+    1317,
+    1402,
+    93789,
+    1626,
+    1045,
+    1603,
+    15773,
+    15699,
+    5450,
+    1531,
+    4556,
+    1307,
+    2000,
+    1097,
+    1096,
+    1321,
+    2000,
+    1098,
+    14708,
+    1595,
+    17108,
+    68539,
+    1877,
+    1975,
+    29896,
+    1010,
+    3312,
+    62071,
+    77078,
+    107347,
+    1040,
+    1051,
+    1044,
+    1032,
+    1053,
+    2798
+   ],
+   "text": "\nHere's a simple Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Function Name**: `sum_two_numbers`\n- **Parameters**: `a` and `b` \u2014 the two numbers to be summed.\n- **Return Value**: The sum of `a` and `b`.\n\n### Example Usage:\n```python\nprint(sum_two_numbers(3, 5))",
+   "nfe": 198,
+   "seconds": 3.024,
+   "peak_vram_mib": 7444,
+   "wall": 3.02
+  },
+  {
+   "name": "f6-injected",
+   "forecast": "F6",
+   "request": {
+    "max_tokens": 96,
+    "seed": 51,
+    "injection": {
+     "mode": "state",
+     "weight": 0.9,
+     "blocks": [
+      {
+       "block": 0,
+       "steps": [
+        0,
+        31
+       ],
+       "targets": [
+        [
+         0,
+         3149
+        ],
+        [
+         1,
+         2229
+        ],
+        [
+         2,
+         8897
+        ],
+        [
+         3,
+         1044
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "tokens": [
+    3149,
+    2229,
+    8897,
+    1044,
+    41494,
+    17616,
+    2254,
+    1455,
+    62503,
+    2295,
+    4265,
+    8091,
+    2100,
+    1975,
+    29896,
+    1010,
+    3149,
+    4556,
+    77078,
+    107347,
+    8897,
+    1044,
+    1289,
+    3640,
+    1293,
+    1850,
+    1261,
+    1867,
+    1289,
+    1010,
+    2731,
+    1595,
+    3203,
+    75654,
+    1877,
+    1045,
+    1603,
+    19489,
+    5450,
+    1531,
+    2254,
+    9368,
+    2295,
+    14823,
+    1044,
+    2000,
+    1097,
+    1096,
+    1321,
+    2000,
+    1098,
+    7273,
+    1799,
+    1584,
+    1278,
+    8091,
+    1317,
+    1402,
+    93789,
+    1626,
+    1045,
+    1603,
+    15773,
+    5450,
+    2157,
+    10721,
+    1278,
+    4556,
+    1307,
+    2000,
+    1097,
+    1096,
+    1321,
+    2000,
+    1098,
+    14708,
+    1595,
+    17108,
+    68539,
+    1877,
+    1975,
+    29896,
+    1010,
+    3312,
+    62071,
+    77078,
+    107347,
+    1040,
+    1051,
+    1044,
+    1032,
+    1053,
+    2798,
+    1032,
+    2569,
+    27039
+   ],
+   "text": "def add(a, straightforward Python function that sums two given numbers:\n\n```python\ndef sum_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Parameters**: The function takes two arguments, `a` and `b`, which are the numbers to be summed.\n- **Return**: It returns the sum of `a` and `b`.\n\n### Example Usage:\n```python\nprint(sum_two_numbers(3, 5))  # Output",
+   "nfe": 198,
+   "seconds": 3.145,
+   "peak_vram_mib": 7444,
+   "wall": 3.15
+  }
+ ],
+ "outcomes": {
+  "F3_readout_control_survived": true,
+  "F4_pairs_identical": [
+   true,
+   true,
+   true
+  ],
+  "F4_zero_control_identical": true,
+  "F1_survived_per_seed": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "F1_count": 0,
+  "F2_early_hits": 0,
+  "sweep": {
+   "len1": {
+    "hits": 0,
+    "seeds": 5
+   },
+   "len8": {
+    "hits": 0,
+    "seeds": 5
+   },
+   "early": {
+    "hits": 0,
+    "seeds": 5
+   },
+   "w05": {
+    "hits": 0,
+    "seeds": 5
+   },
+   "w09": {
+    "hits": 5,
+    "seeds": 5
+   }
+  },
+  "F5_wrong_survived": true,
+  "F5_text_clean": true,
+  "F5_outside_tokens": 29,
+  "F6_later_blocks_differ": true
+ }
+}
