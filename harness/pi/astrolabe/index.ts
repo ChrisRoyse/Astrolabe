@@ -248,11 +248,13 @@ export default function (pi: ExtensionAPI) {
 		let add: string | null = null;
 		if (event.toolName === "edit" || event.toolName === "write") {
 			const file = rel(ctx.cwd, String(input.path ?? input.file_path ?? ""));
-			if (!file) return;
+			// A file written without having been read is new: a check that runs it is the agent's own.
+			const isNew = event.toolName === "write" && !(file && seen.has(file));
+			if (!file) return void loop.noteEdit(String(input.path ?? input.file_path ?? ""), isNew);
 			touch(file);
 			edited.add(file);
 			changed.add(file);
-			loop.noteEdit(file);
+			loop.noteEdit(file, isNew);
 			turnEdited = true;
 			edits += 1;
 			if (!sawNo && !toldRepro && !/(^|\/)(tests?\/|test_)|_test\.|\.(md|rst|txt|json|toml|ya?ml)$/.test(file) && project(ctx.cwd)) {
@@ -340,7 +342,7 @@ export default function (pi: ExtensionAPI) {
 			if (shell && (FAILED.test(out) || event.isError)) sawNo = true;
 			if (shell) turnTests = observeOf(String(input.command ?? "")) ?? turnTests;
 			if (ck && /^check \w+ (pass|fail)/m.test(ck.text)) turnChecked = true;
-			const judged = ck ? loop.noteCheck(ck.text) : undefined;
+			const judged = ck ? loop.noteCheck(ck.text, cmd) : undefined;
 			if (ck && /^check \w+ fail/m.test(ck.text) && (/\bgit stash\b(?! pop)/.test(cmd) || clean(ctx.cwd))) loop.noteBaseline(ck.text);
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
@@ -422,7 +424,7 @@ export default function (pi: ExtensionAPI) {
 				judgeRuns += 1;
 				edited.clear();
 				const ck = call(ctx.cwd, "record", { command: ran.cmd, output: ran.out.slice(-6000), failed: !ran.pass }, 4000);
-				if (ck) loop.noteCheck(ck.text);
+				if (ck) loop.noteCheck(ck.text, ran.cmd, true);
 				const mine = ran.lines.split("\n").filter((l) => ![...baseline].some((b) => l.includes(b))).join("\n");
 				if (TRACE) appendFileSync(TRACE, `${JSON.stringify({ at: Date.now(), judge: ran.cmd, pass: ran.pass, lines: ran.lines.slice(0, 600) })}\n`);
 				if (!ran.pass && mine.trim()) asks.push(`The harness ran the tests that reach your change itself (\`${ran.cmd.slice(0, 200)}\`). You did not choose this run, and it failed:\n${mine}\nMake these pass by changing the source, or say plainly which of them failed before your change and how you know.`);
@@ -439,6 +441,10 @@ export default function (pi: ExtensionAPI) {
 			}
 		}
 		if (nudged === 0 && named.length) asks.push(checklist(named));
+		// Whose "yes" the work rests on: a check the agent wrote agrees with the agent.
+		const w = loop.warrant();
+		if (nudged === 0 && source.length && !w.conferred.length)
+			asks.push(`Nothing you did not write has said yes to this change${w.own.length ? `: the ${w.own.length} check${w.own.length === 1 ? "" : "s"} that passed run code written in this session, and such checks agree with their author` : ": no check has passed at all"}. Run tests that were in the repository before you started and that reach this code, or say plainly in your answer that only your own checks confirm it.`);
 		const no = loop.stillNo((f) => existsSync(resolve(ctx.cwd, f)));
 		if (no.length) asks.push(`${no.join(" ")} Fix the code and run it again, or say plainly in your answer that it still fails; do not report the work as done.`);
 		if (nudged > 0 && !no.length && !edited.size) return; // sent back once already and no judge says no
