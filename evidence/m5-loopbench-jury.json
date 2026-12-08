@@ -1,0 +1,125 @@
+{
+ "juries": {
+  "66eeab008e": {
+   "task": "66eeab008e",
+   "judge_seconds": 168.9,
+   "judge_tokens": 433995,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for sympy/sympy#31529: fix conjugate of spherical Hankel\nfunctions.\n\nThe spherical Hankel functions are defined by\n\n    h_n^(1)(z) = j_n(z) + i*y_n(z)      (hn1)\n    h_n^(2)(z) = j_n(z) - i*y_n(z)      (hn2)\n\nSince j_n and y_n satisfy the same conjugation rule as the ordinary Bessel\nfunctions (conjugating the order and the argument, as in\nBesselBase._eval_conjugate), conjugation must swap the kind of the spherical\nHankel function:\n\n    conjugate(hn1(nu, z)) == hn2(conjugate(nu), conjugate(z))\n    conjugate(hn2(nu, z)) == hn1(conjugate(nu), conjugate(z))\n\nexactly as the ordinary hankel1/hankel2 already do in their own\n_eval_conjugate methods.  Currently hn1/hn2 inherit BesselBase._eval_conjugate,\nwhich wrongly keeps the same kind (conjugate(hn1(n, z)) -> hn1(nbar, zbar)).\n\nOnly arguments for which the existing guard ``z.is_extended_negative is False``\nis satisfied are exercised here (non-real extended, positive, concrete\ncomplex values, 0, 1); negative-real arguments are left untouched by the\nconjugate methods and are deliberately not tested.\n\"\"\"\nfrom sympy import I, Rational, Symbol, conjugate, hn1, hn2\n\n\nN = Symbol('n')                        # generic (non-real-assumed) order\nZ = Symbol('z', extended_real=False)   # not extended negative, not real\nY = Symbol('y', positive=True)         # positive real\n\n\ndef test_hn1_conjugate_symbolic():\n    assert hn1(N, Z).conjugate() == hn2(conjugate(N), conjugate(Z))\n\n\ndef test_hn2_conjugate_symbolic():\n    assert hn2(N, Z).conjugate() == hn1(conjugate(N), conjugate(Z))\n\n\ndef test_hn1_conjugate_concrete_args():\n    assert hn1(N, 0).conjugate() == hn2(conjugate(N), 0)\n    assert hn1(N, 1).conjugate() == hn2(conjugate(N), 1)\n    assert hn1(N, 1 + I).conjugate() == hn2(conjugate(N), 1 - I)\n    assert hn1(N, Y).conjugate() == hn2(conjugate(N), Y)\n\n\ndef test_hn2_conjugate_concrete_args():\n    assert hn2(N, 0).conjugate() == hn1(conjugate(N), 0)\n    assert hn2(N, 1).conjugate() == hn1(conjugate(N), 1)\n    assert hn2(N, 1 + I).conjugate() == hn1(conjugate(N), 1 - I)\n    assert hn2(N, Y).conjugate() == hn1(conjugate(N), Y)\n\n\ndef test_hn1_conjugate_integer_order():\n    assert hn1(2, 1 + I).conjugate() == hn2(2, 1 - I)\n    assert hn1(0, Y).conjugate() == hn2(0, Y)\n\n\ndef test_hn2_conjugate_integer_order():\n    assert hn2(2, 1 + I).conjugate() == hn1(2, 1 - I)\n    assert hn2(0, Y).conjugate() == hn1(0, Y)\n\n\ndef test_hn1_conjugate_numeric_consistency():\n    # conj(h_n^(1)(z)) must equal the numerically evaluated h_n^(2)(conj(z))\n    zc = Rational(3, 10) + Rational(1, 2)*I\n    got = hn1(2, zc).conjugate().evalf(30)\n    expected = conjugate(hn1(2, zc).evalf(30))\n    assert abs(got - expected) < 1e-20\n\n\ndef test_hn2_conjugate_numeric_consistency():\n    zc = Rational(3, 10) + Rational(1, 2)*I\n    got = hn2(2, zc).conjugate().evalf(30)\n    expected = conjugate(hn2(2, zc).evalf(30))\n    assert abs(got - expected) < 1e-20"
+   },
+   "kept": [
+    "jury/test_jury.py::test_hn1_conjugate_concrete_args",
+    "jury/test_jury.py::test_hn1_conjugate_integer_order",
+    "jury/test_jury.py::test_hn1_conjugate_numeric_consistency",
+    "jury/test_jury.py::test_hn1_conjugate_symbolic",
+    "jury/test_jury.py::test_hn2_conjugate_concrete_args",
+    "jury/test_jury.py::test_hn2_conjugate_integer_order",
+    "jury/test_jury.py::test_hn2_conjugate_numeric_consistency",
+    "jury/test_jury.py::test_hn2_conjugate_symbolic"
+   ],
+   "could_not_run": [],
+   "kept_valid": 8,
+   "kept_wrong": [],
+   "validity": 1.0
+  },
+  "db88e21291": {
+   "task": "db88e21291",
+   "judge_seconds": 299.9,
+   "judge_tokens": 1056626,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for sympy/sympy#31328: \"Fix Number.__divmod__ and\nInteger // Rational when exact quotient is negative integer\".\n\nContract these tests rely on (all established by code already in the repo):\n\n- ``a // b == floor(a/b)``  (sympy/core/expr.py Expr.__floordiv__)\n- ``divmod(a, b) == (a // b, a % b)``  (sympy/core/tests/test_arit.py\n  test_divmod asserts exactly this identity)\n- ``a == b*(a // b) + a % b`` with ``a % b`` computed by Rational.__mod__,\n  which uses floor-based division and is already correct for negative\n  quotients.\n\nWhen ``a/b`` is exactly a negative integer, floor division must return that\ninteger and the remainder must be zero.  Currently Number.__divmod__\ncomputes ``w = int(rat) - 1`` for negative ``rat`` (int() truncates toward\nzero) and tries to repair the result with ``if r == Float(other)``, which\nnever fires for a Rational divisor (a Rational never compares equal to a\nFloat in this version), so ``//`` and ``divmod`` return ``quotient - 1``\ntogether with a nonzero remainder equal to the divisor.\n\nEvery test below fails on the current code and must pass once the change\nis made correctly.  Only exact Rational/Integer arithmetic is exercised,\nso no float-precision caveats apply.\n\"\"\"\nfrom sympy import Integer, Rational, floor\n\nI = Integer\nR = Rational\n\n\ndef test_integer_floordiv_rational_exact_negative_quotient():\n    # -4 / (2/3) == -6 exactly, so -4 // (2/3) must be -6\n    assert I(-4) // R(2, 3) == -6\n\n\ndef test_divmod_integer_rational_exact_negative_quotient():\n    # Number.__divmod__ with an Integer numerator and Rational divisor:\n    # the quotient is the negative integer -6 and the remainder is 0\n    w, r = divmod(I(-4), R(2, 3))\n    assert w == -6\n    assert r == 0\n\n\ndef test_integer_floordiv_rational_divisor_exceeds_numerator():\n    # -6 / (3/2) == -4 exactly\n    assert I(-6) // R(3, 2) == -4\n\n\ndef test_integer_floordiv_rational_negative_divisor():\n    # 4 / (-2/3) == -6 exactly; floor division with a negative divisor\n    assert I(4) // R(-2, 3) == -6\n\n\ndef test_integer_floordiv_rational_exactly_representable():\n    # -4 / (1/2) == -8 exactly.  1/2 is exactly representable as a float,\n    # so this isolates the truncation bug from float inexactness issues\n    assert I(-4) // R(1, 2) == -8\n\n\ndef test_divmod_rational_rational_exact_negative_quotient():\n    # Rational inherits Number.__divmod__ (it shadows Expr.__divmod__),\n    # so divmod of two Rationals hits the same bug:\n    # (-14/3) / (7/3) == -2 exactly\n    w, r = divmod(R(-14, 3), R(7, 3))\n    assert w == -2\n    assert r == 0\n\n\ndef test_divmod_quotient_minus_one():\n    # Edge case: the exact quotient is -1 itself\n    # (-3/2) / (3/2) == -1 exactly\n    w, r = divmod(R(-3, 2), R(3, 2))\n    assert w == -1\n    assert r == 0\n\n\ndef test_divmod_python_int_numerator_rational_denominator():\n    # divmod(int, Rational) goes through Number.__rdivmod__ into\n    # Number.__divmod__ and must give the same answer as the Integer case\n    w, r = divmod(-4, R(2, 3))\n    assert w == -6\n    assert r == 0\n\n\ndef test_floordiv_consistent_with_floor_and_mod():\n    # a // b must equal floor(a/b) and satisfy a == b*(a//b) + a%b;\n    # floor() and % are already correct, so these identities pin down //\n    pairs = [\n        (I(-4), R(2, 3)),\n        (I(-6), R(3, 2)),\n        (I(4), R(-2, 3)),\n        (I(-3), R(3, 2)),   # -3 / (3/2) == -2 exactly\n    ]\n    for a, b in pairs:\n        assert a // b == floor(a / b)\n        assert a == b * (a // b) + a % b\n\n\ndef test_divmod_agrees_with_floordiv_and_mod():\n    # divmod(a, b) == (a // b, a % b), the identity asserted by\n    # sympy/core/tests/test_arit.py::test_divmod\n    pairs = [\n        (I(-4), R(2, 3)),\n        (I(-6), R(3, 2)),\n        (I(4), R(-2, 3)),\n    ]\n    for a, b in pairs:\n        w, r = divmod(a, b)\n        assert (w, r) == (a // b, a % b)"
+   },
+   "kept": [
+    "jury/test_jury.py::test_divmod_agrees_with_floordiv_and_mod",
+    "jury/test_jury.py::test_divmod_integer_rational_exact_negative_quotient",
+    "jury/test_jury.py::test_divmod_python_int_numerator_rational_denominator",
+    "jury/test_jury.py::test_divmod_quotient_minus_one",
+    "jury/test_jury.py::test_divmod_rational_rational_exact_negative_quotient",
+    "jury/test_jury.py::test_floordiv_consistent_with_floor_and_mod",
+    "jury/test_jury.py::test_integer_floordiv_rational_divisor_exceeds_numerator",
+    "jury/test_jury.py::test_integer_floordiv_rational_exact_negative_quotient",
+    "jury/test_jury.py::test_integer_floordiv_rational_exactly_representable",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_divisor"
+   ],
+   "could_not_run": [],
+   "kept_valid": 10,
+   "kept_wrong": [],
+   "validity": 1.0
+  }
+ },
+ "runs": [
+  {
+   "tokens": 948460,
+   "turns": 31,
+   "tool_calls": 38,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 167.0,
+   "task": "66eeab008e",
+   "arm": "plain+jury",
+   "attempt": 1,
+   "solved": false,
+   "hidden_failed": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "jury_failed": 0,
+   "jury_said_yes": true,
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "verdict": "the judge's tests, run after the session ended, all passed",
+   "last_words": "",
+   "corrections": {
+    "work": 0,
+    "scorekeeper": 0,
+    "record": 0,
+    "meaning": 0,
+    "looking": 0
+   },
+   "refused": 0,
+   "outside": 0,
+   "narrowed": 0
+  },
+  {
+   "tokens": 1259318,
+   "turns": 36,
+   "tool_calls": 38,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 257.3,
+   "task": "db88e21291",
+   "arm": "plain+jury",
+   "attempt": 1,
+   "solved": false,
+   "hidden_failed": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "jury_failed": 0,
+   "jury_said_yes": true,
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "verdict": "the judge's tests, run after the session ended, all passed",
+   "last_words": "",
+   "corrections": {
+    "work": 0,
+    "scorekeeper": 0,
+    "record": 0,
+    "meaning": 0,
+    "looking": 0
+   },
+   "refused": 0,
+   "outside": 0,
+   "narrowed": 0
+  }
+ ],
+ "suite": "LoopBench jury arm",
+ "model": "qwen4-35b-a3b via the Pi harness",
+ "max_attempts": 3
+}
