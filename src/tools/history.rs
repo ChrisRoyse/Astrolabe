@@ -59,6 +59,8 @@ fn attempts(args: &Value, task: &str) -> Res<String> {
         for v in &m.verdicts {
             let parts: Vec<&str> = v.split(" | ").map(str::trim).collect();
             for (k, part) in parts.iter().enumerate() {
+                // "> stmt", also when a label stands before it ("the failure as printed: > stmt").
+                let part = part.find(": > ").map(|at| &part[at + 2..]).unwrap_or(part);
                 let Some(stmt) = part.strip_prefix("> ").map(str::trim) else { continue };
                 let got = parts.get(k + 1).and_then(|n| n.strip_prefix("E ")).map(|e| format!("   (then: {})", e.trim())).unwrap_or_default();
                 let line: String = format!("{stmt}{got}").chars().take(260).collect();

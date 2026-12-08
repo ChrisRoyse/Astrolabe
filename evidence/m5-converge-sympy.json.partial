@@ -1,0 +1,100 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 1130997,
+   "turns": 32,
+   "tool_calls": 32,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 228.5,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.73s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 1948746,
+   "turns": 32,
+   "tool_calls": 37,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 439.8,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "3 == -4\n\nsympy\\core\\tests\\test_numbers.py:206: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert -3 == -4\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.76s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 32,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 3866005,
+   "turns": 36,
+   "tool_calls": 44,
+   "astrolabe_calls": 3,
+   "timed_out": true,
+   "injected": 1,
+   "seconds": 900.2,
+   "tests_edited": false,
+   "source_lines_changed": 4,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:205: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.72s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 64,
+    "verdict": 2
+   }
+  }
+ ]
+}

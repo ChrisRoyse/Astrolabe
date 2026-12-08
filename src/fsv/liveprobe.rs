@@ -75,7 +75,7 @@ pub fn run() -> Res<Value> {
     let mine = s.call("history", json!({"project": name, "task": task, "session": "one"}))?;
     let unlike = s.call("history", json!({"project": name, "task": "Rename the configuration loader and document every option", "session": "two"}))?;
     // A verdict's failing statements are gathered as cases; `astrolabe verdict` runs a command as the outside judge.
-    s.call("record", json!({"project": name, "experience": "tests failed: FAILED t.py::test_h | > assert handler(-1, strict=True) == 0 | E assert 1 == 0 | t.py:9: AssertionError", "kind": "verdict"}))?;
+    s.call("record", json!({"project": name, "experience": "tests failed: FAILED t.py::test_h | the failure as the test run printed it: > assert handler(-1, strict=True) == 0 | E assert 1 == 0 | t.py:9: AssertionError", "kind": "verdict"}))?;
     let cased = s.call("history", json!({"project": name, "task": task, "session": "two"}))?;
     checks.push(check("statements a verdict showed failing are listed as cases a change must hold for", cased.contains("cases verdicts have named so far (1)") && cased.contains("case  assert handler(-1, strict=True) == 0   (then: assert 1 == 0)"), json!(cased.lines().skip(1).take(2).collect::<Vec<_>>()), json!("1 case, the statement and what it compared")));
     let me_exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
