@@ -30,6 +30,7 @@ ASK_ARMS, ASK_TASKS, ASK_QUESTIONS (default 12), ASK_SUBMITS (default 3), ASK_MA
 `--stub` replaces the model with two scripted askers (one that submits the reference fix, one that
 submits the file unchanged) to verify the loop itself: the first must solve, the second must not.
 """
+import http.client
 import json
 import os
 import re
@@ -87,6 +88,8 @@ def ask_model(messages):
         raise ModelError(f"the endpoint answered {e.code}: {detail}") from None
     except urllib.error.URLError as e:
         raise ModelError(f"the endpoint could not be reached: {e.reason}") from None
+    except (http.client.HTTPException, ConnectionError, TimeoutError) as e:
+        raise ModelError(f"the connection to the endpoint failed: {type(e).__name__}: {e}") from None
     FINISH[0] = out["choices"][0].get("finish_reason")
     return out["choices"][0]["message"].get("content") or ""
 
@@ -250,6 +253,11 @@ def main(python, out, use_stub):
     tasks = vault.load()
     names = [n for n in os.environ.get("ASK_TASKS", ",".join(tasks)).split(",") if n in tasks]
     rows = []
+    # ASK_RESUME=1 keeps the cells already in <out>.partial and runs only the rest; the rows say which
+    # process ran them (a crashed run is resumed, never silently restarted).
+    if os.environ.get("ASK_RESUME") == "1" and os.path.exists(out + ".partial"):
+        rows = [dict(r, resumed_from_partial=True) for r in json.load(open(out + ".partial", encoding="utf-8"))["runs"]]
+    done = {(r["task"], r["arm"]) for r in rows}
     if use_stub:
         for n in names:
             good = one(tasks[n], python, "answers", stub(tasks[n], True))
@@ -262,6 +270,8 @@ def main(python, out, use_stub):
         sys.exit(1 if any(not r["ok"] for r in rows) else 0)
     for n in names:
         for arm in ARMS:
+            if (n, arm) in done:
+                continue
             r = dict(one(tasks[n], python, arm, ask_model), task=n, model=MODEL)
             rows.append(r)
             print(arm, n, "solved" if r["solved"] else "failed", f"questions {r['questions']} (answerable {r['answerable']}) submits {r['submits']}", flush=True)

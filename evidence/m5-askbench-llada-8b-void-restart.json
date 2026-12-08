@@ -1,0 +1,231 @@
+{
+ "void": {
+  "verdict": "VOID: stopped after 2 of 32 cells and restarted from the first cell",
+  "cause": "the author restarted the LLaDA server mid-run (to return cached GPU memory between requests, as the GPU is shared); the dropped connection raised an exception run.py did not catch and the whole run ended. Both fixed before the restart: run.py turns any connection failure into a typed model_error row and can resume (ASK_RESUME=1); serve.py reports finish_reason length for a reply the budget cut. The restart runs all 32 cells under one server version"
+ },
+ "partial": true,
+ "runs": [
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 12,
+   "answerable": 12,
+   "submits": 1,
+   "asked_before_first_submit": 13,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"the prompt is 4128 tokens; the model's context is 4096\"}}",
+   "log": [
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "eval",
+     "question": "merge",
+     "answerable": true,
+     "truth": "<function merge at 0x00000223AFC40670>",
+     "said": "<function merge at 0x00000223AFC40670>"
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "over_budget",
+     "reply": "ASK source merge"
+    },
+    {
+     "form": "submit",
+     "path": "intervals/core.py",
+     "passed": false,
+     "failing": 6
+    },
+    {
+     "form": "malformed",
+     "reply": "SUBMIT tests/test_merge.py\n```python\nimport pytest\nfrom intervals import merge\n\ndef test_merge_1():\n    assert merge([(1, 2), (3, 4)]) == [(1, 4)]\n\ndef test_merge_2():\n    assert merge([(1, 5), (4, 9)"
+    },
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"the prompt is 4128 tokens; the model's context is 4096\"}}"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 12,
+   "answerable": 12,
+   "submits": 1,
+   "asked_before_first_submit": 12,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"the prompt is 4115 tokens; the model's context is 4096\"}}",
+   "log": [
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "eval",
+     "question": "merge",
+     "answerable": true,
+     "truth": "<function merge at 0x000001D2C62A0670>",
+     "said": "no answer is available"
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "eval",
+     "question": "merge",
+     "answerable": true,
+     "truth": "<function merge at 0x00000229DD510670>",
+     "said": "<function merge at 0x000001D2C62A0670>"
+    },
+    {
+     "form": "uses",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []",
+     "said": "intervals/__init__.py:1: from .core import merge\nintervals/core.py:1: def merge(intervals):\nintervals/core.py:5: Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\ntests/test_merge.py:1: from intervals import merge\ntests/test_merge.py:5: assert merge([(1, 5), (4, 9)]) == [(1, 9)]\ntests/test_merge.py:9: assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\ntests/test_merge.py:13: assert merge([]) == []"
+    },
+    {
+     "form": "eval",
+     "question": "merge",
+     "answerable": true,
+     "truth": "<function merge at 0x00000230E4B20670>",
+     "said": "<function merge at 0x00000229DD510670>"
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "submit",
+     "path": "intervals/__init__.py",
+     "passed": false,
+     "failing": 6
+    },
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"the prompt is 4115 tokens; the model's context is 4096\"}}"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  }
+ ]
+}

@@ -108,10 +108,13 @@ class H(BaseHTTPRequestHandler):
         if err:
             out, code = {"error": {"message": err}}, 400
         else:
-            out, code = {"model": REPO, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
+            out, code = {"model": REPO, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "length" if made and n_out >= made else "stop"}],
                          "usage": {"prompt_tokens": n_in, "completion_tokens": n_out, "seconds": round(secs, 3), "tokens_per_second": round(n_out / secs, 1) if secs else 0,
                                    "positions_generated": made, "positions_per_second": round(made / secs, 1) if secs else 0,
                                    "peak_vram_mib": torch.cuda.max_memory_allocated() // 2**20}}, 200
+        # Give cached memory back after every request: the GPU is shared with other programmes, and
+        # between requests this process should hold its weights and nothing more (#1175).
+        torch.cuda.empty_cache()
         data = json.dumps(out).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
