@@ -376,8 +376,8 @@ export default function (pi: ExtensionAPI) {
 			}
 			// Every check the model runs goes into the ledger; findings that were not there in the run before come back.
 			const ck = shell && !off.has("failure") ? call(ctx.cwd, "record", { command: cmd, output: out.slice(-6000), failed: FAILED.test(out) }, 3000) : null;
-			const news = ck && !add ? body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200)) : [];
-			if (news.length) add = admit("failure", `[astrolabe] not reported by the run of this check before your last changes:\n${fresh(news).join("\n")}`);
+			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
+			if (news.length) add = admit("failure", `[astrolabe] not reported by the run of this check before your last changes:\n${news.join("\n")}`);
 			if (!add) {
 				const m = shell ? cmd.match(SHELL_SEARCH) : null;
 				const name = nameIn(shell ? (m?.[1] ?? m?.[2] ?? m?.[3] ?? "") : String(input.pattern ?? ""));
