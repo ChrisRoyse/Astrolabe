@@ -34,6 +34,11 @@ from common import BIN
 ARMS = os.environ.get("REPEAT_ARMS", "memory,wiped").split(",")
 # "full": the verdict carries the assertion as the test run printed it, not only the summary line.
 FULL = os.environ.get("REPEAT_VERDICT", "") == "full"
+# The first attempt whose result is given to the memory as a verdict. 2 (default): attempt 2 runs
+# on the memory of attempt 1 alone. 1: every attempt is followed by its verdict, as with CI.
+FROM = int(os.environ.get("REPEAT_VERDICT_FROM", "2"))
+# Stop giving a task once an attempt at it passed the task's tests.
+UNTIL_SOLVED = os.environ.get("REPEAT_UNTIL_SOLVED", "") == "1"
 PROJECT = "w-copilot"  # the checkout every attempt of the harness arm runs in, so the project name
 
 
@@ -100,7 +105,9 @@ def main(tasks_file, python, out, commits, attempts):
                         return
                     # Attempt 1 gets no verdict before attempt 2 runs; from then on every attempt has one.
                     held.append(verdict_text(code, tail))
-                    if n >= 2:
+                    if FROM == 1:  # every attempt takes its own verdict as soon as it ends
+                        subprocess.run([BIN, "call", "record", json.dumps({"project": project, "experience": held[-1], "kind": "verdict"})], capture_output=True, cwd=tree)
+                    elif n >= 2:
                         # The newest attempt takes its own verdict; the first attempt's is said with it.
                         text = held[-1] if n > 2 else f"{held[-1]}. The attempt before it had the same tests run: {held[0]}"
                         subprocess.run([BIN, "call", "record", json.dumps({"project": project, "experience": text, "kind": "verdict"})], capture_output=True, cwd=tree)
@@ -115,6 +122,8 @@ def main(tasks_file, python, out, commits, attempts):
                 rows.append(row)
                 print(arm, n, int(row["solved"]), row["tokens"], row["tool_calls"], row.get("injected", 0), row["seconds"], row["subject"][:50], flush=True)
                 json.dump({"partial": True, "runs": rows}, open(out + ".partial", "w"), indent=1)
+                if UNTIL_SOLVED and row["solved"]:
+                    break
 
     table = {}
     for arm in ARMS:

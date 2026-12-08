@@ -23,6 +23,8 @@ export class Loop {
 	/** Test files changed since each check last failed. */
 	private judgeChanged = new Map<string, Set<string>>();
 	counts = { no: 0, yesAfterNo: 0, yesAfterJudgeChanged: 0, endedOnNo: 0 };
+	/** Checks that failed while the tree was unchanged or stashed: their "no" was there before this work. */
+	private before = new Set<string>();
 	/** Checks whose standing "no" the agent has already been sent back for. */
 	private saidNo = new Set<string>();
 
@@ -55,6 +57,18 @@ export class Loop {
 		return `\`${cmd}\` passes now. Between its failing run and this one, ${touched.slice(0, 3).join(", ")} changed: the tests are not the tests that failed. If the task was to make the code right, show the tests as they were passing, or say in your answer that you changed them and why.`;
 	}
 
+	/** A failing check was run on the tree as it was before any change (clean, or stashed). */
+	noteBaseline(packet: string) {
+		const m = /^check \w+ fail\s+\d+ findings?\s+`(.+)`$/m.exec(packet);
+		if (m) this.before.add(m[1]);
+	}
+
+	private failedBefore(cmd: string): boolean {
+		const core = (c: string) => c.replace(/^.*\bgit stash\s*(&&|;)\s*/, "").replace(/\s*(&&|;)\s*git stash pop.*$/, "").trim();
+		for (const b of this.before) if (b === cmd || (core(b).length > 12 && cmd.includes(core(b))) || (core(cmd).length > 12 && b.includes(core(cmd)))) return true;
+		return false;
+	}
+
 	/** The newest answer of each check, for the account of the attempt. */
 	summary(): string[] {
 		return [...this.last].slice(-6).map(([cmd, e]) => `\`${cmd.slice(0, 140)}\` ${e.pass ? "passed" : `failed${e.first ? ` (${e.first.slice(0, 120)})` : ""}`}`);
@@ -67,6 +81,8 @@ export class Loop {
 			// A scratch script the agent has since deleted cannot be run again: its last answer is not a standing "no".
 			const scripts = [...cmd.matchAll(/(?:^|[\s"'])([\w./:\-]+\.(?:py|js|ts|sh|rb))(?=["'\s]|$)/g)].map((m) => m[1]);
 			if (scripts.length && scripts.some((f) => !exists(f))) continue;
+			// It failed the same way before any change: not this work's "no".
+			if (!e.pass && this.failedBefore(cmd)) continue;
 			// Sent back once for it: the agent has either fixed it or said plainly that it fails. Saying it again buys nothing.
 			if (!e.pass && this.saidNo.has(cmd)) continue;
 			if (!e.pass) this.saidNo.add(cmd);

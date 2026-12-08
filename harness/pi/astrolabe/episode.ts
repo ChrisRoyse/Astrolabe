@@ -42,7 +42,7 @@ export function keep(cwd: string, session: string, task: string, finished: boole
 
 /** Earlier attempts at this task, as lines for the brief; empty when none is remembered. */
 export function before(cwd: string, session: string, task: string): string | null {
-	const p = call(cwd, "history", { task: task.slice(0, 900), session, budget_tokens: 900 }, 10_000);
+	const p = call(cwd, "history", { task: task.slice(0, 900), session, budget_tokens: 1300 }, 10_000);
 	if (TRACE) {
 		try {
 			appendFileSync(TRACE, `${JSON.stringify({ at: Date.now(), asked: "earlier attempts", answer: p ? p.text.split(String.fromCharCode(10))[0] : "no answer (the call failed or timed out)" })}${String.fromCharCode(10)}`);

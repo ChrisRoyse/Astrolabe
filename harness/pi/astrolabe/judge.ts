@@ -14,6 +14,7 @@
  *    seen called with while the tests ran, so a fix is not made for one kind and left broken
  *    for another.
  */
+import { spawnSync } from "node:child_process";
 
 /** The separate things a task asks for: the parts of its title, and body lines that state a case. */
 export function requirements(task: string): string[] {
@@ -46,4 +47,19 @@ export const CHANGED_BEFORE_ANY_NO =
 
 export function checklist(items: string[]): string {
 	return `The task names ${items.length === 1 ? "this" : "these"}:\n${items.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}\nFor each, a command you ran in this session should show it holds now, for every kind of input it covers. If one is not shown, show it or say plainly that it is not covered.`;
+}
+
+/**
+ * The harness as a judge of its own: at the end of a run it runs the tests that reach the
+ * change itself, with the command that is known to work here. The agent chose what it ran and
+ * how it read the result; this run it did not choose, and its failure comes back as printed.
+ */
+export function runJudge(root: string, how: string, tests: string[], timeoutMs = 180_000): { cmd: string; pass: boolean; lines: string; out: string } | null {
+	if (!how.includes("<test files>") || !tests.length) return null;
+	const cmd = how.replace("<test files>", tests.join(" "));
+	const r = spawnSync("bash", ["-c", cmd], { cwd: root, timeout: timeoutMs, encoding: "utf8", windowsHide: true, maxBuffer: 16_000_000 });
+	if (r.error || r.status === null) return null; // no bash here, or the run did not finish: no verdict
+	const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+	const shown = out.split("\n").filter((l) => /^(FAILED|ERROR) |^E {2}|^> {2}|panicked at|^error(\[E\d+\])?:|^--- FAIL|\.py:\d+: \w*(Error|Exception)/.test(l)).map((l) => l.trim());
+	return { cmd, pass: r.status === 0, lines: [...new Set(shown)].join("\n").slice(-1100), out };
 }

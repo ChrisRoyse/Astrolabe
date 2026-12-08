@@ -32,6 +32,7 @@ mod risks;
 mod session;
 mod sidecar;
 mod tools;
+mod verdict;
 
 use fail::{Fail, Res};
 
@@ -40,6 +41,7 @@ astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
 astrolabe live [path]                    index the files changed since the last full index, in a second or two
+astrolabe verdict <path> -- <command>    run the project's own check after a session; its result is kept with the attempt
 astrolabe forget <project>               delete a project's index and sidecar
 astrolabe observe <project> --python <exe> | --cargo | --go | --node | --lcov <file>  [-- <test arguments>]
                                          run the tests and record what the code did
@@ -103,6 +105,7 @@ fn main() {
             .and_then(|n| forget(n)),
         "observe" => observe::run(rest),
         "live" => live::run(rest),
+        "verdict" => verdict::run(rest),
         "projects" => projects(),
         "call" => call(rest),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),

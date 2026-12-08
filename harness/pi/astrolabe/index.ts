@@ -57,7 +57,7 @@ import { archive, conclusions } from "./mind.ts";
 import { Live, observeOf } from "./live.ts";
 import { answers, recall } from "./think.ts";
 import { before, keep } from "./episode.ts";
-import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements } from "./judge.ts";
+import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements, runJudge } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
 	if (!existsSync(EXE)) return;
@@ -92,6 +92,10 @@ export default function (pi: ExtensionAPI) {
 	let fixed = 0;
 	const baseline = new Set<string>(); // tests recorded as failing here before any change
 	let howto = false; // a passing test command was recorded in this session
+	let ranHere = ""; // a test command known to work here, with `<test files>` where the files go
+	let edits = 0; // edits made in this session
+	let judgedAt = -1; // the edit count at which the harness last ran the reaching tests itself
+	let judgeRuns = 0;
 
 	/** Admits an injection if its kind is on and there is room; trims it to its cap; notes what it named. */
 	function admit(kind: Kind, text: string): string | null {
@@ -216,6 +220,9 @@ export default function (pi: ExtensionAPI) {
 			if (perf.length) parts.push("what the parser recorded about speed in those files (signals, not measurements):", ...fresh(perf));
 		}
 		named = requirements(task);
+		// Statements an outside verdict showed failing in earlier attempts are requirements of this one.
+		for (const c of (was ?? "").match(/^ {2}case {2}(.+)$/gm) ?? []) if (named.length < 12) named.push(`a case an earlier verdict named: ${c.replace(/^ {2}case {2}/, "").slice(0, 200)}`);
+		ranHere = body(c).find((l) => l.startsWith("ran-here  "))?.slice(10).replace(/\s+\(worked [^)]*\)\s*$/, "").trim() ?? ranHere;
 		// For code the task names: the kinds of arguments it was seen called with while the tests ran.
 		for (const l of sure.slice(0, 2)) {
 			const r = l.match(/\br:[0-9a-z]+\b/)?.[0];
@@ -247,6 +254,7 @@ export default function (pi: ExtensionAPI) {
 			changed.add(file);
 			loop.noteEdit(file);
 			turnEdited = true;
+			edits += 1;
 			if (!sawNo && !toldRepro && !/(^|\/)(tests?\/|test_)|_test\.|\.(md|rst|txt|json|toml|ya?ml)$/.test(file) && project(ctx.cwd)) {
 				toldRepro = true;
 				add = admit("edit", `[astrolabe] ${CHANGED_BEFORE_ANY_NO}`);
@@ -297,6 +305,7 @@ export default function (pi: ExtensionAPI) {
 						.replace(/(\s)(?:\.\/)?[\w./-]*(?:tests?\/[\w./:-]*|test_[\w.:-]+|[\w-]+_test\.\w+)(?:\s+(?:\.\/)?[\w./-]*(?:tests?\/[\w./:-]*|test_[\w.:-]+|[\w-]+_test\.\w+))*/, "$1<test files>")
 						.trim();
 					if (how.length <= 240) call(ctx.cwd, "record", { kind: "howto", outcome: "pass", text: how });
+					if (how.includes("<test files>")) ranHere = how;
 				}
 				if (FAILED.test(out)) {
 					const before = ids.filter((i) => baseline.has(i) && changed.size > 0 && !told.has(`base:${i}`));
@@ -332,6 +341,7 @@ export default function (pi: ExtensionAPI) {
 			if (shell) turnTests = observeOf(String(input.command ?? "")) ?? turnTests;
 			if (ck && /^check \w+ (pass|fail)/m.test(ck.text)) turnChecked = true;
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
+			if (ck && /^check \w+ fail/m.test(ck.text) && (/\bgit stash\b(?! pop)/.test(cmd) || clean(ctx.cwd))) loop.noteBaseline(ck.text);
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
 			const recalled = ck ? fresh(body(ck).filter((l) => /^ {2}closed here before| {4}by the change/.test(l)).map((l) => l.trim().slice(0, 420))) : [];
@@ -402,6 +412,22 @@ export default function (pi: ExtensionAPI) {
 	pi.on("agent_before_settle", async (event: any, ctx) => {
 		if (!on || nudged >= 3 || !project(ctx.cwd)) return;
 		const asks: string[] = [];
+		// The harness runs the tests that reach the change itself, once per state of the tree: an answer the agent did not choose.
+		const source = [...changed].filter((f) => /\.\w+$/.test(f) && !/(^|\/)(tests?\/|test_)|_test\.|\.(md|rst|txt|json|toml|ya?ml)$/.test(f) && existsSync(resolve(root ?? ctx.cwd, f))).slice(0, 6);
+		if (process.env.ASTROLABE_JUDGE !== "off" && source.length && edits !== judgedAt && judgeRuns < 3 && ranHere && root) {
+			const reach = sections(call(ctx.cwd, "impact", { files: source, budget_tokens: 320 }), /^tests to run/, 2).map((l) => l.split(/\s/)[0]).filter((f) => existsSync(resolve(root, f)));
+			const ran = runJudge(root, ranHere, reach);
+			if (ran) {
+				judgedAt = edits;
+				judgeRuns += 1;
+				edited.clear();
+				const ck = call(ctx.cwd, "record", { command: ran.cmd, output: ran.out.slice(-6000), failed: !ran.pass }, 4000);
+				if (ck) loop.noteCheck(ck.text);
+				const mine = ran.lines.split("\n").filter((l) => ![...baseline].some((b) => l.includes(b))).join("\n");
+				if (TRACE) appendFileSync(TRACE, `${JSON.stringify({ at: Date.now(), judge: ran.cmd, pass: ran.pass, lines: ran.lines.slice(0, 600) })}\n`);
+				if (!ran.pass && mine.trim()) asks.push(`The harness ran the tests that reach your change itself (\`${ran.cmd.slice(0, 200)}\`). You did not choose this run, and it failed:\n${mine}\nMake these pass by changing the source, or say plainly which of them failed before your change and how you know.`);
+			}
+		}
 		if (edited.size) {
 			const files = [...edited].filter((f) => !/(^|\/)(tests?\/|test_)|_test\./.test(f)).slice(0, 6);
 			const top = files.length ? sections(call(ctx.cwd, "impact", { files, budget_tokens: 320 }), /^tests to run/, 1)[0] : undefined;

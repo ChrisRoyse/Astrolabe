@@ -47,12 +47,33 @@ fn attempts(args: &Value, task: &str) -> Res<String> {
     let budget = budget_of(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let ctx = Ctx::open(args)?;
-    let found = crate::memory::episodes(&ctx.p.name, task, args["session"].as_str().unwrap_or(""), 3)?;
+    let found = crate::memory::episodes(&ctx.p.name, task, args["session"].as_str().unwrap_or(""), 6)?;
     if found.is_empty() {
         return Ok(Packet::new(Status::NotInIndex, 0, &ctx.p.generation, "no earlier attempt at this task is remembered\n".to_string()).emit(args, budget));
     }
     let mut body = String::new();
     let mut shown = 0;
+    // Every statement a verdict has shown failing, across all the attempts: the cases a change must now hold for.
+    let mut cases: Vec<String> = Vec::new();
+    for m in &found {
+        for v in &m.verdicts {
+            let parts: Vec<&str> = v.split(" | ").map(str::trim).collect();
+            for (k, part) in parts.iter().enumerate() {
+                let Some(stmt) = part.strip_prefix("> ").map(str::trim) else { continue };
+                let got = parts.get(k + 1).and_then(|n| n.strip_prefix("E ")).map(|e| format!("   (then: {})", e.trim())).unwrap_or_default();
+                let line: String = format!("{stmt}{got}").chars().take(260).collect();
+                if !cases.iter().any(|c| c.starts_with(stmt)) && cases.len() < 8 {
+                    cases.push(line);
+                }
+            }
+        }
+    }
+    if !cases.is_empty() {
+        body.push_str(&format!("cases verdicts have named so far ({}); a change must hold for every one of them\n", cases.len()));
+        for c in &cases {
+            body.push_str(&format!("  case  {c}\n"));
+        }
+    }
     for (i, m) in found.iter().enumerate() {
         let from = if m.project == ctx.p.name { String::new() } else { format!(" in {}", m.project) };
         let what = if m.alike >= 90 { "this task" } else { "a task like this" };
@@ -65,8 +86,12 @@ fn attempts(args: &Value, task: &str) -> Res<String> {
         }
         // The newest attempt is given whole; older ones by their verdict and first lines.
         let room = cap.saturating_sub(body.len() + l.len());
-        let keep = if i == 0 { room } else { room.min(500) };
+        let keep = if i == 0 { room } else { room.min(700) };
         for line in m.text.lines() {
+            // An older attempt is given by what it changed; its task and its own words are the newest one's.
+            if i > 0 && (line.starts_with("task: ") || line.starts_with("its own checks") || line.starts_with("what it said last") || line.starts_with("state: ")) {
+                continue;
+            }
             if l.len() + line.len() + 30 > keep {
                 l.push_str("  (cut for the budget)\n");
                 break;

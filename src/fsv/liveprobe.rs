@@ -74,6 +74,15 @@ pub fn run() -> Res<Value> {
     let again = s.call("history", json!({"project": name, "task": format!("{task}."), "session": "two"}))?;
     let mine = s.call("history", json!({"project": name, "task": task, "session": "one"}))?;
     let unlike = s.call("history", json!({"project": name, "task": "Rename the configuration loader and document every option", "session": "two"}))?;
+    // A verdict's failing statements are gathered as cases; `astrolabe verdict` runs a command as the outside judge.
+    s.call("record", json!({"project": name, "experience": "tests failed: FAILED t.py::test_h | > assert handler(-1, strict=True) == 0 | E assert 1 == 0 | t.py:9: AssertionError", "kind": "verdict"}))?;
+    let cased = s.call("history", json!({"project": name, "task": task, "session": "two"}))?;
+    checks.push(check("statements a verdict showed failing are listed as cases a change must hold for", cased.contains("cases verdicts have named so far (1)") && cased.contains("case  assert handler(-1, strict=True) == 0   (then: assert 1 == 0)"), json!(cased.lines().skip(1).take(2).collect::<Vec<_>>()), json!("1 case, the statement and what it compared")));
+    let me_exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let (vc, vsaid, _) = run_self(&["verdict", &repo, "--", &me_exe, "no-such-command"], &[])?;
+    let (_, vpass, _) = run_self(&["verdict", &repo, "--", &me_exe, "version"], &[])?;
+    let after_cli = s.call("history", json!({"project": name, "task": task, "session": "two"}))?;
+    checks.push(check("a command run as the outside judge is kept with the attempt, failing or passing", vc == 0 && vsaid.contains(": fail; kept with the newest attempt") && vpass.contains(": pass; kept with the newest attempt") && after_cli.contains("run after the session ended, failed") && after_cli.contains("run after the session ended, passed"), json!([vsaid.lines().next(), vpass.lines().next()]), json!("fail and pass, each kept with the newest attempt")));
     // An account longer than the budget is cut, never dropped.
     let long: String = (0..90).map(|i| format!("+    line {i} of a long change, long enough to fill the budget of the answer
 ")).collect();
