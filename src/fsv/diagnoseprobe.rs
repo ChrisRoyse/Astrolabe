@@ -59,10 +59,10 @@ pub fn run() -> Res<Value> {
     let stranger = s.call("explain", arg(json!({"atom": "Nowhere.area", "detail": 1})))?;
     audits.push(json!({"boundary": "inherited method", "before": "Leaf(Mid), Mid(Base); Base defines area, Leaf defines label, nothing defines volume",
                        "action": "explain Leaf.area, Leaf.label, Leaf.volume, Nowhere.area", "after": [up, own, none, stranger]}));
-    checks.push(check("an inherited method is answered with the type that defines it and the chain", status_of(&up) == "exact" && up.contains("does not define `area`") && up.contains("Leaf -> Mid -> Base") && up.contains("shapes.py:2"),
-        json!(up.lines().nth(1).unwrap_or("")), json!("`Leaf` does not define `area`; it comes from Base (Leaf -> Mid -> Base)")));
-    checks.push(check("a method the type defines is answered directly", status_of(&own) == "exact" && !own.contains("does not define"), json!(first_line(&own)), json!("exact, no inheritance note")));
-    checks.push(check("a method no type above defines is not_in_index and says where it looked", status_of(&none) == "not_in_index" && none.contains("no type above it") && none.contains("Mid") && none.contains("Base"),
+    checks.push(check("an inherited method is answered with the type that defines it and the chain", status_of(&up) == "exact" && up.contains("has no method `area` of its own") && up.contains("Leaf -> Mid -> Base") && up.contains("shapes.py:2"),
+        json!(up.lines().nth(1).unwrap_or("")), json!("`Leaf` has no method `area` of its own in the index; the nearest type above it that defines one is Base (Leaf -> Mid -> Base)")));
+    checks.push(check("a method the type defines is answered directly", status_of(&own) == "exact" && !own.contains("has no method"), json!(first_line(&own)), json!("exact, no inheritance note")));
+    checks.push(check("a method no type above defines is not_in_index and says where it looked", status_of(&none) == "not_in_index" && none.contains("records no method `volume`") && none.contains("Mid") && none.contains("Base"),
         json!(none.lines().nth(1).unwrap_or("")), json!("names Mid and Base")));
     checks.push(check("an unknown type is plain not_in_index", status_of(&stranger) == "not_in_index" && stranger.contains("no atom named"), json!(status_of(&stranger)), json!("not_in_index")));
 

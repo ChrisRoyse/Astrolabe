@@ -349,7 +349,7 @@ export default function (pi: ExtensionAPI) {
 					const before = ids.filter((i) => baseline.has(i) && changed.size > 0 && !told.has(`base:${i}`));
 					before.forEach((i) => told.add(`base:${i}`));
 					const p = call(ctx.cwd, "locate", { text: out.slice(-2500), limit: 4, budget_tokens: 260 });
-					const frames = p && p.items > 0 ? body(p).filter((l) => l.includes("[frame ")) : [];
+					const frames = p && p.items > 0 ? body(p).filter((l) => l.includes("[frame ") && !/(^|\/|\s)(tests?\/|test_[\w.]+:|[\w-]+_test\.\w+:)/.test(l)) : [];
 					const receipt = frames[0]?.match(/\br:[0-9a-z]+\b/)?.[0] ?? "";
 					if (tested && !failing.has(cmd)) {
 						const first = out.split("\n").find((l) => FAILED.test(l)) ?? "";
@@ -401,10 +401,10 @@ export default function (pi: ExtensionAPI) {
 				if (told.has(`member:${ref}`) || answers.length >= 2) continue;
 				told.add(`member:${ref}`);
 				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 200 }, 3000);
-				if (!p || !/does not define|^(Method|Function) /m.test(p.text) || (p.status !== "exact" && p.status !== "not_in_index")) continue;
-				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /does not define|^(Method|Function) /.test(l));
+				if (!p || p.status !== "exact" || !/^(Method|Function) /m.test(p.text)) continue;
+				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /has no method|^(Method|Function) /.test(l));
 				// A method defined right where the model said, in a file it has open, is not news.
-				const inherited = lines.some((l) => l.includes("does not define"));
+				const inherited = lines.some((l) => l.includes("has no method"));
 				const where = lines.map((l) => l.match(/^\w+ ([\w./@+-]+):\d+/)?.[1]).find(Boolean);
 				if (!inherited && where && seen.has(where) && shown.includes(`def ${ref.split(".")[1]}`)) continue;
 				const give = fresh(lines);

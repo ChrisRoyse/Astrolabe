@@ -53,8 +53,9 @@ fn code_names(task: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for raw in task.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '.' | ':' | '`' | '('))) {
         let quoted = raw.starts_with('`');
-        let called = raw.contains('(');
-        let w = raw.trim_matches(|c: char| matches!(c, '`' | '.' | ':' | '(')).split('(').next().unwrap_or("");
+        let lead = raw.trim_start_matches(['`', '.', ':', '(']);
+        let called = lead.find('(').is_some_and(|i| i > 0);
+        let w = lead.split('(').next().unwrap_or("").trim_end_matches(['`', '.', ':']);
         if w.len() < 3 || w.len() > 80 || !w.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') {
             continue;
         }

@@ -16,3 +16,13 @@ astrolabe                                  # serve MCP on stdio; point your clie
 - Requirements: [`docs/PRD.md`](docs/PRD.md)
 - Working rules: [`AGENTS.md`](AGENTS.md)
 - Current state: the pinned issues
+
+## License
+
+Astrolabe is source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). Personal, research,
+hobby, educational, charitable and government use is free. **Any commercial
+use, including any use by or for a for-profit business, needs a paid
+commercial license.** Contact [ChrisRoyse](https://github.com/ChrisRoyse).
+
+Versions published before this change were offered under Apache-2.0.

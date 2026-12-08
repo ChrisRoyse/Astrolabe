@@ -75,7 +75,7 @@ fn above(ctx: &Ctx, reference: &str) -> Res<Above> {
                 let path = format!("{path} -> {}", parent.name);
                 let hit: Option<i64> = st.query_map(rusqlite::params![parent.id, method], |r| r.get(0)).map_err(|e| crate::fail::sql("look for a method", e))?.filter_map(Result::ok).next();
                 if let Some(m) = hit.map(|id| atom::by_id(&ctx.p, id)).transpose()?.flatten() {
-                    return Ok(Above::Defined(Box::new(m), format!("`{}` does not define `{method}`; it comes from {} ({path})\n", class.name, parent.name)));
+                    return Ok(Above::Defined(Box::new(m), format!("`{}` has no method `{method}` of its own in the index; the nearest type above it that defines one is {} ({path})\n", class.name, parent.name)));
                 }
                 next.push((parent.id, path));
             }
@@ -86,7 +86,7 @@ fn above(ctx: &Ctx, reference: &str) -> Res<Above> {
         level = next;
     }
     let through = if looked.is_empty() { "the index records no type above it".to_string() } else { format!("looked in {}", looked.join(", ")) };
-    Ok(Above::Nowhere(format!("`{}` does not define `{method}`, and no type above it in the index does ({through})\n", class.name)))
+    Ok(Above::Nowhere(format!("the index records no method `{method}` on `{}` or on a type above it ({through}); it may be an attribute, or set at run time\n", class.name)))
 }
 
 pub fn call(args: &Value, sess: &mut Session) -> Res<String> {

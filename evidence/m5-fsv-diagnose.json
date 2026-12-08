@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "a clean file is reported as clean, not padded",
-      "measured": "status exact · 0 items · 61 tok · index 7919411.1 (clean)",
+      "measured": "status exact · 0 items · 61 tok · index 86cfbdd.1 (clean)",
       "threshold": "exact, nothing recorded",
       "verdict": "met"
     },
@@ -14,19 +14,19 @@
     },
     {
       "check": "an inherited method is answered with the type that defines it and the chain",
-      "measured": "`Leaf` does not define `area`; it comes from Base (Leaf -> Mid -> Base)",
-      "threshold": "`Leaf` does not define `area`; it comes from Base (Leaf -> Mid -> Base)",
+      "measured": "`Leaf` has no method `area` of its own in the index; the nearest type above it that defines one is Base (Leaf -> Mid -> Base)",
+      "threshold": "`Leaf` has no method `area` of its own in the index; the nearest type above it that defines one is Base (Leaf -> Mid -> Base)",
       "verdict": "met"
     },
     {
       "check": "a method the type defines is answered directly",
-      "measured": "status exact · 1 items · 49 tok · index 7919411.1 (clean)",
+      "measured": "status exact · 1 items · 49 tok · index 86cfbdd.1 (clean)",
       "threshold": "exact, no inheritance note",
       "verdict": "met"
     },
     {
       "check": "a method no type above defines is not_in_index and says where it looked",
-      "measured": "`Leaf` does not define `volume`, and no type above it in the index does (looked in Mid, Base)",
+      "measured": "the index records no method `volume` on `Leaf` or on a type above it (looked in Mid, Base); it may be an attribute, or set at run time",
       "threshold": "names Mid and Base",
       "verdict": "met"
     },
@@ -62,14 +62,14 @@
     },
     {
       "check": "ensure leaves a current index alone",
-      "measured": "index of fsv-diagnose-45736 is current",
+      "measured": "index of fsv-diagnose-26368 is current",
       "threshold": "index of <project> is current",
       "verdict": "met"
     },
     {
       "check": "ensure re-indexes after an edit and the new symbol is found",
       "measured": [
-        "re-indexed fsv-diagnose-45736 (1 files had changed) in 7.4 s",
+        "re-indexed fsv-diagnose-26368 (1 files had changed) in 3.3 s",
         "exact"
       ],
       "threshold": [
@@ -113,23 +113,23 @@
     "audits": [
       {
         "action": "diagnose files=[settings.py]",
-        "after": "status exact · 0 items · 61 tok · index 7919411.1 (clean)\nsettings.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+        "after": "status exact · 0 items · 61 tok · index 86cfbdd.1 (clean)\nsettings.py\n  nothing recorded against it\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
         "before": "one constant, no functions, no notes, no history",
         "boundary": "nothing wrong"
       },
       {
         "action": "diagnose",
-        "after": "status not_in_index · 0 items · 61 tok · index 7919411.1 (clean)\nno/such/file.py\n  not in the index\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+        "after": "status not_in_index · 0 items · 61 tok · index 86cfbdd.1 (clean)\nno/such/file.py\n  not in the index\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
         "before": "absent from the index",
         "boundary": "unknown file"
       },
       {
         "action": "explain Leaf.area, Leaf.label, Leaf.volume, Nowhere.area",
         "after": [
-          "status exact · 1 items · 72 tok · index 7919411.1 (clean)\n`Leaf` does not define `area`; it comes from Base (Leaf -> Mid -> Base)\nMethod  shapes.py:2-3  Base.area(self)  r:t\nnext  trace from=r:t · open r=r:t\n",
-          "status exact · 1 items · 49 tok · index 7919411.1 (clean)\nMethod  shapes.py:11-12  Leaf.label(self)  r:w\nnext  trace from=r:w · open r=r:w\n",
-          "status not_in_index · 0 items · 55 tok · index 7919411.1 (clean)\n`Leaf` does not define `volume`, and no type above it in the index does (looked in Mid, Base)\n",
-          "status not_in_index · 0 items · 48 tok · index 7919411.1 (clean)\nno atom named `Nowhere.area` in project fsv-diagnose-45736; try `locate`\n"
+          "status exact · 1 items · 90 tok · index 86cfbdd.1 (clean)\n`Leaf` has no method `area` of its own in the index; the nearest type above it that defines one is Base (Leaf -> Mid -> Base)\nMethod  shapes.py:2-3  Base.area(self)  r:t\nnext  trace from=r:t · open r=r:t\n",
+          "status exact · 1 items · 49 tok · index 86cfbdd.1 (clean)\nMethod  shapes.py:11-12  Leaf.label(self)  r:w\nnext  trace from=r:w · open r=r:w\n",
+          "status not_in_index · 0 items · 69 tok · index 86cfbdd.1 (clean)\nthe index records no method `volume` on `Leaf` or on a type above it (looked in Mid, Base); it may be an attribute, or set at run time\n",
+          "status not_in_index · 0 items · 48 tok · index 86cfbdd.1 (clean)\nno atom named `Nowhere.area` in project fsv-diagnose-26368; try `locate`\n"
         ],
         "before": "Leaf(Mid), Mid(Base); Base defines area, Leaf defines label, nothing defines volume",
         "boundary": "inherited method"
@@ -137,9 +137,9 @@
       {
         "action": "record fail; diagnose; record fixed; diagnose",
         "after": {
-          "diagnose_after_fail": "status exact · 7 items · 184 tok · index 7919411.1 (clean)\nrecorded problems, not yet marked fixed\n  2026-12-08 test fail  handler  pytest test_app.py :: AssertionError probe 45736  n:1\nmost-called code that no test reaches\n  helper  app.py:1  r:9  called from 1 places\nlongest\n  helper  app.py:1  r:9  2 lines\n  handler  app.py:5  r:a  2 lines\n  charge  payment_gateway.py:1  r:o  2 lines\n  Base.area  shapes.py:2  r:t  2 lines\n  Leaf.label  shapes.py:11  r:w  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
-          "diagnose_after_fixed": "status exact · 6 items · 142 tok · index 7919411.1 (clean)\nmost-called code that no test reaches\n  helper  app.py:1  r:9  called from 1 places\nlongest\n  helper  app.py:1  r:9  2 lines\n  handler  app.py:5  r:a  2 lines\n  charge  payment_gateway.py:1  r:o  2 lines\n  Base.area  shapes.py:2  r:t  2 lines\n  Leaf.label  shapes.py:11  r:w  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
-          "diagnose_file_after_fail": "status exact · 2 items · 96 tok · index 7919411.1 (clean)\napp.py\n  recorded 2026-12-08 test fail  handler  pytest test_app.py :: AssertionError probe 45736  n:1\n  no test reaches  1 of 2 functions: helper\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "diagnose_after_fail": "status exact · 7 items · 184 tok · index 86cfbdd.1 (clean)\nrecorded problems, not yet marked fixed\n  2026-12-08 test fail  handler  pytest test_app.py :: AssertionError probe 26368  n:1\nmost-called code that no test reaches\n  helper  app.py:1  r:9  called from 1 places\nlongest\n  helper  app.py:1  r:9  2 lines\n  handler  app.py:5  r:a  2 lines\n  charge  payment_gateway.py:1  r:o  2 lines\n  Base.area  shapes.py:2  r:t  2 lines\n  Leaf.label  shapes.py:11  r:w  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "diagnose_after_fixed": "status exact · 6 items · 142 tok · index 86cfbdd.1 (clean)\nmost-called code that no test reaches\n  helper  app.py:1  r:9  called from 1 places\nlongest\n  helper  app.py:1  r:9  2 lines\n  handler  app.py:5  r:a  2 lines\n  charge  payment_gateway.py:1  r:o  2 lines\n  Base.area  shapes.py:2  r:t  2 lines\n  Leaf.label  shapes.py:11  r:w  2 lines\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "diagnose_file_after_fail": "status exact · 2 items · 96 tok · index 86cfbdd.1 (clean)\napp.py\n  recorded 2026-12-08 test fail  handler  pytest test_app.py :: AssertionError probe 26368  n:1\n  no test reaches  1 of 2 functions: helper\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
           "notes_after_fail": [
             [
               "test",
@@ -165,23 +165,23 @@
       {
         "action": "edit app.py (new function, one TODO); ensure",
         "after": {
-          "diagnose": "status exact · 2 items · 72 tok · index f7ad8b7.1 (clean)\napp.py\n  no test reaches  2 of 3 functions: helper added\n  debt markers  1\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
+          "diagnose": "status exact · 2 items · 72 tok · index be06bf5.1 (clean)\napp.py\n  no test reaches  2 of 3 functions: helper added\n  debt markers  1\nnext  explain atom=<receipt> · record kind=test|bug|perf outcome=fail|fixed\n",
           "err": "",
           "exit": 0,
-          "line": "re-indexed fsv-diagnose-45736 (1 files had changed) in 7.4 s",
-          "new_symbol": "status exact · 1 items · 58 tok · index f7ad8b7.1 (clean)"
+          "line": "re-indexed fsv-diagnose-26368 (1 files had changed) in 3.3 s",
+          "new_symbol": "status exact · 1 items · 58 tok · index be06bf5.1 (clean)"
         },
         "before": {
           "exit": 0,
-          "line": "index of fsv-diagnose-45736 is current"
+          "line": "index of fsv-diagnose-26368 is current"
         },
         "boundary": "ensure"
       },
       {
         "action": "context task=\"change how the gateway charges a payment\"",
         "after": {
-          "nonsense": "status not_in_index · 0 items · 42 tok · index f7ad8b7.1 (clean)",
-          "packet": "status candidate · 3 items · 121 tok · index f7ad8b7.1 (clean)\nread\nFile  payment_gateway.py  payment_gateway.py  r:4  [name has gateway payment]\nModule  payment_gateway.py:1-3  payment_gateway.py  r:o  [some words]\nFunction  payment_gateway.py:1  charge  r:p  [some words]\ndef charge(amount):\n    return amount\nnext  impact atoms=[r:4] · explain atom=r:4\n"
+          "nonsense": "status not_in_index · 0 items · 42 tok · index be06bf5.1 (clean)",
+          "packet": "status candidate · 3 items · 121 tok · index be06bf5.1 (clean)\nread\nFile  payment_gateway.py  payment_gateway.py  r:4  [name has gateway payment]\nModule  payment_gateway.py:1-3  payment_gateway.py  r:o  [some words]\nFunction  payment_gateway.py:1  charge  r:p  [some words]\ndef charge(amount):\n    return amount\nnext  impact atoms=[r:4] · explain atom=r:4\n"
         },
         "before": "payment_gateway.py is indexed",
         "boundary": "file named by its words"
