@@ -1,0 +1,212 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 511118,
+   "turns": 18,
+   "tool_calls": 21,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 142.1,
+   "observed_tests": [
+    "sympy/core/tests/test_numbers.py",
+    "sympy/core/tests/test_arit.py",
+    "sympy/core/tests/test_priority.py"
+   ],
+   "observe_said": "observed w-copilot: 1959 functions, 4237 example calls, test run 32.2 s (pytest exit 0)",
+   "observe_seconds": 32.6,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.70s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 2516309,
+   "turns": 52,
+   "tool_calls": 63,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 306.1,
+   "tests_edited": false,
+   "source_lines_changed": 14,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.45s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1343168,
+   "turns": 40,
+   "tool_calls": 45,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 135.0,
+   "tests_edited": false,
+   "source_lines_changed": 55,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.74s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1715008,
+   "turns": 34,
+   "tool_calls": 42,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 312.6,
+   "observed_tests": [
+    "sympy/geometry/tests/test_point.py",
+    "sympy/geometry/tests/test_plane.py",
+    "sympy/geometry/tests/test_line.py"
+   ],
+   "observe_said": "observed w-copilot: 2222 functions, 4854 example calls, test run 31.1 s (pytest exit 0)",
+   "observe_seconds": 31.6,
+   "tests_edited": false,
+   "source_lines_changed": 71,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.21s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 118844,
+   "turns": 7,
+   "tool_calls": 8,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 20.8,
+   "observed_tests": [
+    "sympy/functions/special/tests/test_hyper.py"
+   ],
+   "observe_said": "observed w-copilot: 1382 functions, 2992 example calls, test run 23.0 s (pytest exit 0)",
+   "observe_seconds": 23.4,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.14s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 397066,
+   "turns": 17,
+   "tool_calls": 23,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 98.8,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.22s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 6324250,
+   "turns": 72,
+   "tool_calls": 86,
+   "astrolabe_calls": 0,
+   "timed_out": true,
+   "injected": 0,
+   "seconds": 900.2,
+   "tests_edited": false,
+   "source_lines_changed": 0,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_factorial",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_repeated_roots",
+    "sympy/simplify/tests/test_simplify.py::test_hypersimp",
+    "sympy/solvers/tests/test_recurr.py::test_rsolve_hyper"
+   ],
+   "arm": "without",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "tests\\test_gosper.py:65: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed, 3 deselected in 1.37s\n",
+   "files_changed": [],
+   "touched_true_source": false
+  }
+ ],
+ "note": "stopped after 7 runs on 2026-12-07: the extension it used predates the loop and judge changes. Injected arm 1 of 3 solved, plain arm 3 of 4."
+}
