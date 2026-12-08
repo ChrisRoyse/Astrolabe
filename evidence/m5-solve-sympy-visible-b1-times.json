@@ -1,0 +1,265 @@
+{
+ "suite": "time to the fix, from transcripts",
+ "run": "m5-solve-sympy-visible-b1.json",
+ "arms": {
+  "copilot": {
+   "tasks": 3,
+   "solved": {
+    "n": 3,
+    "mean": 1.0
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 563.87
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": 217.23
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 456.2
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 500.7
+   },
+   "generated": {
+    "n": 3,
+    "mean": 63406.67
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": 52264.33
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 37.33
+   },
+   "turns": {
+    "n": 3,
+    "mean": 28.67
+   }
+  },
+  "without": {
+   "tasks": 3,
+   "solved": {
+    "n": 3,
+    "mean": 1.0
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 382.5
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": 311.2
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 311.2
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 316.97
+   },
+   "generated": {
+    "n": 3,
+    "mean": 48423.67
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": 24442.0
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 32.0
+   },
+   "turns": {
+    "n": 3,
+    "mean": 25.33
+   }
+  }
+ },
+ "paired": {
+  "copilot_minus_without": {
+   "solved": {
+    "n": 3,
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 181.37,
+    "ci95": [
+     40.2,
+     287.3
+    ]
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": -93.97,
+    "ci95": [
+     -465.0,
+     134.0
+    ]
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 145.0,
+    "ci95": [
+     49.1,
+     251.9
+    ]
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 183.73,
+    "ci95": [
+     50.8,
+     363.0
+    ]
+   },
+   "generated": {
+    "n": 3,
+    "mean": 14983.0,
+    "ci95": [
+     2965.0,
+     34537.0
+    ]
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": 27822.33,
+    "ci95": [
+     -7771.0,
+     60023.0
+    ]
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 5.33,
+    "ci95": [
+     2.0,
+     11.0
+    ]
+   },
+   "turns": {
+    "n": 3,
+    "mean": 3.33,
+    "ci95": [
+     1.0,
+     7.0
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "solved": true,
+   "seconds": 900.2,
+   "tool_calls": 50,
+   "turns": 38,
+   "timed_out": true,
+   "to_first_edit": 30.6,
+   "to_last_edit": 747.5,
+   "to_green": 865.0,
+   "generated": 115026,
+   "fresh_input": 91425,
+   "cache_read": 2125649,
+   "span": 895.9,
+   "subject": "Fix Number.__divmod__ and Integer // Rational when"
+  },
+  {
+   "arm": "without",
+   "commit": "db88e21291",
+   "solved": true,
+   "seconds": 612.9,
+   "tool_calls": 39,
+   "turns": 31,
+   "timed_out": false,
+   "to_first_edit": 495.6,
+   "to_last_edit": 495.6,
+   "to_green": 502.0,
+   "generated": 80489,
+   "fresh_input": 31402,
+   "cache_read": 1832232,
+   "span": 608.0,
+   "subject": "Fix Number.__divmod__ and Integer // Rational when"
+  },
+  {
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "solved": true,
+   "seconds": 434.4,
+   "tool_calls": 42,
+   "turns": 33,
+   "timed_out": false,
+   "to_first_edit": 383.7,
+   "to_last_edit": 383.7,
+   "to_green": 390.4,
+   "generated": 56281,
+   "fresh_input": 22234,
+   "cache_read": 1731420,
+   "span": 425.2,
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distan"
+  },
+  {
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "solved": true,
+   "seconds": 651.0,
+   "tool_calls": 44,
+   "turns": 34,
+   "timed_out": false,
+   "to_first_edit": 517.7,
+   "to_last_edit": 517.7,
+   "to_green": 527.8,
+   "generated": 63728,
+   "fresh_input": 53449,
+   "cache_read": 2191252,
+   "span": 640.9,
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distan"
+  },
+  {
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "solved": true,
+   "seconds": 140.4,
+   "tool_calls": 18,
+   "turns": 14,
+   "timed_out": false,
+   "to_first_edit": 103.4,
+   "to_last_edit": 103.4,
+   "to_green": 109.3,
+   "generated": 11466,
+   "fresh_input": 11919,
+   "cache_read": 395557,
+   "span": 136.2,
+   "subject": "functions: respect requested series order in Singu"
+  },
+  {
+   "arm": "without",
+   "commit": "b09d025710",
+   "solved": true,
+   "seconds": 100.2,
+   "tool_calls": 15,
+   "turns": 12,
+   "timed_out": false,
+   "to_first_edit": 54.3,
+   "to_last_edit": 54.3,
+   "to_green": 58.5,
+   "generated": 8501,
+   "fresh_input": 19690,
+   "cache_read": 254698,
+   "span": 95.5,
+   "subject": "functions: respect requested series order in Singu"
+  }
+ ],
+ "note": "to_green needs a command that names one of the task's test files; a run that verified another way has none"
+}

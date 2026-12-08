@@ -6,13 +6,13 @@
  * the smallest recorded answer in front of the model's next thought. Each answer is one process
  * call to the local `astrolabe` binary (a few ms to ~50 ms). No model is called here.
  *
- *  brief    before the first thought on a task: where the code for it is (`context`), any
- *           failure recorded against those files that nothing later marked fixed, and, when
- *           the task is about speed or cost, the parser's performance signals there (`diagnose`)
- *  search   when the model searches for a name (grep, find, or a shell grep): where that name is
- *           defined, what calls it and which tests reach it (`explain`)
- *  read     the first time it opens a source file: the tests that reach that file and failures
- *           recorded against it (`impact`, `diagnose`)
+ *  brief    before the first thought on a task: where the code for it is and what is recorded
+ *           about it (the test written for it, the last change inside it, how tests are run
+ *           here, what already fails), failures recorded against those files, and, when the
+ *           task is about speed or cost, the parser's performance signals (`context`, `diagnose`)
+ *  search   when the model searches for a name and the search does not show its definition:
+ *           where it is defined, if there is exactly one (`explain`)
+ *  read     the first time it opens a source file: failures recorded against it (`diagnose`)
  *  thought  after each turn: questions in its reasoning are answered: does type X define
  *           method Y or inherit it (and from where), who calls X, where is X, which tests,
  *           why did X change (`explain`, `trace`, `impact`, `history`). A name it merely used
@@ -28,6 +28,12 @@
  * It also learns the repository's working knowledge and gives it to later sessions through the
  * brief: the first test command that passes is recorded (`howto`), and tests that fail while the
  * tree is unchanged, or stashed, are recorded as failing before any change (`baseline`).
+ *
+ * An injection closes a question or it is not made. Paired runs showed that on-topic facts
+ * which open new threads (other definitions of a name, tests of a file the model only glanced
+ * at, bodies it re-reads anyway) cost turns: the model follows them. So the brief is locations
+ * and the facts about them, with no code; a search is answered only when it missed the
+ * definition; opening a file brings only failures recorded against it; one answer per turn.
  *
  * Nothing is said twice, every injection is capped, and the session has a total cap. For each
  * injection the extension notes the files it named and counts whether the model then opened
@@ -50,7 +56,9 @@ const TRACE = process.env.ASTROLABE_TRACE; // a file that receives every injecti
 const KINDS = ["brief", "search", "read", "thought", "edit", "failure", "verify"] as const;
 type Kind = (typeof KINDS)[number];
 /** Most characters one injection of each kind may carry, and the most for a whole session. */
-const CAP: Record<Kind, number> = { brief: 3600, search: 520, read: 420, thought: 900, edit: 700, failure: 600, verify: 700 };
+const CAP: Record<Kind, number> = { brief: 1500, search: 400, read: 400, thought: 500, edit: 500, failure: 500, verify: 500 };
+/** Lines of a `context` packet the brief keeps: where the code is and what is known about it. */
+const BRIEF_KEEP = /^(tests|test-by-name|last-changed-inside|ran-here|fails-before-any-change) {2}/;
 const SESSION_CHARS = 24_000;
 /** A kind is switched off when at least this many logged injections were followed or hit less than this often. */
 const POLICY_MIN = 40;
@@ -258,14 +266,15 @@ export default function (pi: ExtensionAPI) {
 		if (!on || event.messageType !== "user") return;
 		const task = String(event.prompt ?? "").trim();
 		if (task.length < 15 || task.startsWith("/") || !project(ctx.cwd)) return;
-		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 850 });
+		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 700 });
 		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return;
 		for (const l of body(c)) if (l.startsWith("fails-before-any-change  ")) for (const id of l.slice(25).replace(/ {2}\(seen .*$/, "").split(" ; ")) baseline.add(id.trim());
-		const sure = /\[(named in the task|focus|name|qualified name)\]/.test(c.text);
-		const head = sure
-			? "[astrolabe] Where the code for this task is. Lines marked [named in the task] are exact, and code shown under one is that file's current text from the line given: you can work from it without reading it again. Other lines are leads."
-			: `[astrolabe] Where the code for this task may be, from the index (${c.status === "exact" ? "recorded" : "leads; confirm by reading"}):`;
-		const parts = [head, ...fresh(body(c))];
+		const seeds = body(c).filter((l) => /^\w+ {2}[\w./@+<>-]+:\d+/.test(l));
+		const sure = seeds.filter((l) => /\[(named in the task|focus|name|qualified name)\]/.test(l));
+		const places = sure.length ? [...sure, ...seeds.filter((l) => !sure.includes(l)).slice(0, 1)] : seeds.slice(0, 4);
+		const facts = body(c).filter((l) => BRIEF_KEEP.test(l));
+		const head = sure.length ? "[astrolabe] From the index. Lines marked [named in the task] are exact; any other is a lead." : "[astrolabe] From the index, leads for this task (confirm by reading):";
+		const parts = [head, ...fresh([...places, ...facts].map((l) => l.replace(/\s+$/, "")))];
 		const files = [...new Set([...c.text.matchAll(/^\w+ {2}([\w./@+-]+\.\w+):\d+/gm)].map((m) => m[1]))].slice(0, 3);
 		const d = files.length ? call(ctx.cwd, "diagnose", { files, budget_tokens: 300 }) : null;
 		const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")) : [];
@@ -294,10 +303,7 @@ export default function (pi: ExtensionAPI) {
 			edited.add(file);
 			changed.add(file);
 			const impact = call(ctx.cwd, "impact", { files: [file], budget_tokens: 300 });
-			const lines = [
-				...sections(call(ctx.cwd, "check", { files: [file], budget_tokens: 300 }), /^(usually changes too|departs from a convention)/, 3),
-				...sections(impact, /^callers outside the change/, 4),
-			].filter((l) => ![...changed, ...seen].some((f) => l.startsWith(f)));
+			const lines = sections(call(ctx.cwd, "check", { files: [file], budget_tokens: 300 }), /^(usually changes too|departs from a convention)/, 2).filter((l) => ![...changed, ...seen].some((f) => l.startsWith(f)));
 			const give = [...fresh(lines), ...freshTests(sections(impact, /^tests to run/, 2))];
 			if (give.length) add = admit("edit", `[astrolabe] ${file} changed. Recorded before this edit, not yet touched by you:\n${give.join("\n")}`);
 		} else if (event.toolName === "read") {
@@ -306,10 +312,8 @@ export default function (pi: ExtensionAPI) {
 			const first = !seen.has(file);
 			touch(file);
 			if (!first || /(^|\/)(tests?|testing)\/|(^|\/)test_|_test\.|\.(md|rst|txt|toml|cfg|json|ya?ml|lock)$/.test(file)) return;
-			const tests = freshTests(sections(call(ctx.cwd, "impact", { files: [file], budget_tokens: 260 }), /^tests to run/, 3)).map((l) => l.replace(/ {2}reaches (\d+) atoms of .*/, " ($1)"));
 			const d = call(ctx.cwd, "diagnose", { files: [file], budget_tokens: 260 });
-			const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")).map((l) => l.trim()) : [];
-			const lines = [...(tests.length ? [`tests that reach ${file}: ${tests.join(", ")}`] : []), ...fresh(recorded)];
+			const lines = fresh(d ? body(d).filter((l) => l.startsWith("  recorded")).map((l) => l.trim()) : []);
 			if (lines.length) add = admit("read", `[astrolabe] ${lines.join("\n")}`);
 		} else if (event.toolName === "grep" || event.toolName === "find" || shell) {
 			const cmd = shell ? String(input.command ?? "").slice(0, 300) : "";
@@ -375,8 +379,11 @@ export default function (pi: ExtensionAPI) {
 				const name = nameIn(shell ? (m?.[1] ?? m?.[2] ?? m?.[3] ?? "") : String(input.pattern ?? ""));
 				if (name && !told.has(name) && project(ctx.cwd)) {
 					told.add(name);
-					const c = card(ctx.cwd, name, `[astrolabe] \`${name}\` in the index`, true);
-					if (c) add = admit("search", c);
+					const p = call(ctx.cwd, "explain", { atom: name, detail: 0, budget_tokens: 120 }, 3000);
+					const line = p && p.status === "exact" && p.items === 1 ? body(p)[0]?.replace(/\s+/g, " ").trim().slice(0, 230) : undefined;
+					const where = line?.match(/^\w+ ([\w./@+-]+):\d+/)?.[1];
+					// The search already showed that file, or the model has it open: nothing to add.
+					if (line && where && !out.includes(where) && !out.replace(/\\/g, "/").includes(where) && !seen.has(where)) add = admit("search", `[astrolabe] \`${name}\` is defined here (exact): ${line}`);
 				}
 			}
 		}
@@ -392,13 +399,13 @@ export default function (pi: ExtensionAPI) {
 		const named = (s: string) => [...s.matchAll(NAME)].map((m) => (m[1] ?? m[2] ?? "").replace(/[.:]+$/, "")).filter((n) => n.length >= 5 && !COMMON.has(n));
 		// Which type a member comes from: asked in many forms, and one exact lookup answers it.
 		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
-			if (answers.length >= 2) break;
+			if (answers.length >= 1) break;
 			if (!WONDERS.test(sentence)) continue;
 			const pairs = [...sentence.matchAll(MEMBER)].map((m) => `${m[1]}.${m[2]}`);
 			const owns = sentence.match(OWNS);
 			if (owns) pairs.push(`${owns[1]}.${owns[2]}`);
 			for (const ref of pairs.slice(0, 3)) {
-				if (told.has(`member:${ref}`) || answers.length >= 2) continue;
+				if (told.has(`member:${ref}`) || answers.length >= 1) continue;
 				told.add(`member:${ref}`);
 				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 200 }, 3000);
 				if (!p || p.status !== "exact" || !/^(Method|Function) /m.test(p.text)) continue;
@@ -413,7 +420,7 @@ export default function (pi: ExtensionAPI) {
 		}
 		// Then each sentence that asks something else the index can answer.
 		for (const sentence of said.split(/(?<=[.?!])\s+|\n+/)) {
-			if (answers.length >= 2) break;
+			if (answers.length >= 1) break;
 			const ask = ASKS.find(([re]) => re.test(sentence))?.[1];
 			if (!ask) continue;
 			const name = named(sentence).find((n) => !told.has(`${ask}:${n}`));
