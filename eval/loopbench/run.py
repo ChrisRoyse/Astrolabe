@@ -245,7 +245,10 @@ def attempt(task, name, python, arm, n, rep, earlier):
     else:
         vault.write_tree(TREE, task["hidden"])
         hidden_failed, tail = vault.run_tests(python, TREE, sorted(task["hidden"]))
-    visible_failed, _ = vault.run_tests(python, TREE, sorted(p for p in task["files"] if p.startswith("tests/")))
+    # A real commit has no separate visible set (its test files hold the old tests and the new); with
+    # no paths pytest would run the whole library and time out, which was once counted as a regression.
+    visible = sorted(p for p in task["files"] if p.startswith("tests/"))
+    visible_failed = vault.run_tests(python, TREE, visible)[0] if visible else []
     regressions = [i for i in visible_failed if i not in task["visible_fail_before"] and not any(i.startswith(h) for h in task["hidden"])]
     solved = not hidden_failed and not regressions
     said = verdict_text(hidden_failed + regressions, tail)
