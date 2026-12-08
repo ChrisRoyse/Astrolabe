@@ -23,6 +23,8 @@ export class Loop {
 	/** Test files changed since each check last failed. */
 	private judgeChanged = new Map<string, Set<string>>();
 	counts = { no: 0, yesAfterNo: 0, yesAfterJudgeChanged: 0, endedOnNo: 0 };
+	/** Checks whose standing "no" the agent has already been sent back for. */
+	private saidNo = new Set<string>();
 
 	noteEdit(file: string) {
 		if (!IS_TEST.test(file)) return;
@@ -38,6 +40,7 @@ export class Loop {
 		const before = this.last.get(cmd);
 		const first = packet.split("\n").find((l) => l.startsWith("  new  "))?.trim().slice(5, 160) ?? "";
 		this.last.set(cmd, { kind, pass, findings: Number(n), first: first || before?.first || "" });
+		if (pass) this.saidNo.delete(cmd);
 		if (!pass) {
 			this.counts.no += 1;
 			this.judgeChanged.set(cmd, new Set());
@@ -64,6 +67,9 @@ export class Loop {
 			// A scratch script the agent has since deleted cannot be run again: its last answer is not a standing "no".
 			const scripts = [...cmd.matchAll(/(?:^|[\s"'])([\w./:\-]+\.(?:py|js|ts|sh|rb))(?=["'\s]|$)/g)].map((m) => m[1]);
 			if (scripts.length && scripts.some((f) => !exists(f))) continue;
+			// Sent back once for it: the agent has either fixed it or said plainly that it fails. Saying it again buys nothing.
+			if (!e.pass && this.saidNo.has(cmd)) continue;
+			if (!e.pass) this.saidNo.add(cmd);
 			if (!e.pass) out.push(`The newest run of \`${cmd}\` failed${e.findings ? ` (${e.findings} finding${e.findings === 1 ? "" : "s"}${e.first ? `, such as ${e.first}` : ""})` : ""} and it has not passed since.`);
 		}
 		this.counts.endedOnNo = out.length;
