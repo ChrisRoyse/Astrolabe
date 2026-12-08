@@ -9,6 +9,13 @@ produced, so tokens per second is measured, not quoted.
 
 Families (each follows the usage section of its model card):
   sigma   nvidia/Nemotron-Labs-Sigma-*   continuous diffusion, block-parallel, 8,192-token context
+  flung   black-forest-labs/flung-8b     flow model, 128-token blocks; `generate_chat` from its card
+  dream   Dream-org/Dream-v0-Instruct-7B masked diffusion; `diffusion_generate` from the project's README
+  llada   GSAI-ML/LLaDA-8B-Instruct      masked diffusion; the project's low-confidence remasking sampler
+
+Only `sigma` was written from a card read in full. `flung` follows its card; `dream` and `llada`
+follow the projects' published usage as remembered, and their context sizes are assumptions. None
+of the last three has been run: on first use, compare with the project's README and correct it.
 """
 import json
 import sys
@@ -20,10 +27,11 @@ from transformers import AutoModel, AutoTokenizer
 
 FAMILY, REPO = sys.argv[1], sys.argv[2]
 PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 9940
-CONTEXT = {"sigma": 8192}[FAMILY]
+CONTEXT = {"sigma": 8192, "flung": 4096, "dream": 2048, "llada": 4096}[FAMILY]
+STEPS = int(sys.argv[4]) if len(sys.argv) > 4 else {"sigma": 32, "flung": 32, "dream": 256, "llada": 128}[FAMILY]
 
 tok = AutoTokenizer.from_pretrained(REPO, trust_remote_code=True)
-model = AutoModel.from_pretrained(REPO, trust_remote_code=True).cuda().to(torch.bfloat16).eval()
+model = AutoModel.from_pretrained(REPO, trust_remote_code=True, torch_dtype=torch.bfloat16).cuda().eval()
 print("loaded", REPO, "VRAM MiB", torch.cuda.max_memory_allocated() // 2**20, flush=True)
 
 
@@ -34,10 +42,53 @@ def generate(messages, max_new):
         room = CONTEXT - ids.shape[1] - 8
         if room < 32:
             return None, ids.shape[1], 0
-        out, _nfe = model.generate(ids, max_new_tokens=min(max_new, room), sampler="ddim", time_schedule="log_snr", steps=32, block_length=32, guidance_scale=3.0, score_temp=0.3)
+        out, _nfe = model.generate(ids, max_new_tokens=min(max_new, room), sampler="ddim", time_schedule="log_snr", steps=STEPS, block_length=32, guidance_scale=3.0, score_temp=0.3)
         new = out[0, ids.shape[1]:]
         return tok.decode(new, skip_special_tokens=True), ids.shape[1], int(new.shape[0])
+    if FAMILY == "flung":
+        n_in = len(tok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True))
+        if CONTEXT - n_in < 128:
+            return None, n_in, 0
+        out = model.generate_chat(messages, tok, steps=STEPS, max_new_tokens=min(max_new, CONTEXT - n_in))
+        return out["text"], n_in, len(tok(out["text"]).input_ids)
+    enc = tok.apply_chat_template(messages, return_tensors="pt", return_dict=True, add_generation_prompt=True)
+    ids = enc.input_ids.cuda()
+    room = CONTEXT - ids.shape[1]
+    if room < 64:
+        return None, ids.shape[1], 0
+    if FAMILY == "dream":
+        out = model.diffusion_generate(ids, attention_mask=enc.attention_mask.cuda(), max_new_tokens=min(max_new, room), steps=STEPS, temperature=0.2, top_p=0.95, alg="entropy", alg_temp=0.0, return_dict_in_generate=True)
+        text = tok.decode(out.sequences[0][ids.shape[1]:].tolist()).split(tok.eos_token)[0]
+        return text, ids.shape[1], len(tok(text).input_ids)
+    if FAMILY == "llada":
+        new = llada(ids, max(64, min(max_new, room) // 64 * 64))
+        text = tok.decode(new, skip_special_tokens=True)
+        return text, ids.shape[1], len(tok(text).input_ids)
     raise SystemExit(f"no such family: {FAMILY}")
+
+
+def llada(prompt, length, block=64, mask_id=126336):
+    """The LLaDA project's sampler at temperature 0: in each block, every step fills the masked
+    places the model is surest of. `length` is a multiple of `block`."""
+    x = torch.full((1, prompt.shape[1] + length), mask_id, dtype=torch.long, device=prompt.device)
+    x[:, : prompt.shape[1]] = prompt
+    blocks = length // block
+    steps = max(1, STEPS // blocks)
+    for b in range(blocks):
+        end = prompt.shape[1] + (b + 1) * block
+        for i in range(steps):
+            masked = x == mask_id
+            masked[:, end:] = False
+            left = int(masked.sum())
+            if not left:
+                break
+            probs = torch.softmax(model(x).logits.float(), dim=-1)
+            conf, guess = probs.max(dim=-1)
+            conf = torch.where(masked, conf, torch.full_like(conf, -1.0))
+            take = left if i == steps - 1 else max(1, left // (steps - i))
+            where = torch.topk(conf[0], take).indices
+            x[0, where] = guess[0, where]
+    return x[0, prompt.shape[1]:]
 
 
 class H(BaseHTTPRequestHandler):

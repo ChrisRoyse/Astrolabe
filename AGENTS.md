@@ -75,6 +75,8 @@ Before writing or extending any path that touches the graph or history:
 
 ## 7. GitHub is the memory
 
+- **Start here:** the current work queue is issue #1177 (handoff of 8 December 2026). The exact commands, and anything private, are in the owner's local start file named there, not in this repository.
+
 - **Context issues** (Doctrine #1153, You-are-here #1154, Environment and ops #1155, Landmines #1156; the first three are pinned, which is GitHub's limit) are current-state snapshots. Edit them to the new truth; do not append contradictions.
 - One issue per milestone (`type:epic`). Tasks, bugs, decisions and discoveries get their own issues only when they need a record. Search before creating.
 - Claim an issue (`status:in-progress`) before working on it. Close it only with FSV evidence in a comment.
