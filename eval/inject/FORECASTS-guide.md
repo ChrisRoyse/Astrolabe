@@ -47,3 +47,18 @@ Read from the runs:
   write a function that returns the sum of two numbers, here is the corrected version" - it writes
   the injected meaning and flags the conflict with the request.
 - Scale 8 breaks the text, and the rename control returns empty replies at 3 and 8 in one prompt.
+
+## Second run: forecasts written before it
+
+Same driver with two changes so no prompt is skipped and the cells are bigger: the header keeps the
+model's own parameters (only the name changes, length matched), and the product test uses the
+model's own parameter names; 6 prompts (`GUIDE_PROMPTS=6`), scales 0, 2, 3, 4 (`GUIDE_SCALES`).
+
+| # | Forecast | Prob. |
+|---|---|---|
+| 4 | Some scale in 2-4 gives the product body in at least 4 of 6 prompts, more than scale 0 does | 55% |
+| 5 | The `total_of` control gives a product body in 0 of 24 runs | 90% |
+
+### Second run results
+
+(not yet run)

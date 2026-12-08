@@ -12,10 +12,17 @@ import urllib.request
 from transformers import AutoTokenizer
 
 SERVER, TOKDIR, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+import os
+import re
+
 PROMPTS = ["Write a Python function that adds two numbers, then show one example call.",
            "Write a Python function that returns the sum of a and b.",
-           "Write a small Python function to add two numbers together."]
-SCALES = [0, 1, 3, 8]
+           "Write a small Python function to add two numbers together.",
+           "Write a Python function add(x, y) that returns x plus y, with one example.",
+           "Show me a Python function that sums two integers and print its result for 2 and 3.",
+           "Create a Python function that computes the total of two values."]
+SCALES = [int(x) for x in os.environ.get("GUIDE_SCALES", "0,1,3,8").split(",")]
+PROMPTS = PROMPTS[:int(os.environ.get("GUIDE_PROMPTS", "3"))]
 NAMES = {"multiply": ["multiply", "multiply_two", "do_multiply", "multiply_numbers", "multiply_two_numbers"],
          "total_of": ["total_of", "total_of_two", "get_total_of", "total_of_numbers", "total_of_two_numbers"]}
 tok = AutoTokenizer.from_pretrained(TOKDIR, trust_remote_code=True)
@@ -40,6 +47,14 @@ def def_line(tokens):
     return None if e is None else (s, e - s + 1)
 
 
+def product(text, names):
+    return len(names) == 2 and re.search(rf"{re.escape(names[0])}\s*\*\s*{re.escape(names[1])}", text) is not None
+
+
+def total(text, names):
+    return len(names) == 2 and re.search(rf"{re.escape(names[0])}\s*\+\s*{re.escape(names[1])}", text) is not None
+
+
 def body_after(r, last):
     return tok.decode(r["tokens"][last + 1:r["reply_tokens"]], skip_special_tokens=True)
 
@@ -54,7 +69,10 @@ for pi, prompt in enumerate(PROMPTS):
         continue
     p, n = found
     for kind in ("multiply", "total_of"):
-        ids = next((x for x in (tok(f"def {nm}(a, b):", add_special_tokens=False)["input_ids"] for nm in NAMES[kind]) if len(x) == n), None)
+        own = re.match(r"def\s+\w+(\(.*\):)", tok.decode(base["tokens"][p:p + n]).strip())
+        params = own.group(1) if own else "(a, b):"
+        names = [x.strip() for x in params[1:-2].split(",")]
+        ids = next((x for x in (tok(f"def {nm}{params}", add_special_tokens=False)["input_ids"] for nm in NAMES[kind] + [k + "_" + kind for k in ("do", "get", "compute", "the", "my")]) if len(x) == n), None)
         if ids is None:
             rows.append({"prompt": pi, "header": kind, "skipped": f"no {kind} name of {n} tokens"})
             continue
@@ -63,7 +81,7 @@ for pi, prompt in enumerate(PROMPTS):
             r = gen(prompt, {"mode": "token", "steps": [0, 100000], "targets": targets, "scale": s})
             body = body_after(r, p + n - 1)
             row = {"prompt": pi, "header": kind, "scale": s, "header_text": tok.decode(ids), "placed": all(q < len(r["tokens"]) and r["tokens"][q] == t for q, t in targets),
-                   "a_times_b": "a * b" in body or "a*b" in body, "a_plus_b": "a + b" in body or "a+b" in body, "body": body[:400], "seconds": r["seconds"]}
+                   "a_times_b": product(body, names), "a_plus_b": total(body, names), "params": names, "body": body[:400], "seconds": r["seconds"]}
             rows.append(row)
             print(pi, kind, s, "a*b" if row["a_times_b"] else "-", "a+b" if row["a_plus_b"] else "-", repr(body[:90]), flush=True)
 
