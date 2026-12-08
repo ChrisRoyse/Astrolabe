@@ -74,4 +74,29 @@ no), or forecast 8 false by a wide margin (it says no for wrong reasons).
 
 ### Second run results
 
-(not yet run)
+`evidence/m5-loopbench-jury2.json`; control `evidence/m5-loopbench-jury2-control.json`. All 12
+sessions (6 attempts, 6 judges) stayed inside the checkout by the transcript rule. A driver fault
+stopped the first start after the diffs were made (the wide prompt called itself); fixed, and the
+run continued from the kept diffs.
+
+- Diffs: 6 of 6 plain attempts wrong by the hidden tests.
+- Wide judges: 84 kept tests (Hankel 8, 9, 20; divmod 30, 11, 6); 84 of 84 pass on the commit's source.
+- Matrix: every one of the 6 wrong diffs passes every kept test of every jury, narrow and wide.
+  Wrong fixes caught: 0 of 6, by any jury and by their union.
+- Control (same code path, no diff applied): 84 of 84 kept tests fail on the code as given, so the
+  matrix can see a failing test; the zero is the juries', not the driver's.
+
+| # | Prob. | Outcome | Brier |
+|---|---|---|---|
+| 6 | 0.85 | TRUE: 6 of 6 wrong | 0.0225 |
+| 7 | 0.50 | FALSE: the wide juries caught 0 of 6 | 0.2500 |
+| 8 | 0.55 | TRUE: 84 of 84 | 0.2025 |
+| 9 | 0.70 | TRUE: the narrow jury caught none | 0.0900 |
+
+By the line above, this counts against a jury of the same model as the harness's outside judge. Its
+tests are right every time (102 of 102 over both runs) and blind in the same place as its fixes: the
+judge does not think of the cases the author does not think of. This is the papers' rule measured
+here: instruments that agree this closely are one instrument, and a same-model reviewer is not a
+second judge. An outside "no" has to come from something that is not the model: execution against a
+ground the model did not write (the commit's tests here; a proof kernel; the repository's own
+behaviour before the change), not from another copy of it.

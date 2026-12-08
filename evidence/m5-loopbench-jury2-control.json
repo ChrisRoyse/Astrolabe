@@ -1,0 +1,32 @@
+{
+ "66eeab008e wide-1": {
+  "kept": 8,
+  "failed_on_unchanged_code": 8,
+  "errors": 0
+ },
+ "66eeab008e wide-2": {
+  "kept": 9,
+  "failed_on_unchanged_code": 9,
+  "errors": 0
+ },
+ "66eeab008e wide-3": {
+  "kept": 20,
+  "failed_on_unchanged_code": 20,
+  "errors": 0
+ },
+ "db88e21291 wide-1": {
+  "kept": 30,
+  "failed_on_unchanged_code": 30,
+  "errors": 0
+ },
+ "db88e21291 wide-2": {
+  "kept": 11,
+  "failed_on_unchanged_code": 11,
+  "errors": 0
+ },
+ "db88e21291 wide-3": {
+  "kept": 6,
+  "failed_on_unchanged_code": 6,
+  "errors": 0
+ }
+}

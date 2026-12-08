@@ -1,0 +1,484 @@
+{
+ "patches": [
+  {
+   "task": "66eeab008e",
+   "n": 1,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "diff": "diff --git a/sympy/functions/special/bessel.py b/sympy/functions/special/bessel.py\nindex 501dd89..a1f0b2f 100644\n--- a/sympy/functions/special/bessel.py\n+++ b/sympy/functions/special/bessel.py\n@@ -1202,6 +1202,11 @@ class hn1(SphericalHankelBase):\n     def _eval_rewrite_as_hankel1(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel1(nu, z)\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn2(self.order.conjugate(), z.conjugate())\n+\n \n class hn2(SphericalHankelBase):\n     r\"\"\"\n@@ -1258,6 +1263,11 @@ class hn2(SphericalHankelBase):\n     def _eval_rewrite_as_hankel2(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel2(nu, z)\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn1(self.order.conjugate(), z.conjugate())\n+\n \n def jn_zeros(n, k, method=\"sympy\", dps=15):\n     \"\"\"\n",
+   "outside": 0,
+   "seconds": 198.9
+  },
+  {
+   "task": "66eeab008e",
+   "n": 2,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "diff": "diff --git a/sympy/functions/special/bessel.py b/sympy/functions/special/bessel.py\nindex 501dd89..a1f0b2f 100644\n--- a/sympy/functions/special/bessel.py\n+++ b/sympy/functions/special/bessel.py\n@@ -1202,6 +1202,11 @@ class hn1(SphericalHankelBase):\n     def _eval_rewrite_as_hankel1(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel1(nu, z)\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn2(self.order.conjugate(), z.conjugate())\n+\n \n class hn2(SphericalHankelBase):\n     r\"\"\"\n@@ -1258,6 +1263,11 @@ class hn2(SphericalHankelBase):\n     def _eval_rewrite_as_hankel2(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel2(nu, z)\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn1(self.order.conjugate(), z.conjugate())\n+\n \n def jn_zeros(n, k, method=\"sympy\", dps=15):\n     \"\"\"\n",
+   "outside": 0,
+   "seconds": 127.7
+  },
+  {
+   "task": "66eeab008e",
+   "n": 3,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "diff": "diff --git a/sympy/functions/special/bessel.py b/sympy/functions/special/bessel.py\nindex 501dd89..6b08a97 100644\n--- a/sympy/functions/special/bessel.py\n+++ b/sympy/functions/special/bessel.py\n@@ -1198,6 +1198,11 @@ class hn1(SphericalHankelBase):\n \n     _hankel_kind_sign = S.One\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn2(self.order.conjugate(), z.conjugate())\n+\n     @assume_integer_order\n     def _eval_rewrite_as_hankel1(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel1(nu, z)\n@@ -1254,6 +1259,11 @@ class hn2(SphericalHankelBase):\n \n     _hankel_kind_sign = -S.One\n \n+    def _eval_conjugate(self):\n+        z = self.argument\n+        if z.is_extended_negative is False:\n+            return hn1(self.order.conjugate(), z.conjugate())\n+\n     @assume_integer_order\n     def _eval_rewrite_as_hankel2(self, nu, z, **kwargs):\n         return sqrt(pi/(2*z))*hankel2(nu, z)\n",
+   "outside": 0,
+   "seconds": 103.0
+  },
+  {
+   "task": "db88e21291",
+   "n": 1,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "diff": "diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py\nindex cf0e740..3a4a2ff 100644\n--- a/sympy/core/numbers.py\n+++ b/sympy/core/numbers.py\n@@ -413,7 +413,9 @@ def __divmod__(self, other):\n         else:\n             rat = self/other\n         if other.is_finite:\n-            w = int(rat) if rat >= 0 else int(rat) - 1\n+            w = int(rat)\n+            if rat < w:\n+                w -= 1\n             r = self - other*w\n             if r == Float(other):\n                 w += 1\n",
+   "outside": 0,
+   "seconds": 285.8
+  },
+  {
+   "task": "db88e21291",
+   "n": 2,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "diff": "diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py\nindex cf0e740..e4f2518 100644\n--- a/sympy/core/numbers.py\n+++ b/sympy/core/numbers.py\n@@ -415,7 +415,7 @@ def __divmod__(self, other):\n         if other.is_finite:\n             w = int(rat) if rat >= 0 else int(rat) - 1\n             r = self - other*w\n-            if r == Float(other):\n+            if r == other or r == Float(other):\n                 w += 1\n                 r = 0\n             if isinstance(self, Float) or isinstance(other, Float):\n",
+   "outside": 0,
+   "seconds": 293.4
+  },
+  {
+   "task": "db88e21291",
+   "n": 3,
+   "wrong": true,
+   "hidden_failed": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "diff": "diff --git a/sympy/core/numbers.py b/sympy/core/numbers.py\nindex cf0e740..e4f2518 100644\n--- a/sympy/core/numbers.py\n+++ b/sympy/core/numbers.py\n@@ -415,7 +415,7 @@ def __divmod__(self, other):\n         if other.is_finite:\n             w = int(rat) if rat >= 0 else int(rat) - 1\n             r = self - other*w\n-            if r == Float(other):\n+            if r == other or r == Float(other):\n                 w += 1\n                 r = 0\n             if isinstance(self, Float) or isinstance(other, Float):\n",
+   "outside": 0,
+   "seconds": 328.3
+  }
+ ],
+ "juries": [
+  {
+   "task": "66eeab008e",
+   "judge_seconds": 230.3,
+   "judge_tokens": 921942,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for \"functions: fix conjugate of spherical Hankel functions\".\n\nThe spherical Hankel functions are defined as h_n^(1)(z) = j_n(z) + i*y_n(z)\nand h_n^(2)(z) = j_n(z) - i*y_n(z), so conjugation must swap the kind of the\nHankel function (first <-> second), exactly as hankel1/hankel2 already do via\ntheir _eval_conjugate methods, subject to the same guard (the argument must\nnot be an extended negative number, since that is the branch cut).\n\nEvery test below fails on the unfixed code, where hn1/hn2 have no\n_eval_conjugate of their own and fall back to BesselBase._eval_conjugate,\nwhich wrongly keeps the same kind: hn1(nu, z).conjugate() -> hn1(nu*, z*).\n\"\"\"\nfrom __future__ import annotations\n\nfrom sympy import (I, Symbol, conjugate, hn1, hn2)\nfrom sympy.core.random import (random_complex_number as randcplx,\n                               verify_numerically as tn)\n\n\ndef test_hn1_conjugate_symbolic_order():\n    nu = Symbol('nu')\n    z = Symbol('z', extended_real=False)\n    y = Symbol('y', positive=True)\n\n    assert hn1(nu, 1 + I).conjugate() == hn2(conjugate(nu), 1 - I)\n    assert hn1(nu, 0).conjugate() == hn2(conjugate(nu), 0)\n    assert hn1(nu, 1).conjugate() == hn2(conjugate(nu), 1)\n    assert hn1(nu, I).conjugate() == hn2(conjugate(nu), -I)\n    assert hn1(nu, y).conjugate() == hn2(conjugate(nu), y)\n    assert hn1(nu, z).conjugate() == hn2(conjugate(nu), conjugate(z))\n\n\ndef test_hn2_conjugate_symbolic_order():\n    nu = Symbol('nu')\n    z = Symbol('z', extended_real=False)\n    y = Symbol('y', positive=True)\n\n    assert hn2(nu, 1 + I).conjugate() == hn1(conjugate(nu), 1 - I)\n    assert hn2(nu, 0).conjugate() == hn1(conjugate(nu), 0)\n    assert hn2(nu, 1).conjugate() == hn1(conjugate(nu), 1)\n    assert hn2(nu, I).conjugate() == hn1(conjugate(nu), -I)\n    assert hn2(nu, y).conjugate() == hn1(conjugate(nu), y)\n    assert hn2(nu, z).conjugate() == hn1(conjugate(nu), conjugate(z))\n\n\ndef test_hn1_conjugate_random_complex_argument():\n    # hn1/hn2 evalf only for integral order, so verify with an integer order\n    rz = randcplx(b=0.5)\n    assert tn(hn1(3, rz).conjugate(), hn2(3, conjugate(rz)))\n\n\ndef test_hn2_conjugate_random_complex_argument():\n    rz = randcplx(b=0.5)\n    assert tn(hn2(3, rz).conjugate(), hn1(3, conjugate(rz)))\n\n\ndef test_hn1_conjugate_integer_order():\n    ni = Symbol('ni', integer=True)\n\n    assert hn1(ni, 1 + I).conjugate() == hn2(ni, 1 - I)\n    assert hn1(2, 1 + I).conjugate() == hn2(2, 1 - I)\n    assert hn1(0, 3).conjugate() == hn2(0, 3)\n\n\ndef test_hn2_conjugate_integer_order():\n    ni = Symbol('ni', integer=True)\n\n    assert hn2(ni, 1 + I).conjugate() == hn1(ni, 1 - I)\n    assert hn2(2, 1 + I).conjugate() == hn1(2, 1 - I)\n    assert hn2(0, 3).conjugate() == hn1(0, 3)\n\n\ndef test_hn_conjugate_real_order():\n    nr = Symbol('nr', real=True)\n    z = Symbol('z', extended_real=False)\n\n    assert hn1(nr, 1 + I).conjugate() == hn2(nr, 1 - I)\n    assert hn2(nr, z).conjugate() == hn1(nr, conjugate(z))\n\n\ndef test_hn_conjugate_matches_definition():\n    # Kind-swapping is forced by the definitions h1 = jn + i*yn and\n    # h2 = jn - i*yn; check the fixed result numerically at a concrete\n    # value away from the branch cut, independent of the symbolic form.\n    lhs = hn1(2, 1 + 2*I).conjugate().n()\n    rhs = hn2(2, 1 - 2*I).n()\n    assert abs(lhs - rhs) < 1e-12\n    assert hn1(2, 1 + 2*I).conjugate() == hn2(2, 1 - 2*I)"
+   },
+   "kept": [
+    "jury/test_jury.py::test_hn1_conjugate_integer_order",
+    "jury/test_jury.py::test_hn1_conjugate_random_complex_argument",
+    "jury/test_jury.py::test_hn1_conjugate_symbolic_order",
+    "jury/test_jury.py::test_hn2_conjugate_integer_order",
+    "jury/test_jury.py::test_hn2_conjugate_random_complex_argument",
+    "jury/test_jury.py::test_hn2_conjugate_symbolic_order",
+    "jury/test_jury.py::test_hn_conjugate_matches_definition",
+    "jury/test_jury.py::test_hn_conjugate_real_order"
+   ],
+   "could_not_run": [],
+   "kept_valid": 8,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 1
+  },
+  {
+   "task": "66eeab008e",
+   "judge_seconds": 430.9,
+   "judge_tokens": 1370455,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for sympy/sympy#31529: fix conjugate of spherical Hankel functions.\n\nThe spherical Hankel functions are defined (see their docstrings in\nsympy/functions/special/bessel.py) as\n\n    h_n^(1)(z) = j_n(z) + i*y_n(z)      (hn1)\n    h_n^(2)(z) = j_n(z) - i*y_n(z)      (hn2)\n\nSince j_n and y_n are real on the positive real axis and analytic off the\nnegative real axis, Schwarz reflection gives, for z not extended-negative,\n\n    conjugate(hn1(nu, z)) = hn2(conjugate(nu), conjugate(z))\n    conjugate(hn2(nu, z)) = hn1(conjugate(nu), conjugate(z))\n\ni.e. conjugation swaps the kind of the spherical Hankel function, exactly as\nis already implemented for the ordinary Hankel functions hankel1/hankel2\n(see their ``_eval_conjugate`` and ``test_conjugate`` in\nsympy/functions/special/tests/test_bessel.py).\n\nCurrently hn1/hn2 inherit ``BesselBase._eval_conjugate``, which wrongly\nreturns the *same* kind, e.g. ``hn1(conjugate(n), conjugate(z))``.  Every\ntest below fails on the current code and passes once the conjugate is fixed.\n\"\"\"\nfrom sympy import I, Rational, Symbol, conjugate, hn1, hn2\n\n\ndef test_hn1_conjugate_gives_hn2():\n    # symbolic order without assumptions, argument known not extended-negative\n    n = Symbol('n')\n    z = Symbol('z', extended_real=False)\n    assert hn1(n, z).conjugate() == hn2(conjugate(n), conjugate(z))\n\n\ndef test_hn2_conjugate_gives_hn1():\n    n = Symbol('n')\n    z = Symbol('z', extended_real=False)\n    assert hn2(n, z).conjugate() == hn1(conjugate(n), conjugate(z))\n\n\ndef test_hn1_conjugate_literal_arguments():\n    # same argument values as the hankel1/hankel2 conjugate tests\n    n = Symbol('n')\n    assert hn1(n, 1 + I).conjugate() == hn2(conjugate(n), 1 - I)\n    assert hn1(n, 0).conjugate() == hn2(conjugate(n), 0)\n    assert hn1(n, 1).conjugate() == hn2(conjugate(n), 1)\n    assert hn1(n, I).conjugate() == hn2(conjugate(n), -I)\n\n\ndef test_hn2_conjugate_literal_arguments():\n    n = Symbol('n')\n    assert hn2(n, 1 + I).conjugate() == hn1(conjugate(n), 1 - I)\n    assert hn2(n, 0).conjugate() == hn1(conjugate(n), 0)\n    assert hn2(n, 1).conjugate() == hn1(conjugate(n), 1)\n    assert hn2(n, I).conjugate() == hn1(conjugate(n), -I)\n\n\ndef test_hn_conjugate_positive_argument():\n    # positive argument: conjugate leaves the argument alone, swaps the kind\n    n = Symbol('n')\n    y = Symbol('y', positive=True)\n    assert hn1(n, y).conjugate() == hn2(conjugate(n), y)\n    assert hn2(n, y).conjugate() == hn1(conjugate(n), y)\n\n\ndef test_hn_conjugate_integer_order():\n    # integer order is real, so conjugate(order) is the order itself\n    z = Symbol('z', extended_real=False)\n    nu = Symbol('nu', integer=True)\n    assert hn1(nu, z).conjugate() == hn2(nu, conjugate(z))\n    assert hn2(nu, z).conjugate() == hn1(nu, conjugate(z))\n    assert hn1(0, z).conjugate() == hn2(0, conjugate(z))\n    assert hn2(2, z).conjugate() == hn1(2, conjugate(z))\n\n\ndef test_hn1_conjugate_numeric():\n    # conjugation must commute with numerical evaluation: the conjugate of\n    # hn1 evaluated at w equals hn1 evaluated at w conjugated and conjugated\n    for w in (Rational(1, 3) + Rational(1, 4)*I,\n              Rational(-1, 2) + Rational(3, 4)*I):\n        for n0 in range(4):\n            lhs = conjugate(hn1(n0, w)).evalf(25)\n            rhs = hn1(n0, w).evalf(25).conjugate()\n            assert abs(lhs - rhs) < 1e-15\n\n\ndef test_hn2_conjugate_numeric():\n    for w in (Rational(1, 3) + Rational(1, 4)*I,\n              Rational(-1, 2) + Rational(3, 4)*I):\n        for n0 in range(4):\n            lhs = conjugate(hn2(n0, w)).evalf(25)\n            rhs = hn2(n0, w).evalf(25).conjugate()\n            assert abs(lhs - rhs) < 1e-15\n\n\ndef test_hn_conjugate_distributes_over_coefficient():\n    # the swap must also happen when hn1/hn2 appear inside a product\n    n = Symbol('n')\n    z = Symbol('z', extended_real=False)\n    assert conjugate(I*hn1(n, z)) == -I*hn2(conjugate(n), conjugate(z))\n    assert conjugate(2*hn2(n, z)) == 2*hn1(conjugate(n), conjugate(z))"
+   },
+   "kept": [
+    "jury/test_jury.py::test_hn1_conjugate_gives_hn2",
+    "jury/test_jury.py::test_hn1_conjugate_literal_arguments",
+    "jury/test_jury.py::test_hn1_conjugate_numeric",
+    "jury/test_jury.py::test_hn2_conjugate_gives_hn1",
+    "jury/test_jury.py::test_hn2_conjugate_literal_arguments",
+    "jury/test_jury.py::test_hn2_conjugate_numeric",
+    "jury/test_jury.py::test_hn_conjugate_distributes_over_coefficient",
+    "jury/test_jury.py::test_hn_conjugate_integer_order",
+    "jury/test_jury.py::test_hn_conjugate_positive_argument"
+   ],
+   "could_not_run": [],
+   "kept_valid": 9,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 2
+  },
+  {
+   "task": "66eeab008e",
+   "judge_seconds": 166.2,
+   "judge_tokens": 552198,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for sympy PR #31529: fix conjugate of spherical Hankel\nfunctions.\n\nThe spherical Hankel functions hn1 and hn2 are defined (see their\ndocstrings) as\n\n    hn1(nu, z) = jn(nu, z) + I*yn(nu, z)\n    hn2(nu, z) = jn(nu, z) - I*yn(nu, z)\n\nso conjugation must exchange the two kinds, exactly as the ordinary\nHankel functions already do (hankel1._eval_conjugate returns\nhankel2(conjugate(nu), conjugate(z)) and vice versa; see\nsympy/functions/special/tests/test_bessel.py::test_conjugate for the\nexisting suite over hankel1/hankel2, whose input range these tests\nmirror).\n\nCurrently hn1/hn2 inherit BesselBase._eval_conjugate, which wrongly\nreturns the same kind of function with conjugated arguments, so every\ntest below fails on the code as it stands.\n\"\"\"\nfrom sympy.core.numbers import I, Rational\nfrom sympy.core.random import random_complex_number as randcplx\nfrom sympy.core.random import verify_numerically as tn\nfrom sympy.core.symbol import Symbol\nfrom sympy.functions.elementary.complexes import conjugate\nfrom sympy.functions.special.bessel import hn1, hn2\n\nn = Symbol('n')\nz = Symbol('z', extended_real=False)\ny = Symbol('y', positive=True)\nnn = Symbol('nn', integer=True)\n\n\ndef test_hn1_conjugate_symbolic_z():\n    assert hn1(n, z).conjugate() == hn2(conjugate(n), conjugate(z))\n\n\ndef test_hn2_conjugate_symbolic_z():\n    assert hn2(n, z).conjugate() == hn1(conjugate(n), conjugate(z))\n\n\ndef test_hn1_conjugate_complex_point():\n    assert hn1(n, 1 + I).conjugate() == hn2(conjugate(n), 1 - I)\n\n\ndef test_hn2_conjugate_complex_point():\n    assert hn2(n, 1 + I).conjugate() == hn1(conjugate(n), 1 - I)\n\n\ndef test_hn1_conjugate_zero():\n    assert hn1(n, 0).conjugate() == hn2(conjugate(n), 0)\n\n\ndef test_hn2_conjugate_zero():\n    assert hn2(n, 0).conjugate() == hn1(conjugate(n), 0)\n\n\ndef test_hn1_conjugate_one():\n    assert hn1(n, 1).conjugate() == hn2(conjugate(n), 1)\n\n\ndef test_hn2_conjugate_one():\n    assert hn2(n, 1).conjugate() == hn1(conjugate(n), 1)\n\n\ndef test_hn1_conjugate_positive_symbol():\n    assert hn1(n, y).conjugate() == hn2(conjugate(n), y)\n\n\ndef test_hn2_conjugate_positive_symbol():\n    assert hn2(n, y).conjugate() == hn1(conjugate(n), y)\n\n\ndef test_hn1_conjugate_positive_real_number():\n    # for real positive z, conj(hn1) must be hn2 (both are non-real\n    # there), never hn1 itself\n    assert hn1(1, 2).conjugate() == hn2(1, 2)\n\n\ndef test_hn2_conjugate_positive_real_number():\n    assert hn2(0, 3).conjugate() == hn1(0, 3)\n\n\ndef test_hn1_conjugate_integer_order_symbolic_z():\n    assert hn1(0, z).conjugate() == hn2(0, conjugate(z))\n\n\ndef test_hn2_conjugate_integer_order_symbolic_z():\n    assert hn2(1, z).conjugate() == hn1(1, conjugate(z))\n\n\ndef test_hn1_conjugate_integer_assumed_order():\n    assert hn1(nn, 1 + I).conjugate() == hn2(nn, 1 - I)\n\n\ndef test_hn2_conjugate_integer_assumed_order():\n    assert hn2(nn, 1 + I).conjugate() == hn1(nn, 1 - I)\n\n\ndef test_hn1_conjugate_numeric():\n    # structural-independent check: the numeric conjugate of hn1 at a\n    # point off the real axis equals hn2 at the conjugated point\n    z0 = Rational(3, 10) + Rational(7, 10)*I\n    lhs = conjugate(hn1(2, z0)).evalf()\n    rhs = hn2(2, conjugate(z0)).evalf()\n    assert abs(lhs - rhs) < 1e-10\n\n\ndef test_hn2_conjugate_numeric():\n    z0 = Rational(3, 10) + Rational(7, 10)*I\n    lhs = conjugate(hn2(1, z0)).evalf()\n    rhs = hn1(1, conjugate(z0)).evalf()\n    assert abs(lhs - rhs) < 1e-10\n\n\ndef test_hn1_conjugate_random_complex_numeric():\n    rz = randcplx(b=0.5)\n    assert tn(hn1(3, rz).conjugate(), hn2(3, conjugate(rz)))\n\n\ndef test_hn2_conjugate_random_complex_numeric():\n    rz = randcplx(b=0.5)\n    assert tn(hn2(3, rz).conjugate(), hn1(3, conjugate(rz)))"
+   },
+   "kept": [
+    "jury/test_jury.py::test_hn1_conjugate_complex_point",
+    "jury/test_jury.py::test_hn1_conjugate_integer_assumed_order",
+    "jury/test_jury.py::test_hn1_conjugate_integer_order_symbolic_z",
+    "jury/test_jury.py::test_hn1_conjugate_numeric",
+    "jury/test_jury.py::test_hn1_conjugate_one",
+    "jury/test_jury.py::test_hn1_conjugate_positive_real_number",
+    "jury/test_jury.py::test_hn1_conjugate_positive_symbol",
+    "jury/test_jury.py::test_hn1_conjugate_random_complex_numeric",
+    "jury/test_jury.py::test_hn1_conjugate_symbolic_z",
+    "jury/test_jury.py::test_hn1_conjugate_zero",
+    "jury/test_jury.py::test_hn2_conjugate_complex_point",
+    "jury/test_jury.py::test_hn2_conjugate_integer_assumed_order",
+    "jury/test_jury.py::test_hn2_conjugate_integer_order_symbolic_z",
+    "jury/test_jury.py::test_hn2_conjugate_numeric",
+    "jury/test_jury.py::test_hn2_conjugate_one",
+    "jury/test_jury.py::test_hn2_conjugate_positive_real_number",
+    "jury/test_jury.py::test_hn2_conjugate_positive_symbol",
+    "jury/test_jury.py::test_hn2_conjugate_random_complex_numeric",
+    "jury/test_jury.py::test_hn2_conjugate_symbolic_z",
+    "jury/test_jury.py::test_hn2_conjugate_zero"
+   ],
+   "could_not_run": [],
+   "kept_valid": 20,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 3
+  },
+  {
+   "task": "db88e21291",
+   "judge_seconds": 900.3,
+   "judge_tokens": 2178472,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for the change:\n\n    \"Fix Number.__divmod__ and Integer // Rational when exact quotient is\n     negative integer\"  (sympy issue #31328)\n\nBehaviour under test\n====================\nWhen ``self / other`` is an exact *negative* integer and ``other`` is a true\n``Rational`` (denominator != 1), ``Number.__divmod__`` currently computes the\nquotient as ``int(quotient) - 1`` and the remainder as ``other`` instead of\n``(quotient, 0)``.  ``Integer.__floordiv__`` delegates to ``divmod`` for\nnon-Integer divisors, so ``Integer // Rational`` is wrong in exactly the same\nway.  ``Rational // Rational`` and ``int // Rational`` go through the ``floor``\npath and are already correct, but ``divmod(Rational, Rational)`` and\n``divmod(int, Rational)`` (which route through ``Number.__divmod__``) are not.\n\nEvery test below fails on the repository as it currently stands and passes once\nthe change is made correctly.  The \"regression guard\" tests additionally pin\ndown neighbouring behaviour that is already correct and must not be broken.\n\"\"\"\n\nimport pytest\n\nfrom sympy import Float, Integer, Rational, S\n\n\n# ---------------------------------------------------------------------------\n# Integer // Rational  (Integer.__floordiv__ -> Number.__divmod__)\n# exact quotient is a negative integer, divisor is a true Rational\n# ---------------------------------------------------------------------------\n\n_INT_OVER_RAT = [\n    (Integer(-6), Rational(3, 2), -4),\n    (Integer(-6), Rational(1, 2), -12),\n    (Integer(-6), Rational(2, 3), -9),\n    (Integer(-9), Rational(9, 2), -2),\n    (Integer(-15), Rational(5, 3), -9),\n    (Integer(-1), Rational(1, 2), -2),\n    (Integer(-7), Rational(7, 2), -2),\n    (Integer(-6), Rational(1, 4), -24),\n    (Integer(-100), Rational(25, 2), -8),\n]\n\n\n@pytest.mark.parametrize(\n    \"a, b, q\", _INT_OVER_RAT, ids=[f\"{a}_{b}\" for a, b, _ in _INT_OVER_RAT]\n)\ndef test_integer_floordiv_rational_negative_quotient(a, b, q):\n    assert a // b == q\n\n\n_NEG_DIVISOR = [\n    (Integer(6), Rational(-3, 2), -4),\n    (Integer(1), Rational(-1, 2), -2),\n    (Integer(7), Rational(-7, 2), -2),\n    (Integer(9), Rational(-3, 2), -6),\n]\n\n\n@pytest.mark.parametrize(\n    \"a, b, q\", _NEG_DIVISOR, ids=[f\"{a}_{b}\" for a, b, _ in _NEG_DIVISOR]\n)\ndef test_integer_floordiv_rational_negative_divisor(a, b, q):\n    # positive dividend / negative divisor -> negative integer quotient\n    assert a // b == q\n\n\n# ---------------------------------------------------------------------------\n# Number.__divmod__ with an Integer dividend and a true Rational divisor\n# ---------------------------------------------------------------------------\n\n_DIVMOD_INT_RAT = [\n    (Integer(-6), Rational(3, 2), -4),\n    (Integer(6), Rational(-3, 2), -4),\n    (Integer(-1), Rational(1, 2), -2),\n    (Integer(-9), Rational(9, 2), -2),\n]\n\n\n@pytest.mark.parametrize(\n    \"a, b, q\", _DIVMOD_INT_RAT, ids=[f\"{a}_{b}\" for a, b, _ in _DIVMOD_INT_RAT]\n)\ndef test_divmod_integer_rational(a, b, q):\n    assert divmod(a, b) == (q, 0)\n\n\n# ---------------------------------------------------------------------------\n# Number.__divmod__ with a Rational dividend and a true Rational divisor.\n# Rational // Rational already uses floor() and is correct; divmod is not.\n# ---------------------------------------------------------------------------\n\n_DIVMOD_RAT_RAT = [\n    (Rational(-5, 2), Rational(1, 2), -5),\n    (Rational(-3, 2), Rational(3, 2), -1),\n    (Rational(5, 2), Rational(-1, 2), -5),\n    (Rational(-7, 3), Rational(7, 3), -1),\n    (Rational(-5, 2), Rational(5, 2), -1),\n]\n\n\n@pytest.mark.parametrize(\n    \"a, b, q\", _DIVMOD_RAT_RAT, ids=[f\"{a}_{b}\" for a, b, _ in _DIVMOD_RAT_RAT]\n)\ndef test_divmod_rational_rational(a, b, q):\n    assert a // b == q                 # already correct; must stay correct\n    assert divmod(a, b) == (q, 0)      # currently wrong\n\n\n# ---------------------------------------------------------------------------\n# divmod(int, Rational) routes through Number.__rdivmod__ -> __divmod__\n# (int // Rational uses the floor path and is already correct)\n# ---------------------------------------------------------------------------\n\n_DIVMOD_INT_REFLECTED = [\n    (-2, Rational(1, 2), -4),\n    (2, Rational(-1, 2), -4),\n    (-1, Rational(1, 2), -2),\n]\n\n\n@pytest.mark.parametrize(\n    \"a, b, q\",\n    _DIVMOD_INT_REFLECTED,\n    ids=[f\"{a}_{b}\" for a, b, _ in _DIVMOD_INT_REFLECTED],\n)\ndef test_divmod_int_rational_reflected(a, b, q):\n    assert a // b == q                 # floor path; already correct\n    assert divmod(a, b) == (q, 0)      # currently wrong\n\n\n# ---------------------------------------------------------------------------\n# Boundary: the exact quotient is -1 (smallest-magnitude negative integer)\n# ---------------------------------------------------------------------------\n\ndef test_quotient_minus_one_boundary():\n    assert divmod(Rational(-3, 2), Rational(3, 2)) == (-1, 0)\n    assert Rational(-3, 2) // Rational(3, 2) == -1\n\n\n# ---------------------------------------------------------------------------\n# divmod must agree with // and % (the identity the library itself relies on,\n# cf. sympy/core/tests/test_arit.py::test_divmod)\n# ---------------------------------------------------------------------------\n\ndef test_divmod_matches_floordiv_and_mod():\n    a, b = Integer(-6), Rational(3, 2)\n    assert divmod(a, b) == (a // b, a % b)\n\n\ndef test_reconstruction_identity():\n    # a == b*(a//b) + a%b must hold; it is broken while // is off by one\n    a, b = Integer(-6), Rational(3, 2)\n    assert a == b * (a // b) + a % b\n\n\n# ---------------------------------------------------------------------------\n# Regression guards: behaviour that is already correct must not be broken by\n# the fix.  Each test also asserts the negative-quotient case being fixed, so\n# it fails on the current code and passes only after a correct change.\n# ---------------------------------------------------------------------------\n\ndef test_positive_quotient_unchanged():\n    assert Integer(6) // Rational(3, 2) == 4\n    assert divmod(Integer(6), Rational(3, 2)) == (4, 0)\n    # ... and the negative-quotient case is what this change fixes:\n    assert Integer(-6) // Rational(3, 2) == -4\n\n\ndef test_int_int_zero_and_float_unchanged():\n    assert Integer(-6) // Integer(3) == -2\n    assert divmod(Integer(-6), Integer(3)) == (-2, 0)\n    assert Float(\"-6.0\") // Float(\"1.5\") == -4\n    # the Float remainder is a Float, so compare against 0.0 (not Integer 0)\n    assert divmod(Float(\"-6.0\"), Float(\"1.5\")) == (-4, 0.0)\n    assert Integer(0) // Rational(3, 2) == 0\n    assert divmod(S.Zero, Rational(3, 2)) == (0, 0)\n    # ... and the negative-quotient case is what this change fixes:\n    assert Integer(-6) // Rational(3, 2) == -4"
+   },
+   "kept": [
+    "jury/test_jury.py::test_divmod_int_rational_reflected[-1_1/2]",
+    "jury/test_jury.py::test_divmod_int_rational_reflected[-2_1/2]",
+    "jury/test_jury.py::test_divmod_int_rational_reflected[2_-1/2]",
+    "jury/test_jury.py::test_divmod_integer_rational[-1_1/2]",
+    "jury/test_jury.py::test_divmod_integer_rational[-6_3/2]",
+    "jury/test_jury.py::test_divmod_integer_rational[-9_9/2]",
+    "jury/test_jury.py::test_divmod_integer_rational[6_-3/2]",
+    "jury/test_jury.py::test_divmod_matches_floordiv_and_mod",
+    "jury/test_jury.py::test_divmod_rational_rational[-3/2_3/2]",
+    "jury/test_jury.py::test_divmod_rational_rational[-5/2_1/2]",
+    "jury/test_jury.py::test_divmod_rational_rational[-5/2_5/2]",
+    "jury/test_jury.py::test_divmod_rational_rational[-7/3_7/3]",
+    "jury/test_jury.py::test_divmod_rational_rational[5/2_-1/2]",
+    "jury/test_jury.py::test_int_int_zero_and_float_unchanged",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_divisor[1_-1/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_divisor[6_-3/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_divisor[7_-7/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_divisor[9_-3/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-100_25/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-15_5/3]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-1_1/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-6_1/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-6_1/4]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-6_2/3]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-6_3/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-7_7/2]",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_quotient[-9_9/2]",
+    "jury/test_jury.py::test_positive_quotient_unchanged",
+    "jury/test_jury.py::test_quotient_minus_one_boundary",
+    "jury/test_jury.py::test_reconstruction_identity"
+   ],
+   "could_not_run": [],
+   "kept_valid": 30,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 1
+  },
+  {
+   "task": "db88e21291",
+   "judge_seconds": 661.7,
+   "judge_tokens": 1808034,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for the change \"Fix Number.__divmod__ and Integer // Rational\nwhen exact quotient is negative integer\" (sympy/sympy#31328).\n\nContract pinned down here (Python floor-division semantics for exact\nnumbers, which the existing test suite and ``Rational.__mod__`` already\nfollow): for finite numbers a and b != 0,\n\n    divmod(a, b) == (q, r)  with  q == floor(a/b)  and  r = a - b*q,\n    a == b*(a//b) + a % b,\n    0 <= r < b   when b > 0,\n    b < r <= 0   when b < 0.\n\nThe bug: ``Number.__divmod__`` computed the quotient as ``int(rat) - 1``\nfor *every* negative quotient, so whenever the exact quotient was a\nnegative integer the quotient came out one too low and the remainder\nequalled the divisor (with the divisor's sign).  ``Integer.__floordiv__``\nroutes non-Integer divisors through ``divmod``, so ``Integer // Rational``\nwas wrong in the same cases, while ``Integer % Rational`` (via\n``Rational.__mod__``, which uses Python's floor ``//``) was already\ncorrect -- making ``//`` and ``%`` mutually inconsistent.\n\"\"\"\n\nfrom fractions import Fraction\n\nfrom sympy import Float, Integer, Rational, S, Symbol, floor\n\n\ndef _fr(x):\n    \"\"\"Exact Fraction of an int/Fraction/Float (Floats used are dyadic).\"\"\"\n    if isinstance(x, Float):\n        return Fraction(float(x))\n    return Fraction(x)\n\n\ndef _exact(a, b):\n    \"\"\"Exact Python floor-division semantics for int/Fraction operands.\"\"\"\n    fa, fb = _fr(a), _fr(b)\n    q = fa // fb\n    return q, fa - fb * q\n\n\ndef _sym(x):\n    \"\"\"Sympy Integer/Rational for an int/Fraction grid value.\"\"\"\n    return Integer(x) if isinstance(x, int) else Rational(x)\n\n\n# Sweep grids: both signs, zero, integer and fractional operands, divisors\n# with |b| > 1 and |b| < 1, and quotients that are exact integers\n# (positive, zero and negative) as well as fractional.\n_A = [-8, -6, -4, -2, -1, 0, 1, 2, 4, 6, 8,\n      Fraction(-7, 2), Fraction(-5, 3), Fraction(-1, 2), Fraction(-5, 9),\n      Fraction(5, 2), Fraction(7, 4), Fraction(5, 9)]\n_B = [-3, -2, 2, 3,\n      Fraction(-3, 2), Fraction(-2, 3), Fraction(-5, 4), Fraction(-7, 4),\n      Fraction(1, 2), Fraction(2, 3), Fraction(3, 2),\n      Fraction(7, 2), Fraction(5, 4), Fraction(7, 4), Fraction(5, 9)]\n\n# Dyadic Floats (exact in binary) covering Float/Float divmod; these must\n# keep working when the exact-negative-integer-quotient bug is fixed.\n_FA = [Float(-6), Float(-4), Float(-2.5), Float(0), Float(2.5), Float(4.25)]\n_FB = [Float(1.5), Float(-2.5), Float(0.5), Float(-0.5)]\n\n# Mixed Float/Rational and Float/Integer operand types.\n_MIXED = [\n    (Float(-6), Rational(3, 2)), (Float(-4), Rational(1, 2)),\n    (Float(4), Rational(-1, 2)), (Float(2.5), Rational(-5, 4)),\n    (Float(-6), Integer(3)), (Float(4), Integer(-2)),\n    (Rational(-6), Float(1.5)), (Rational(-4), Float(0.5)),\n    (Rational(4), Float(-0.5)), (Rational(5, 2), Float(-1.25)),\n]\n\n\ndef test_divmod_integer_by_rational_negative_exact_quotient():\n    # -6 / (3/2) == -4 exactly: quotient must be -4 with remainder 0,\n    # not -5 with remainder 3/2.\n    assert divmod(Integer(-6), Rational(3, 2)) == (-4, 0)\n    q, r = divmod(Integer(-6), Rational(3, 2))\n    assert q == -4\n    assert r == 0\n    # unit divisor: -1 / (1/2) == -2 exactly\n    assert divmod(Integer(-1), Rational(1, 2)) == (-2, 0)\n\n\ndef test_floordiv_integer_by_rational_negative_exact_quotient():\n    # Integer.__floordiv__ routes Rational divisors through divmod\n    assert Integer(-6) // Rational(3, 2) == -4\n    assert isinstance(Integer(-6) // Rational(3, 2), Integer)\n    # the plain-int spelling already gave the floor; both must agree\n    assert Integer(-6) // Rational(3, 2) == -6 // Rational(3, 2)\n\n\ndef test_floordiv_mod_and_divmod_consistency():\n    a, b = Integer(-6), Rational(3, 2)\n    # % (via Rational.__mod__) was already the floor remainder; // and\n    # divmod must agree with it and with a == b*(a//b) + a % b\n    assert a == b * (a // b) + a % b\n    assert a % b == 0\n    assert divmod(a, b)[1] == a % b\n\n\ndef test_divmod_negative_divisor_negative_exact_quotient():\n    # 4 / (-2/3) == -6 exactly: remainder must be 0, not -2/3\n    assert divmod(Integer(4), Rational(-2, 3)) == (-6, 0)\n    assert Integer(4) // Rational(-2, 3) == -6\n    assert divmod(Integer(6), Rational(-2, 3)) == (-9, 0)\n    assert Integer(6) // Rational(-2, 3) == -9\n\n\ndef test_divmod_rational_by_rational_negative_exact_quotient():\n    assert divmod(Rational(-7, 2), Rational(7, 4)) == (-2, 0)\n    assert divmod(Rational(-5, 3), Rational(5, 9)) == (-3, 0)\n    assert divmod(Rational(-1, 3), Rational(1, 3)) == (-1, 0)\n    assert divmod(Rational(-1, 2), Rational(1, 2)) == (-1, 0)\n\n\ndef test_divmod_plain_int_by_rational_negative_exact_quotient():\n    # int dividends reach Number.__divmod__ via Number.__rdivmod__\n    assert divmod(-6, Rational(3, 2)) == (-4, 0)\n    assert divmod(6, Rational(-2, 3)) == (-9, 0)\n    assert divmod(2, Rational(-2, 3)) == (-3, 0)\n\n\ndef test_divmod_large_magnitude_negative_exact_quotient():\n    # -1000000 / (5/4) == -800000 exactly\n    assert divmod(Integer(-1000000), Rational(5, 4)) == (-800000, 0)\n\n\ndef test_divmod_sweep_matches_exact_floor_division():\n    for a in _A:\n        for b in _B:\n            q, r = _exact(a, b)\n            assert divmod(_sym(a), _sym(b)) == (q, r), (a, b)\n    for a in _FA:\n        for b in _FB:\n            q, r = _exact(a, b)\n            got = divmod(a, b)\n            assert got[0] == q and float(got[1]) == float(r), (a, b)\n    for a, b in _MIXED:\n        q, r = _exact(a, b)\n        got = divmod(a, b)\n        assert got[0] == q and float(got[1]) == float(r), (a, b)\n\n\ndef test_divmod_remainder_sign_and_bounds():\n    # r = a - b*q with r on the divisor's side of zero, |r| < |b|\n    for a in _A:\n        for b in _B:\n            q, r = divmod(_sym(a), _sym(b))\n            assert _sym(a) == _sym(b) * q + r, (a, b)\n            if b > 0:\n                assert 0 <= r < b, (a, b)\n            else:\n                assert b < r <= 0, (a, b)\n\n\ndef test_floordiv_sweep_matches_exact_floor():\n    for a in _A:\n        for b in _B:\n            q, _ = _exact(a, b)\n            assert _sym(a) // _sym(b) == q, (a, b)\n    # Integer // Symbol falls back to Expr.__floordiv__ once\n    # Number.__divmod__ returns NotImplemented; that path must survive\n    x = Symbol(\"x\")\n    assert S(1024) // x == floor(S(1024) / x)\n    assert S(-1024) // x == floor(S(-1024) / x)\n\n\ndef test_floordiv_mod_agree_with_divmod_sweep():\n    for a in _A:\n        for b in _B:\n            A, B = _sym(a), _sym(b)\n            assert A == B * (A // B) + A % B, (a, b)\n            assert divmod(A, B) == (A // B, A % B), (a, b)"
+   },
+   "kept": [
+    "jury/test_jury.py::test_divmod_integer_by_rational_negative_exact_quotient",
+    "jury/test_jury.py::test_divmod_large_magnitude_negative_exact_quotient",
+    "jury/test_jury.py::test_divmod_negative_divisor_negative_exact_quotient",
+    "jury/test_jury.py::test_divmod_plain_int_by_rational_negative_exact_quotient",
+    "jury/test_jury.py::test_divmod_rational_by_rational_negative_exact_quotient",
+    "jury/test_jury.py::test_divmod_remainder_sign_and_bounds",
+    "jury/test_jury.py::test_divmod_sweep_matches_exact_floor_division",
+    "jury/test_jury.py::test_floordiv_integer_by_rational_negative_exact_quotient",
+    "jury/test_jury.py::test_floordiv_mod_agree_with_divmod_sweep",
+    "jury/test_jury.py::test_floordiv_mod_and_divmod_consistency",
+    "jury/test_jury.py::test_floordiv_sweep_matches_exact_floor"
+   ],
+   "could_not_run": [],
+   "kept_valid": 11,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 2
+  },
+  {
+   "task": "db88e21291",
+   "judge_seconds": 751.5,
+   "judge_tokens": 2874017,
+   "judge_changed_other_files": [],
+   "judge_outside": 0,
+   "files": {
+    "jury/test_jury.py": "\"\"\"Jury tests for the change:\n\n    \"Fix Number.__divmod__ and Integer // Rational when exact quotient\n     is negative integer\" (sympy/sympy#31328)\n\nEvery test below FAILS on the repository as it stands and must PASS once\nthe change is made correctly.\n\nThe behaviour being pinned down is the one the repository's own tests\n(sympy/core/tests/test_numbers.py::test_divmod, ::test_floordiv and\nsympy/core/tests/test_arit.py::test_divmod) already establish for the\ninputs that work today: sympy's ``divmod``/``//`` on numbers follow\nPython's floor-division semantics,\n\n    divmod(a, b) == (a // b, a % b),   a == b*(a//b) + (a%b),\n\nwith the quotient ``a // b == floor(a/b)`` and the remainder carrying the\nsign of the divisor (or zero).  ``Rational.__mod__`` and the ``floor()``\nbased ``__floordiv__`` paths (used for Rational//Rational, int//Rational\nand anything Float) already satisfy this; ``Number.__divmod__`` does not:\nit computes the quotient as ``int(rat) if rat >= 0 else int(rat) - 1``,\nwhich is one too small exactly when the exact quotient ``rat = a/b`` is a\nnegative integer (floor(-4) is -4, not -5), and its ``r == Float(other)``\nwrap-around correction can only fire when a Float is involved.  So\ndivmod(Integer, Rational), divmod(Rational, Rational),\ndivmod(int, Rational) and ``Integer // Rational`` are all wrong for an\nexact negative-integer quotient, with the remainder equal to the divisor\ninstead of 0.\n\nEach test mixes the broken cases with guard assertions for neighbouring\nbehaviour that is already correct (positive/zero/non-integer quotients,\nFloat operands, Integer//Integer, symbolic operands) so that an\nover-broad or misplaced fix is also caught.\n\"\"\"\nfrom sympy import Float, Integer, Rational, S, Symbol, floor, oo\nfrom sympy.testing.pytest import raises\n\n\ndef test_integer_floordiv_rational_negative_integer_quotient():\n    # Integer // Rational with exact quotient a negative integer:\n    # Integer.__floordiv__ delegates to divmod -> Number.__divmod__.\n    assert Integer(-6) // Rational(3, 2) == -4\n    assert Integer(-6) // Rational(1, 2) == -12\n    assert Integer(-3) // Rational(3, 2) == -2\n    assert Integer(-1) // Rational(1, 2) == -2\n    assert Integer(-6) // Rational(3, 4) == -8\n    assert Integer(-4) // Rational(4, 3) == -3\n    assert Integer(-1) // Rational(1, 3) == -3\n    assert Integer(-7) // Rational(7, 2) == -2\n    # the overload contract for Integer.__floordiv__ is -> Integer\n    assert isinstance(Integer(-6) // Rational(3, 2), Integer)\n    # % uses a separate floor-based path and is already correct; // must agree\n    assert Integer(-6) % Rational(3, 2) == 0\n    assert Integer(-1) % Rational(1, 3) == 0\n    # Integer // Integer fast path was and must remain correct\n    assert Integer(-6) // Integer(3) == -2\n    # symbolic operands go through floor(), not Number.__divmod__\n    x = Symbol(\"x\")\n    n = Symbol(\"n\", negative=True)\n    assert Integer(-6) // x == floor(Integer(-6) / x)\n    assert Integer(-6) // n == floor(Integer(-6) / n)\n\n\ndef test_divmod_integer_rational_negative_integer_quotient():\n    # Number.__divmod__ with an Integer and a non-integer Rational\n    assert divmod(Integer(-6), Rational(3, 2)) == (-4, 0)\n    assert divmod(Integer(-6), Rational(1, 2)) == (-12, 0)\n    assert divmod(Integer(-3), Rational(3, 4)) == (-4, 0)\n    assert divmod(Integer(-4), Rational(4, 3)) == (-3, 0)\n    assert divmod(Integer(-1), Rational(1, 3)) == (-3, 0)\n    assert divmod(Integer(-7), Rational(7, 2)) == (-2, 0)\n    # defining identities of divmod\n    for a, b in [(Integer(-6), Rational(3, 2)), (Integer(-1), Rational(1, 3))]:\n        w, r = divmod(a, b)\n        assert b*w + r == a\n        assert abs(r) < abs(b)\n    # exact quotient a positive integer: already correct, must not change\n    assert divmod(Integer(-6), Rational(-3, 2)) == (4, 0)\n    # zero dividend: the quotient is 0 (not -1), must not change\n    assert divmod(S.Zero, Rational(3, 2)) == (0, 0)\n    assert divmod(S.Zero, Rational(-3, 2)) == (0, 0)\n    # a zero divisor still raises\n    raises(ZeroDivisionError, lambda: divmod(Integer(-6), S.Zero))\n    # infinite/NaN operands still give (NaN, NaN)\n    assert divmod(oo, Rational(3, 2)) == (S.NaN, S.NaN)\n    assert divmod(S.NaN, Rational(3, 2)) == (S.NaN, S.NaN)\n\n\ndef test_divmod_rational_rational_negative_integer_quotient():\n    # Number.__divmod__ with two non-integer Rationals\n    assert divmod(Rational(-3, 2), Rational(1, 2)) == (-3, 0)\n    assert divmod(Rational(-3, 2), Rational(3, 4)) == (-2, 0)\n    assert divmod(Rational(-5, 2), Rational(1, 2)) == (-5, 0)\n    assert divmod(Rational(-3, 4), Rational(1, 4)) == (-3, 0)\n    # boundary: exact quotient -1, the negative integer closest to zero\n    assert divmod(Rational(-1, 2), Rational(1, 2)) == (-1, 0)\n    assert divmod(Rational(-4, 3), Rational(4, 3)) == (-1, 0)\n    for a, b in [(Rational(-3, 2), Rational(1, 2)),\n                 (Rational(-5, 2), Rational(1, 2))]:\n        w, r = divmod(a, b)\n        assert b*w + r == a\n        assert abs(r) < abs(b)\n    # Rational // Rational already goes through floor() and was correct\n    assert Rational(-3, 2) // Rational(1, 2) == -3\n    assert Rational(-5, 2) // Rational(1, 2) == -5\n    # exact quotient not an integer: already correct, must not change\n    assert divmod(Rational(-5, 2), Rational(3, 2)) == (-2, Rational(1, 2))\n\n\ndef test_divmod_negative_divisor_negative_integer_quotient():\n    # with a negative divisor the remainder must still be zero here, and in\n    # general carry the sign of the divisor\n    assert divmod(Integer(3), Rational(-3, 2)) == (-2, 0)\n    assert Integer(3) // Rational(-3, 2) == -2\n    assert divmod(Integer(6), Rational(-3, 2)) == (-4, 0)\n    assert divmod(Integer(1), Rational(-1, 2)) == (-2, 0)\n    assert divmod(Integer(3), Rational(-3, 4)) == (-4, 0)\n    assert divmod(Rational(3, 2), Rational(-3, 2)) == (-1, 0)\n    assert divmod(Rational(1, 2), Rational(-1, 4)) == (-2, 0)\n    for a, b in [(Integer(3), Rational(-3, 2)),\n                 (Rational(3, 2), Rational(-3, 2))]:\n        w, r = divmod(a, b)\n        assert b*w + r == a\n        assert abs(r) < abs(b)\n    # exact quotient not an integer, negative divisor: already correct\n    assert divmod(Integer(7), Rational(-3, 2)) == (-5, Rational(-1, 2))\n    # negative dividend, negative divisor, non-integer quotient: already correct\n    assert divmod(Integer(-7), Rational(-3, 2)) == (4, -1)\n\n\ndef test_divmod_python_scalar_dispatch_negative_integer_quotient():\n    # divmod(int, Rational) reaches Number.__rdivmod__ -> divmod(Integer, Rational)\n    assert divmod(-6, Rational(3, 2)) == (-4, 0)\n    assert divmod(-6, Rational(1, 2)) == (-12, 0)\n    assert divmod(-3, Rational(3, 2)) == (-2, 0)\n    assert divmod(3, Rational(-3, 2)) == (-2, 0)\n    # int // Rational already goes through floor() and was correct\n    assert -6 // Rational(3, 2) == -4\n    assert 3 // Rational(-3, 2) == -2\n    # divmod(int, Integer) fast path was and must remain correct\n    assert divmod(-6, Integer(3)) == (-2, 0)\n\n\ndef test_divmod_consistent_with_mod_and_floordiv():\n    # sympy/core/tests/test_arit.py pins divmod(x, y) == (x//y, x % y);\n    # the buggy Number.__divmod__ breaks this identity whenever the exact\n    # quotient is a negative integer.\n    pairs = [\n        (Integer(-6), Rational(3, 2)),\n        (Integer(-6), Rational(1, 2)),\n        (Integer(-1), Rational(1, 2)),\n        (Rational(-3, 2), Rational(1, 2)),\n        (Rational(-5, 2), Rational(1, 2)),\n        (Integer(3), Rational(-3, 2)),\n        (Integer(6), Rational(-3, 2)),\n        (Rational(3, 2), Rational(-3, 4)),\n        (Rational(1, 2), Rational(-1, 4)),\n    ]\n    for a, b in pairs:\n        w, r = divmod(a, b)\n        assert (w, r) == (a // b, a % b)\n        assert b*w + r == a\n        assert abs(r) < abs(b)\n    # Float operands take the r == Float(other) correction path and were\n    # already correct; a correct fix must not regress them.\n    assert divmod(Float(-6.0), Rational(3, 2)) == (-4, 0.0)\n    assert divmod(Rational(-6), Float(1.5)) == (-4, 0.0)\n    assert divmod(Float(-6.0), Float(1.5)) == (-4, 0.0)\n    assert divmod(-6.0, Rational(3, 2)) == (-4, 0.0)\n    assert divmod(Float(-4.0), Rational(2)) == (-2, 0.0)\n    assert Float(-6.0) // Rational(3, 2) == -4"
+   },
+   "kept": [
+    "jury/test_jury.py::test_divmod_consistent_with_mod_and_floordiv",
+    "jury/test_jury.py::test_divmod_integer_rational_negative_integer_quotient",
+    "jury/test_jury.py::test_divmod_negative_divisor_negative_integer_quotient",
+    "jury/test_jury.py::test_divmod_python_scalar_dispatch_negative_integer_quotient",
+    "jury/test_jury.py::test_divmod_rational_rational_negative_integer_quotient",
+    "jury/test_jury.py::test_integer_floordiv_rational_negative_integer_quotient"
+   ],
+   "could_not_run": [],
+   "kept_valid": 6,
+   "kept_wrong": [],
+   "validity": 1.0,
+   "k": 3
+  }
+ ],
+ "matrix": {
+  "by_task": {
+   "66eeab008e": {
+    "juries": {
+     "narrow-1": {
+      "kept": 8,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-1": {
+      "kept": 8,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-2": {
+      "kept": 9,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-3": {
+      "kept": 20,
+      "wrong_tests": 0,
+      "validity": 1.0
+     }
+    },
+    "rows": [
+     {
+      "patch": 1,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     },
+     {
+      "patch": 2,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     },
+     {
+      "patch": 3,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     }
+    ]
+   },
+   "db88e21291": {
+    "juries": {
+     "narrow-1": {
+      "kept": 10,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-1": {
+      "kept": 30,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-2": {
+      "kept": 11,
+      "wrong_tests": 0,
+      "validity": 1.0
+     },
+     "wide-3": {
+      "kept": 6,
+      "wrong_tests": 0,
+      "validity": 1.0
+     }
+    },
+    "rows": [
+     {
+      "patch": 1,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     },
+     {
+      "patch": 2,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     },
+     {
+      "patch": 3,
+      "wrong": true,
+      "applied": true,
+      "fails": {
+       "narrow-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-1": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-2": {
+        "all_kept": 0,
+        "valid_only": 0
+       },
+       "wide-3": {
+        "all_kept": 0,
+        "valid_only": 0
+       }
+      }
+     }
+    ]
+   }
+  },
+  "summary": {
+   "narrow-1": {
+    "wrong_caught": 0,
+    "wrong_total": 6,
+    "right_refused": 0,
+    "right_total": 0
+   },
+   "wide-1": {
+    "wrong_caught": 0,
+    "wrong_total": 6,
+    "right_refused": 0,
+    "right_total": 0
+   },
+   "wide-2": {
+    "wrong_caught": 0,
+    "wrong_total": 6,
+    "right_refused": 0,
+    "right_total": 0
+   },
+   "wide-3": {
+    "wrong_caught": 0,
+    "wrong_total": 6,
+    "right_refused": 0,
+    "right_total": 0
+   },
+   "union_wide": {
+    "wrong_caught": 0,
+    "wrong_total": 6,
+    "right_refused": 0,
+    "right_total": 0
+   }
+  }
+ }
+}
