@@ -13,9 +13,9 @@ Families (each follows the usage section of its model card):
   dream   Dream-org/Dream-v0-Instruct-7B masked diffusion; `diffusion_generate` from the project's README
   llada   GSAI-ML/LLaDA-8B-Instruct      masked diffusion; the project's low-confidence remasking sampler
 
-Only `sigma` was written from a card read in full. `flung` follows its card; `dream` and `llada`
-follow the projects' published usage as remembered, and their context sizes are assumptions. None
-of the last three has been run: on first use, compare with the project's README and correct it.
+`sigma` was written from its card read in full. The other three were checked on 8 Dec 2026 against
+the flung generation code, the Dream README and the LLaDA project's generate.py (sampler settings and
+context sizes); their first runs are the test of whether the code follows them.
 """
 import json
 import sys
@@ -27,7 +27,9 @@ from transformers import AutoModel, AutoTokenizer
 
 FAMILY, REPO = sys.argv[1], sys.argv[2]
 PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 9940
-CONTEXT = {"sigma": 8192, "flung": 4096, "dream": 2048, "llada": 4096}[FAMILY]
+# Checked 8 Dec 2026: flung MAX_CONTEXT in its generation code; dream "context length (input+output) ... is 2048"
+# in the project README; llada max_sequence_length in config.json.
+CONTEXT = {"sigma": 8192, "flung": 16384, "dream": 2048, "llada": 4096}[FAMILY]
 STEPS = int(sys.argv[4]) if len(sys.argv) > 4 else {"sigma": 32, "flung": 32, "dream": 256, "llada": 128}[FAMILY]
 # The sigma card's few-step table: (classifier-free guidance, score temperature) per step
 # budget. A budget the table does not list keeps the 32-step settings, its full-budget recipe.
