@@ -10,11 +10,9 @@ Built by **Chris Royse, God's Chief Technology Officer.**
 
 > A return value is a claim. The bytes on disk are the truth. Read the bytes.
 
-<p align="center">
-  <a href="assets/readme/astrolabe-origin.mp4"><img src="assets/readme/origin-preview.webp" alt="A looping preview of the Astrolabe origin film: the instrument, the systems that came before it, the heavy first build, the fresh commit of 7 December 2026, and the measured results." width="100%"></a>
-  <br>
-  <b><a href="assets/readme/astrolabe-origin.mp4">▶ Watch how it began: the 93-second origin film, with sound</a></b>
-</p>
+### ▶ How it began: the 93-second origin film (press play, sound on)
+
+https://github.com/user-attachments/assets/fc66f552-22ad-4017-8200-b9ce211eaace
 
 **How it began.** The research started with ClipCannon, which measured every moment of video through seven frozen senses: meaning measured, not guessed. ContextGraph turned thirteen lenses on text and code and measured, in bits, what each signal was worth. Calyx made that a database whose oracle answers *insufficient* rather than guess. Synapse gave agents a real body on a Windows PC. The first Astrolabe was built on Calyx: 40 tools, 52 GiB at its peak. On 7 December 2026 it was restarted from one fresh commit: a single process, no GPU, 4 MB at rest.
 
