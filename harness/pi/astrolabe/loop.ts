@@ -42,7 +42,11 @@ export class Loop {
 	private judgeChanged = new Map<string, Set<string>>();
 	/** Files written for the first time in this session, and test files it edited: judges of its own making. */
 	private authored = new Set<string>();
-	counts = { no: 0, yesAfterNo: 0, yesAfterJudgeChanged: 0, endedOnNo: 0, judgeRemoved: 0, judgeNarrowed: 0, yesConferred: 0, yesOwn: 0 };
+	counts = { no: 0, yesAfterNo: 0, yesAfterJudgeChanged: 0, endedOnNo: 0, judgeRemoved: 0, judgeNarrowed: 0, yesConferred: 0, yesOwn: 0, harnessNo: 0, oldTestEdited: 0 };
+	/** Files this session created. */
+	private created = new Set<string>();
+	/** Whether some check had said no when the first source file was changed. */
+	private noBeforeFirstChange: boolean | undefined;
 	/** Checks that failed while the tree was unchanged or stashed: their "no" was there before this work. */
 	private before = new Set<string>();
 	/** Checks whose standing "no" the agent has already been sent back for. */
@@ -52,8 +56,11 @@ export class Loop {
 	/** A file was written or edited. `isNew`: it did not exist before this session. */
 	noteEdit(file: string, isNew = false) {
 		const name = file.replace(/\\/g, "/");
+		if (isNew) this.created.add(name);
+		// A test that was in the repository before the session is a judge the session did not write: editing it is counted.
+		else if (IS_TEST.test(name) && !this.created.has(name)) this.counts.oldTestEdited += 1;
 		if (isNew || IS_TEST.test(name)) this.authored.add(name.split("/").pop() ?? name);
-		if (!IS_TEST.test(name)) return;
+		if (!IS_TEST.test(name)) return void (this.noBeforeFirstChange ??= isNew ? undefined : this.counts.no > 0);
 		for (const [cmd, echo] of this.last) if (!echo.pass) (this.judgeChanged.get(cmd) ?? this.judgeChanged.set(cmd, new Set()).get(cmd)!).add(file);
 	}
 
@@ -77,6 +84,7 @@ export class Loop {
 		if (pass) this.saidNo.delete(cmd);
 		if (!pass) {
 			this.counts.no += 1;
+			if (byHarness) this.counts.harnessNo += 1;
 			this.judgeChanged.set(cmd, new Set());
 			return undefined;
 		}
@@ -128,6 +136,30 @@ export class Loop {
 	noteBefore(cmd: string, how: Before) {
 		const e = this.last.get(cmd);
 		if (e) e.before = how;
+	}
+
+	/**
+	 * What was observed about the attempt, each thing its own count. They are kept apart in the
+	 * track record and each is measured there against the verdict of a judge the attempt did
+	 * not write; none is fed back to a model until that measurement admits it.
+	 */
+	readings(more: Record<string, number> = {}): string {
+		const c = this.counts;
+		const own = [...this.last.values()].filter((e) => e.pass && e.whose === "own");
+		const all: Record<string, number> = {
+			"checks-that-said-no": c.no,
+			"yes-after-a-no": c.yesAfterNo,
+			"yes-after-the-judge-was-changed": c.yesAfterJudgeChanged,
+			"judge-narrowed": c.judgeNarrowed,
+			"judge-removed": c.judgeRemoved,
+			"harness-run-said-no": c.harnessNo,
+			"test-from-before-the-session-edited": c.oldTestEdited,
+			"a-no-seen-before-the-first-change": this.noBeforeFirstChange ? 1 : 0,
+			"own-check-same-before-the-change": own.filter((e) => e.before === "same").length,
+			"own-check-fails-before-the-change": own.filter((e) => e.before === "fails").length,
+			...more,
+		};
+		return Object.entries(all).map(([k, v]) => `${k}=${Math.max(0, Math.round(v))}`).join(" ");
 	}
 
 	/** The newest answer of each check and whose judge it was, for the account of the attempt. */

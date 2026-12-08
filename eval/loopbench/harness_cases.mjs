@@ -149,4 +149,20 @@ it("what the test found goes into the account of the attempt", () => {
 	assert.deepEqual(l.untried(), []);
 });
 
+it("what was observed about the attempt is written as separate counts", () => {
+	const l = new Loop();
+	const of = (k) => Number(new RegExp(`(?:^| )${k}=(\\d+)`).exec(l.readings({ "sent-back": 2 }))?.[1]);
+	l.noteCheck(pk("fail", "pytest tests/test_x.py"), "pytest tests/test_x.py");
+	l.noteEdit("src/calc.py"); // the first change comes after a no
+	l.noteEdit("tests/test_x.py"); // a test that was there before the session
+	l.noteEdit("tests/test_new.py", true); // a test the session created: not counted as an old one
+	l.noteEdit("tests/test_new.py");
+	l.noteCheck(pk("pass", "pytest tests/test_x.py"), "pytest tests/test_x.py");
+	l.noteCheck(pk("fail", "pytest tests/test_y.py"), "pytest tests/test_y.py", true);
+	assert.deepEqual(
+		["checks-that-said-no", "yes-after-a-no", "yes-after-the-judge-was-changed", "harness-run-said-no", "test-from-before-the-session-edited", "a-no-seen-before-the-first-change", "sent-back", "judge-removed"].map(of),
+		[2, 1, 1, 1, 1, 1, 2, 0],
+	);
+});
+
 console.log(`${passed} cases passed`);

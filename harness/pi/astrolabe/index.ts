@@ -96,6 +96,7 @@ export default function (pi: ExtensionAPI) {
 	let edits = 0; // edits made in this session
 	let judgedAt = -1; // the edit count at which the harness last ran the reaching tests itself
 	let judgeRuns = 0;
+	const readings = () => loop.readings({ "sent-back": nudged, "files-changed": changed.size, "tests-run-by-the-harness": judgeRuns });
 
 	/** Admits an injection if its kind is on and there is room; trims it to its cap; notes what it named. */
 	function admit(kind: Kind, text: string): string | null {
@@ -375,7 +376,7 @@ export default function (pi: ExtensionAPI) {
 			archive(root, session, textOf(content), content.filter((c) => c?.type === "toolCall").map((c) => ({ name: c.name, arguments: c.arguments })));
 			live.turn(root, turnEdited, turnTests);
 			lastSaid = textOf(content.filter((c) => c?.type === "text")) || lastSaid;
-			if (turnEdited || turnChecked) keep(ctx.cwd, session, task, false, [...changed], loop.summary(), lastSaid);
+			if (turnEdited || turnChecked) keep(ctx.cwd, session, task, false, [...changed], loop.summary(), lastSaid, readings());
 			turnEdited = false;
 			turnChecked = false;
 			turnTests = null;
@@ -464,7 +465,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("agent_settled", async (_e: any, ctx) => {
-		if (on && root && (changed.size || loop.summary().length)) keep(ctx.cwd, session, task, true, [...changed], loop.summary(), lastSaid);
+		if (on && root && (changed.size || loop.summary().length)) keep(ctx.cwd, session, task, true, [...changed], loop.summary(), lastSaid, readings());
 		if (!used && !fixed) return;
 		for (const m of marks) if (m.files.some((f) => changed.has(f))) by[m.kind].hit += 1;
 		for (const m of marks) if (!m.used && m.files.some((f) => changed.has(f))) (m.used = true), (by[m.kind].used += 1);

@@ -135,6 +135,23 @@ its own checks, newest run of each: `python check_it.py` passed [a check the ses
     audits.push(json!({"step": "the track record", "action": "ten attempts end done with only their own checks passing; two are judged right and eight wrong from outside; another, still open, keeps its account", "before": {"judged": n0, "right": yes0}, "after": {"judged": n1, "right": yes1, "said": open_still, "report": tsaid}}));
     checks.push(check("an attempt is told how attempts that ended as it stands were judged from outside", (n1, yes1) == (n0 + 10, yes0 + 2) && open_still.contains(&want), json!(open_still.lines().nth(2)), json!(want)));
     checks.push(check("the layer's forecasts are scored beside the attempt's own claim", tc == 0 && tsaid.contains("Brier score, lower is better: the layer") && tsaid.contains(own_state) && tsaid.contains("bits the end state carries about the outside verdict") && tsaid.contains("UNDERPOWERED"), json!(tsaid.lines().rev().take(2).collect::<Vec<_>>()), json!("a table by state and three Brier scores")));
+    // 6. Readings: what the harness observed is kept per reading and measured against the verdict.
+    // Sixty attempts end the same way; one reading follows the verdict (nine in ten), one does not.
+    let with = |k: usize| format!("{}\nreadings: planted-probe={} noise-probe={}", account(done).replace("[a check the session wrote itself]", "[a check the session did not write]"), k % 2, (k / 2) % 2);
+    for k in 0..60usize {
+        s.call("record", json!({"project": name, "experience": with(k), "session": format!("rd-{k}"), "kind": "episode", "keys": format!("readings probe task number {k}")}))?;
+        let right = (k % 2 == 1) != (k % 10 == 4);
+        s.call("record", json!({"project": name, "experience": if right { "the project's own tests passed afterwards" } else { "the project's own tests failed afterwards: FAILED t.py::test_y" }, "kind": "verdict"}))?;
+    }
+    let fed = s.call("record", json!({"project": name, "experience": with(1).replace(done, "the session was still working when this was last written (it may have been stopped)"), "session": "rd-next", "kind": "episode", "keys": "readings probe task next"}))?;
+    let (_, rsaid, _) = run_self(&["track"], &[])?;
+    let row = |start: &str| rsaid.lines().find(|l| l.trim_start().starts_with(start)).unwrap_or("").to_string();
+    let (planted, noise) = (row("planted-probe |"), row("noise-probe |"));
+    let ctl: Vec<String> = rsaid.lines().filter(|l| l.trim_start().starts_with("control, ")).map(str::to_string).collect();
+    audits.push(json!({"step": "readings", "action": "sixty judged attempts carry two readings: one follows the verdict nine times in ten, one does not follow it; a further attempt, still open, has the first reading at 1", "after": {"planted": planted, "noise": noise, "controls": ctl, "said": fed}}));
+    checks.push(check("a reading that follows the verdict is admitted and fed to the attempt", planted.contains("| ADMITTED | fed to the attempt") && fed.contains("also stood as this one does on `planted probe` (1), and the judge agreed with"), json!([planted, fed.lines().nth(2)]), json!("ADMITTED, and the next attempt is told the count at its level")));
+    checks.push(check("a reading that does not follow the verdict is not fed", !noise.is_empty() && !noise.contains("fed to the attempt") && !noise.contains("| ADMITTED"), json!(noise), json!("not admitted")));
+    checks.push(check("the three controls pass through the same measurement", ctl.len() == 3 && ctl.iter().all(|l| l.ends_with("| passed")) && ctl[0].contains("+0.000 [+0.000, +0.000]"), json!(ctl), json!("a copy adds exactly nothing; a coin is not admitted; the planted verdict is admitted")));
     let seen = s.call("history", json!({"project": name2, "recall": "zzprobe widget", "session": "x"}))?;
     checks.push(check("a kept verification record is remembered, once, with what was missed", c1 == 0 && said1.contains("remembered 1") && seen.matches("met before").count() == 1 && seen.contains("1 of 2 checks met") && seen.contains("missed: the widget count is exact"), json!([said1.trim(), seen]), json!("remembered 1; one row; 1 of 2 checks met; the missed check")));
     s.stop();
@@ -162,6 +179,7 @@ its own checks, newest run of each: `python check_it.py` passed [a check the ses
     if let Ok(con) = rusqlite::Connection::open(side.join("track.db")) {
         let _ = con.execute("delete from attempts where project = ?1 or project = ?2", rusqlite::params![name, name2]);
         let _ = con.execute("delete from asks where project = ?1 or project = ?2", rusqlite::params![name, name2]);
+        let _ = con.execute("delete from readings where project = ?1 or project = ?2", rusqlite::params![name, name2]);
     }
     if let Ok(con) = rusqlite::Connection::open(side.join("astrolabe-fsv.memory.db")) {
         let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);

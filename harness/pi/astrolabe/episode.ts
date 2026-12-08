@@ -26,7 +26,7 @@ function diff(cwd: string): string {
 }
 
 /** Writes (or rewrites) this session's account of its attempt. */
-export function keep(cwd: string, session: string, task: string, finished: boolean, changed: string[], checks: string[], last: string) {
+export function keep(cwd: string, session: string, task: string, finished: boolean, changed: string[], checks: string[], last: string, readings = "") {
 	if (!task) return;
 	const d = diff(cwd);
 	const text = [
@@ -34,6 +34,7 @@ export function keep(cwd: string, session: string, task: string, finished: boole
 		`state: ${finished ? "the session finished and reported its work as done" : "the session was still working when this was last written (it may have been stopped)"}`,
 		`files changed: ${changed.length ? changed.slice(0, 8).join(", ") : "none"}`,
 		`its own checks, newest run of each: ${checks.length ? checks.join("; ") : "it ran no check that was recorded"}`,
+		readings ? `readings: ${readings}` : "",
 		last ? `what it said last: ${last.replace(/\s+/g, " ").slice(-520)}` : "",
 		d ? `the change it made:\n${d.slice(0, 1900)}${d.length > 1900 ? "\n(cut)" : ""}` : "",
 	].filter(Boolean).join("\n");

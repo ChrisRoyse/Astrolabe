@@ -26,6 +26,7 @@ fn open() -> Res<Connection> {
     // Where the attempt would stand if it stopped now, and what the harness sent it back with.
     let _ = con.execute("alter table attempts add column standing text not null default ''", []);
     con.execute_batch("create table if not exists asks(session text not null, project text not null, kind text not null, standing text not null, at integer not null);").map_err(|err| e("create", err))?;
+    con.execute_batch(crate::readings::TABLE).map_err(|err| e("create", err))?;
     Ok(con)
 }
 
@@ -78,8 +79,11 @@ pub fn note(project: &str, session: &str, account: &str) -> Res<String> {
     // Said while the attempt is still open: what the record holds for stopping as it stands.
     let now = state_if_done(account);
     con.execute("update attempts set standing = ?1 where session = ?2 and project = ?3", params![now, session, project]).map_err(|err| e("note", err))?;
+    // What the harness observed about the attempt, each kept as its own reading.
+    crate::readings::store(&con, project, session, &crate::readings::parse(account));
     let (n, yes) = counts(&con, now, session);
-    Ok(sentence(now, n, yes))
+    let said = sentence(now, n, yes);
+    Ok(if said.is_empty() { said } else { format!("{said}{}", crate::readings::sentence(&con, project, session, now)) })
 }
 
 /// Fewest judged attempts in a state before its count is said to an attempt. A count is a
@@ -231,6 +235,7 @@ pub fn report() -> Res<String> {
         out.push_str(&format!("the layer's score, first half then second half: {:.3} then {:.3}\n", part(&scored[..half]), part(&scored[half..])));
     }
     out.push_str(&bits_report(&scored));
+    out.push_str(&crate::readings::report(&con));
     out.push_str(&asks_report(&con)?);
     Ok(out)
 }

@@ -31,3 +31,21 @@ When Astrolabe sends you back before you finish, it may add a line that begins `
 A check you wrote in this session is worth something only if it fails on the code as it was before your change and passes after it. Before you finish, the harness runs each such check on the code as it was. If it ends the same way and prints the same thing there, it cannot tell your change from no change, and you are told so. Write checks that compare by assertion and that you have seen fail first. A check that only prints a value, or that calls the code without comparing the result, proves nothing. The same holds for empty or trivial inputs: do not show that something works, or fails, with an input that could not have gone the other way.
 
 What your work rests on is written down by the harness, not by you: for each check, who wrote it and whether it could say no. Anything no judge you did not write has confirmed is an assumption. Name your assumptions in your answer instead of reporting them as done.
+
+## Readings
+
+The account of an attempt carries one line, `readings: name=count name=count`, written by the
+harness: how many checks said no, whether a yes came after the judge was changed, whether a test
+that was in the repository before the session was edited, whether a no was seen before the first
+change, how the session's own checks ended on the code before the change, how often the attempt
+was sent back. Each name is its own reading. They are never added into one score.
+
+The track record measures each reading against the verdict of a judge the attempt did not write:
+the held-out gain in log score of forecasting from the end state with the reading over forecasting
+from the end state alone. A reading is fed to an attempt (as a count, in the `Recorded here` line)
+only when the lower end of its interval is at least 0.05 bits on at least 50 judged attempts whose
+verdicts hold at least 0.30 bits. Three controls go through the same measurement and must pass
+before any reading is admitted: a copy of the end state adds exactly nothing, a coin tossed per
+session is not admitted, and the verdict with one case in ten flipped is admitted. `astrolabe track`
+prints every reading and every control with its interval and its verdict: ADMITTED, NOT ADMITTED,
+or UNDERPOWERED, which says nothing for or against.
