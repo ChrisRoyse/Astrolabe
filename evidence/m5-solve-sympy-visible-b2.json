@@ -1,0 +1,197 @@
+{
+ "suite": "A8 solving arm",
+ "repository": "C:/Users/hotra/.cache/astrolabe/solve/repos/sympy",
+ "model": "qwen4-35b-a3b via the Pi harness",
+ "seed": 20261208,
+ "timeout_s": 900,
+ "hidden_tests": false,
+ "agent_source": "C:\\code\\qwen4\\agent",
+ "extension": "harness/pi/astrolabe.ts of this repository",
+ "notes_carry_between_tasks": true,
+ "arms": {
+  "copilot": {
+   "tasks": 3,
+   "solved": 3,
+   "solved_rate": 1.0,
+   "solved_ci95": [
+    0.2924,
+    1.0
+   ],
+   "tokens_mean": 1771759.3,
+   "tokens_per_solved": 1771759.3,
+   "seconds_mean": 390.7,
+   "tool_calls_mean": 36.33,
+   "astrolabe_calls_mean": 0.0,
+   "timed_out": 0
+  },
+  "without": {
+   "tasks": 3,
+   "solved": 3,
+   "solved_rate": 1.0,
+   "solved_ci95": [
+    0.2924,
+    1.0
+   ],
+   "tokens_mean": 1345649.0,
+   "tokens_per_solved": 1345649.0,
+   "seconds_mean": 382.5,
+   "tool_calls_mean": 32.0,
+   "astrolabe_calls_mean": 0.0,
+   "timed_out": 0
+  }
+ },
+ "differences": {
+  "copilot_minus_without": {
+   "solved": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "n": 3
+   },
+   "tokens": {
+    "mean": 426110.3333,
+    "ci95": [
+     -70449.0,
+     699222.0
+    ],
+    "n": 3
+   },
+   "seconds": {
+    "mean": 8.2,
+    "ci95": [
+     -114.7,
+     98.7
+    ],
+    "n": 3
+   }
+  }
+ },
+ "sealed": "web tools, network commands and git commands that read other commits are refused for every arm (eval/sealed.ts)",
+ "caveat": "one run per task and arm; tasks are from one repository's history",
+ "runs": [
+  {
+   "tokens": 1944123,
+   "turns": 31,
+   "tool_calls": 39,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 612.9,
+   "arm": "without",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.50s\n",
+   "files_changed": [
+    "sympy/core/numbers.py",
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1809935,
+   "turns": 33,
+   "tool_calls": 42,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 434.4,
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.81s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 282889,
+   "turns": 12,
+   "tool_calls": 15,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 100.2,
+   "arm": "without",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.21s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py",
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 2593681,
+   "turns": 33,
+   "tool_calls": 40,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 653.5,
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.49s\n",
+   "files_changed": [
+    "sympy/core/numbers.py",
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1739486,
+   "turns": 34,
+   "tool_calls": 41,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 319.7,
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.65s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 982111,
+   "turns": 23,
+   "tool_calls": 28,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 198.9,
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.20s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py",
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "touched_true_source": true
+  }
+ ]
+}

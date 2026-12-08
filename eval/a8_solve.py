@@ -25,6 +25,7 @@ Usage: python eval/a8_solve.py <tasks.json> <python-with-deps> <out.json> [n_tas
 """
 import json
 import os
+import re
 import random
 import shutil
 import subprocess
@@ -51,6 +52,7 @@ HIDDEN = os.environ.get("SOLVE_HIDDEN", "1") == "1"
 SCRATCH_OUT = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve", "out")
 # Whether an arm's notes about the repository carry from one task to its later tasks.
 LEARN = os.environ.get("SOLVE_LEARN", "1") == "1"
+PROTOCOL = os.environ.get("SOLVE_PROTOCOL", "")  # a file whose text replaces the Astrolabe section of the system prompt
 SIDE = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "side")
 
 
@@ -78,6 +80,12 @@ def prepare_agents():
         ext = os.path.join(dest, "extensions", "astrolabe.ts")
         if with_astrolabe:
             shutil.copyfile(HARNESS, ext)
+            if PROTOCOL:  # the section under test replaces the installed Astrolabe section
+                f = os.path.join(dest, "APPEND_SYSTEM.md")
+                text = open(f, encoding="utf-8").read()
+                new = open(PROTOCOL, encoding="utf-8").read().strip() + "\n\n"
+                swapped = re.sub(r"(?ms)^# Astrolabe.*?(?=^# |\Z)", lambda _m: new, text, count=1)
+                open(f, "w", encoding="utf-8").write(swapped if swapped != text else text.rstrip() + "\n\n" + new)
         else:
             if os.path.exists(ext):
                 os.remove(ext)

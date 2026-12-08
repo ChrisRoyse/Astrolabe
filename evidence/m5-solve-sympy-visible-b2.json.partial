@@ -2,26 +2,6 @@
  "partial": true,
  "runs": [
   {
-   "tokens": 2332100,
-   "turns": 38,
-   "tool_calls": 50,
-   "astrolabe_calls": 0,
-   "timed_out": true,
-   "injected": 1,
-   "seconds": 900.2,
-   "arm": "copilot",
-   "commit": "db88e21291",
-   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
-   "solved": true,
-   "indexed": true,
-   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.49s\n",
-   "files_changed": [
-    "sympy/core/numbers.py",
-    "sympy/core/tests/test_numbers.py"
-   ],
-   "touched_true_source": true
-  },
-  {
    "tokens": 1944123,
    "turns": 31,
    "tool_calls": 39,
@@ -63,47 +43,6 @@
    "touched_true_source": true
   },
   {
-   "tokens": 2308429,
-   "turns": 34,
-   "tool_calls": 44,
-   "astrolabe_calls": 0,
-   "timed_out": false,
-   "injected": 1,
-   "seconds": 651.0,
-   "arm": "copilot",
-   "commit": "a402ebfe38",
-   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
-   "solved": true,
-   "indexed": true,
-   "test_tail": "..............................................                           [100%]\n46 passed in 3.89s\n",
-   "files_changed": [
-    "sympy/geometry/line.py",
-    "sympy/geometry/tests/test_line.py",
-    "sympy/geometry/tests/test_plane.py"
-   ],
-   "touched_true_source": true
-  },
-  {
-   "tokens": 418942,
-   "turns": 14,
-   "tool_calls": 18,
-   "astrolabe_calls": 0,
-   "timed_out": false,
-   "injected": 1,
-   "seconds": 140.4,
-   "arm": "copilot",
-   "commit": "b09d025710",
-   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
-   "solved": true,
-   "indexed": true,
-   "test_tail": ".....                                                                    [100%]\n5 passed in 0.21s\n",
-   "files_changed": [
-    "sympy/functions/special/singularity_functions.py",
-    "sympy/functions/special/tests/test_singularity_functions.py"
-   ],
-   "touched_true_source": true
-  },
-  {
    "tokens": 282889,
    "turns": 12,
    "tool_calls": 15,
@@ -117,6 +56,67 @@
    "solved": true,
    "indexed": true,
    "test_tail": ".....                                                                    [100%]\n5 passed in 0.21s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py",
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 2593681,
+   "turns": 33,
+   "tool_calls": 40,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 653.5,
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "........................................................................ [ 62%]\n.........................s.................                              [100%]\n114 passed, 1 skipped in 1.49s\n",
+   "files_changed": [
+    "sympy/core/numbers.py",
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 1739486,
+   "turns": 34,
+   "tool_calls": 41,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 319.7,
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.65s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 982111,
+   "turns": 23,
+   "tool_calls": 28,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 198.9,
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.20s\n",
    "files_changed": [
     "sympy/functions/special/singularity_functions.py",
     "sympy/functions/special/tests/test_singularity_functions.py"

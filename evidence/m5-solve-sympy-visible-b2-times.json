@@ -1,0 +1,265 @@
+{
+ "suite": "time to the fix, from transcripts",
+ "run": "m5-solve-sympy-visible-b2.json",
+ "arms": {
+  "copilot": {
+   "tasks": 3,
+   "solved": {
+    "n": 3,
+    "mean": 1.0
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 390.7
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": 318.17
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 319.13
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 325.1
+   },
+   "generated": {
+    "n": 3,
+    "mean": 52950.67
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": 19584.33
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 36.33
+   },
+   "turns": {
+    "n": 3,
+    "mean": 30.0
+   }
+  },
+  "without": {
+   "tasks": 3,
+   "solved": {
+    "n": 3,
+    "mean": 1.0
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 382.5
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": 311.2
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 311.2
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 316.97
+   },
+   "generated": {
+    "n": 3,
+    "mean": 48423.67
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": 24442.0
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 32.0
+   },
+   "turns": {
+    "n": 3,
+    "mean": 25.33
+   }
+  }
+ },
+ "paired": {
+  "copilot_minus_without": {
+   "solved": {
+    "n": 3,
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "seconds": {
+    "n": 3,
+    "mean": 8.2,
+    "ci95": [
+     -114.7,
+     98.7
+    ]
+   },
+   "to_first_edit": {
+    "n": 3,
+    "mean": 6.97,
+    "ci95": [
+     -122.4,
+     109.9
+    ]
+   },
+   "to_last_edit": {
+    "n": 3,
+    "mean": 7.93,
+    "ci95": [
+     -119.5,
+     109.9
+    ]
+   },
+   "to_green": {
+    "n": 3,
+    "mean": 8.13,
+    "ci95": [
+     -120.0,
+     109.6
+    ]
+   },
+   "generated": {
+    "n": 3,
+    "mean": 4527.0,
+    "ci95": [
+     -13139.0,
+     18278.0
+    ]
+   },
+   "fresh_input": {
+    "n": 3,
+    "mean": -4857.67,
+    "ci95": [
+     -17377.0,
+     6236.0
+    ]
+   },
+   "tool_calls": {
+    "n": 3,
+    "mean": 4.33,
+    "ci95": [
+     -1.0,
+     13.0
+    ]
+   },
+   "turns": {
+    "n": 3,
+    "mean": 4.67,
+    "ci95": [
+     1.0,
+     11.0
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "arm": "without",
+   "commit": "db88e21291",
+   "solved": true,
+   "seconds": 612.9,
+   "tool_calls": 39,
+   "turns": 31,
+   "timed_out": false,
+   "to_first_edit": 495.6,
+   "to_last_edit": 495.6,
+   "to_green": 502.0,
+   "generated": 80489,
+   "fresh_input": 31402,
+   "cache_read": 1832232,
+   "span": 608.0,
+   "subject": "Fix Number.__divmod__ and Integer // Rational when"
+  },
+  {
+   "arm": "without",
+   "commit": "a402ebfe38",
+   "solved": true,
+   "seconds": 434.4,
+   "tool_calls": 42,
+   "turns": 33,
+   "timed_out": false,
+   "to_first_edit": 383.7,
+   "to_last_edit": 383.7,
+   "to_green": 390.4,
+   "generated": 56281,
+   "fresh_input": 22234,
+   "cache_read": 1731420,
+   "span": 425.2,
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distan"
+  },
+  {
+   "arm": "without",
+   "commit": "b09d025710",
+   "solved": true,
+   "seconds": 100.2,
+   "tool_calls": 15,
+   "turns": 12,
+   "timed_out": false,
+   "to_first_edit": 54.3,
+   "to_last_edit": 54.3,
+   "to_green": 58.5,
+   "generated": 8501,
+   "fresh_input": 19690,
+   "cache_read": 254698,
+   "span": 95.5,
+   "subject": "functions: respect requested series order in Singu"
+  },
+  {
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "solved": true,
+   "seconds": 653.5,
+   "tool_calls": 40,
+   "turns": 33,
+   "timed_out": false,
+   "to_first_edit": 529.0,
+   "to_last_edit": 529.0,
+   "to_green": 536.8,
+   "generated": 88931,
+   "fresh_input": 14025,
+   "cache_read": 2490725,
+   "span": 646.7,
+   "subject": "Fix Number.__divmod__ and Integer // Rational when"
+  },
+  {
+   "arm": "copilot",
+   "commit": "a402ebfe38",
+   "solved": true,
+   "seconds": 319.7,
+   "tool_calls": 41,
+   "turns": 34,
+   "timed_out": false,
+   "to_first_edit": 261.3,
+   "to_last_edit": 264.2,
+   "to_green": 270.4,
+   "generated": 43142,
+   "fresh_input": 28470,
+   "cache_read": 1667874,
+   "span": 312.2,
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distan"
+  },
+  {
+   "arm": "copilot",
+   "commit": "b09d025710",
+   "solved": true,
+   "seconds": 198.9,
+   "tool_calls": 28,
+   "turns": 23,
+   "timed_out": false,
+   "to_first_edit": 164.2,
+   "to_last_edit": 164.2,
+   "to_green": 168.1,
+   "generated": 26779,
+   "fresh_input": 16258,
+   "cache_read": 939074,
+   "span": 193.9,
+   "subject": "functions: respect requested series order in Singu"
+  }
+ ],
+ "note": "to_green needs a command that names one of the task's test files; a run that verified another way has none"
+}

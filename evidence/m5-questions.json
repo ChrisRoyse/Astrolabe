@@ -1,0 +1,174 @@
+{
+ "suite": "questions the agent asks itself, from transcripts",
+ "transcripts": 28,
+ "sentences": 10370,
+ "classes": {
+  "value/behaviour-of-expression": {
+   "n": 6811,
+   "share": 0.657,
+   "index_can_answer": false,
+   "examples": [
+    "Correction: Float(0.0) == Float(2.0)?",
+    "let's keep it minimal but accurate: maybe slightly update the \"Raises\" wording?",
+    "Hmm \u2014 does sympy's Float division actually produce oo?",
+    "Interesting \u2014 so npm's regex strips a lot of 2-character things including `c`, `7`, `8`, `=`, `>`, and even `~`?"
+   ]
+  },
+  "look-at-named-code": {
+   "n": 1662,
+   "share": 0.16,
+   "index_can_answer": true,
+   "examples": [
+    "Actually, you know what \u2014 let me look at how `Line.distance` handles this: it does `if isinstance(other, Point) and dim==2: ...` then `if self.contains(other): return S.Zero` then `return self.perpendicular_seg",
+    "Need to verify it's not exactly -3.0.",
+    "Let me verify: `Point.is_collinear(Point(0,0), Point(1,0), Point(0,1))` \u2014 in 2D\u2026 let me test.",
+    "Let's check what `Integer // Rational` does \u2014 it goes through `Integer.__floordiv__`, and when other is not an Integer, it calls `divmod(self, other)[0]`."
+   ]
+  },
+  "runtime-behaviour": {
+   "n": 388,
+   "share": 0.037,
+   "index_can_answer": false,
+   "examples": [
+    "If a parameter has no default (UNSET), what happens in the normal flow?",
+    "Line 2260: `if value is UNSET: return None`?",
+    "OK, one more thought \u2014 let me check the actual upstream click repo on GitHub via the `gh` CLI (it might work even if web_search doesn't \u2014 the network might be completely blocked, but let's try).",
+    "Wait \u2014 but should I double-check whether `type_cast_value` can return UNSET for a multiple parameter?"
+   ]
+  },
+  "history/why": {
+   "n": 278,
+   "share": 0.027,
+   "index_can_answer": true,
+   "examples": [
+    "Let me check the upstream Click repo to see how this was actually implemented.",
+    "Let me check the upstream Click repo for the actual fix.",
+    "Let me check the normal parsing flow (line ~2490-2545) and look for any upstream issue about this:",
+    "Let me check if there's an actual upstream Click fix for this."
+   ]
+  },
+  "tests-which": {
+   "n": 253,
+   "share": 0.024,
+   "index_can_answer": true,
+   "examples": [
+    "No, first let me check what tests exist regarding this, and think about the desired behavior:",
+    "Let me look at existing tests for `Context.invoke` and check the upstream click repo for the corresponding change:",
+    "Let me check if there are hints in the repo \u2014 there might be a test file or git notes.",
+    "Also, should I explicitly test that UNSET doesn't appear?"
+   ]
+  },
+  "inherit/owner": {
+   "n": 228,
+   "share": 0.022,
+   "index_can_answer": true,
+   "examples": [
+    "The easiest thing is: override with `-p no:...`?",
+    "Rational.__floordiv__ probably inherits Number.__floordiv__\u2026 let me check Rational.__floordiv__ in this repo.",
+    "Also, let me check Rational.__floordiv__ in the repo \u2014 does Rational define its own __floordiv__?",
+    "So Rational doesn't define __floordiv__; then why was `Rational(-6,7) // Rational(2,7)` correct?"
+   ]
+  },
+  "rest": {
+   "n": 203,
+   "share": 0.02,
+   "index_can_answer": false,
+   "examples": [
+    "I recall `Point + Point` works\u2026 actually not sure.",
+    "Let me think about whether the PR would add examples.",
+    "Let me use know_check to verify whether sympy's `S(2) == Float(2.0)` is True or False\u2026 Actually, I have a feeling I'm recalling the documentation for sympy's Float equality: \"Float(2.0) == Integer(2)\" \u2014 hmm.",
+    "Let me think whether one step always suffices for all cases..."
+   ]
+  },
+  "plain-question": {
+   "n": 143,
+   "share": 0.014,
+   "index_can_answer": false,
+   "examples": [
+    "0.10000000000000009 == 0.10000000000000000555?",
+    "= -21.0000000000000037...?",
+    "0.29999999999999993339 >= 0.29999999999999998890?",
+    "rat >= 0 \u2192 w = int(5.0) = 5, r = 0.5 - 0.1*5 = 0.5-0.5000000000000000277 = -2.7e-17?"
+   ]
+  },
+  "semantics/math": {
+   "n": 133,
+   "share": 0.013,
+   "index_can_answer": false,
+   "examples": [
+    "Hmm, but actually, wait \u2014 let me check: is there any case where a callback is expected to receive a parameter that wasn't passed?",
+    "Let's look at the tests related to Context.invoke, specifically the ones related to default values and UNSET, to understand the expected behavior.",
+    "Let me check \u2014 that would tell me exactly what changes are expected.",
+    "Let me check whether tests currently fail (which would reveal the expected behavior) and run a quick probe of the current stripping behavior."
+   ]
+  },
+  "will-it-break": {
+   "n": 61,
+   "share": 0.006,
+   "index_can_answer": false,
+   "examples": [
+    "Now let me check all usages of `_ansi_re` and `strip_ansi` to make sure a more comprehensive regex doesn't break anything:",
+    "One more important thing: the nF change \u2014 does it break `\\x1b(B` (3 characters: ESC ( B)?",
+    "But does using floor() for Float break pinned tests?",
+    "Is there any case where math.floor(Float) differs from the old behavior and breaks a pinned test?"
+   ]
+  },
+  "look-at-unnamed": {
+   "n": 60,
+   "share": 0.006,
+   "index_can_answer": false,
+   "examples": [
+    "let me check: a=4 (int), b=-2.",
+    "let me check: a=4 (int), b=-2.",
+    "PR #31520 \u2014 let me look for this.",
+    "Let me look for evidence within the repository: sympy's doctests!"
+   ]
+  },
+  "how-to-run": {
+   "n": 51,
+   "share": 0.005,
+   "index_can_answer": true,
+   "examples": [
+    "Let me check if pytest is available and how to run the tests.",
+    "Let me verify my changes match the upstream diff exactly, then run the tests:",
+    "Let me verify CHANGES.rst separately, then run the tests.",
+    "Let me verify CHANGES.rst and run the test suite:"
+   ]
+  },
+  "callers/usage": {
+   "n": 50,
+   "share": 0.005,
+   "index_can_answer": true,
+   "examples": [
+    "Let me check where `param.get_default` is used and what happens with the UNSET default.",
+    "Now \u2014 should I also handle the case where the caller explicitly passes UNSET in kwargs?",
+    "Let's check if there are other places that set ctx.params from parameter values\u2026 Let's grep for assignments to `ctx.params[`.",
+    "Hmm wait, actually \u2014 let me check who calls Number.__divmod__ besides user-facing divmod: Integer.__divmod__ \u2192 Number.__divmod__ (fallback), Integer.__rdivmod__ \u2192 Number.__divmod__(other, self)."
+   ]
+  },
+  "where-defined": {
+   "n": 38,
+   "share": 0.004,
+   "index_can_answer": true,
+   "examples": [
+    "Then where does `(-3, 3/2)` come from?",
+    "Where does this tuple come from?",
+    "Where does that come from?",
+    "Let's look at how equality is defined here."
+   ]
+  },
+  "design-choice": {
+   "n": 11,
+   "share": 0.001,
+   "index_can_answer": false,
+   "examples": [
+    "Or 30.000000000000004?",
+    "Or 2.9999999999999996?",
+    "Or 0.8999999999999999112?",
+    "a=0, b=-2 etc: rat = 0 or -0.0?"
+   ]
+  }
+ },
+ "index_can_answer_share": 0.247,
+ "note": "first matching pattern wins; value/behaviour-of-expression is any other question that names code. A sample of 40 of them read by hand on 2026-12-07 (sympy, click): about half ask what an expression evaluates to when run, about a fifth ask whether a member exists (the index can answer those), about a fifth weigh a design choice"
+}

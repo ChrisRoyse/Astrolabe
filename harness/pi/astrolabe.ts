@@ -402,7 +402,7 @@ export default function (pi: ExtensionAPI) {
 			if (answers.length >= 1) break;
 			if (!WONDERS.test(sentence)) continue;
 			const pairs = [...sentence.matchAll(MEMBER)].map((m) => `${m[1]}.${m[2]}`);
-			const owns = sentence.match(OWNS);
+			const owns = sentence.match(OWNS) ?? sentence.replace(/`/g, "").match(OWNS);
 			if (owns) pairs.push(`${owns[1]}.${owns[2]}`);
 			for (const ref of pairs.slice(0, 3)) {
 				if (told.has(`member:${ref}`) || answers.length >= 1) continue;
