@@ -62,7 +62,7 @@ for pi, prompt in enumerate(PROMPTS):
         for s in SCALES:
             r = gen(prompt, {"mode": "token", "steps": [0, 100000], "targets": targets, "scale": s})
             body = body_after(r, p + n - 1)
-            row = {"prompt": pi, "header": kind, "scale": s, "header_text": tok.decode(ids), "placed": all(r["tokens"][q] == t for q, t in targets),
+            row = {"prompt": pi, "header": kind, "scale": s, "header_text": tok.decode(ids), "placed": all(q < len(r["tokens"]) and r["tokens"][q] == t for q, t in targets),
                    "a_times_b": "a * b" in body or "a*b" in body, "a_plus_b": "a + b" in body or "a+b" in body, "body": body[:400], "seconds": r["seconds"]}
             rows.append(row)
             print(pi, kind, s, "a*b" if row["a_times_b"] else "-", "a+b" if row["a_plus_b"] else "-", repr(body[:90]), flush=True)
