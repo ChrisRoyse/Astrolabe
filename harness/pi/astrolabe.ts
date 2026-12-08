@@ -6,8 +6,9 @@
  * the smallest recorded answer in front of the model's next thought. Each answer is one process
  * call to the local `astrolabe` binary (a few ms to ~50 ms). No model is called here.
  *
- *  brief    before the first thought on a task: where the code for it is (`context`), and any
- *           failure recorded against those files that nothing later marked fixed (`diagnose`)
+ *  brief    before the first thought on a task: where the code for it is (`context`), any
+ *           failure recorded against those files that nothing later marked fixed, and, when
+ *           the task is about speed or cost, the parser's performance signals there (`diagnose`)
  *  search   when the model searches for a name (grep, find, or a shell grep): where that name is
  *           defined, what calls it and which tests reach it (`explain`)
  *  read     the first time it opens a source file: the tests that reach that file and failures
@@ -269,6 +270,12 @@ export default function (pi: ExtensionAPI) {
 		const d = files.length ? call(ctx.cwd, "diagnose", { files, budget_tokens: 300 }) : null;
 		const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")) : [];
 		if (recorded.length) parts.push("failures recorded against those files, not yet marked fixed:", ...fresh(recorded));
+		// A task about speed or cost gets what the parser saw in those files: scans and allocations
+		// inside loops, unguarded recursion, the heaviest functions. Other tasks do not.
+		if (d && /\b(slow|perform\w*|optimi[sz]\w*|speed\w*|faster|latenc\w*|memory|cost\w*|hangs?|time ?outs?|efficien\w*|quadratic|bottleneck)\b/i.test(task)) {
+			const perf = body(d).filter((l) => /^ {2}(perf|heavy) /.test(l)).slice(0, 4);
+			if (perf.length) parts.push("what the parser recorded about speed in those files (signals, not measurements):", ...fresh(perf));
+		}
 		const text = admit("brief", parts.join("\n"));
 		if (text) return { message: { customType: "astrolabe", content: text, display: false } };
 	});

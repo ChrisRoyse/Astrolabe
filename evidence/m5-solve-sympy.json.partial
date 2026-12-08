@@ -1,0 +1,24 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 1906220,
+   "turns": 33,
+   "tool_calls": 40,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 553.0,
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.75s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  }
+ ]
+}

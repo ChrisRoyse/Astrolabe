@@ -272,7 +272,8 @@ pub fn call(args: &Value) -> Res<String> {
             tail.push_str(&format!("changes-with  {}\n", partners.iter().take(4).cloned().collect::<Vec<_>>().join("  ")));
         }
         let all = sd.recipes()?;
-        if let Some(r) = recipe(&all, &task_words, &seed_files) {
+        // With code named in the task, a recipe is shown only when it is about that code's files.
+        if let Some(r) = recipe(&all, &task_words, &seed_files).filter(|r| !any_sure || r.files.iter().any(|f| seed_files.contains(&f.as_str()))) {
             let seen = sd.commit(r.commit_id).map(|(h, s)| format!(", e.g. {h} {}", s.chars().take(70).collect::<String>())).unwrap_or_default();
             tail.push_str(&format!("recipe  {} commits changed these together{seen}\n", r.n));
             for (i, step) in r.steps.iter().enumerate() {

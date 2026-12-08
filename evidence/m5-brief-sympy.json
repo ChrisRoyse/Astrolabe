@@ -1,0 +1,365 @@
+{
+ "suite": "brief check: is the changed file in the brief",
+ "project": "sympy",
+ "tasks": 40,
+ "found": {
+  "n": 40,
+  "k": 37,
+  "rate": 0.925,
+  "ci95": [
+   0.7961,
+   0.9843
+  ]
+ },
+ "first": {
+  "n": 40,
+  "k": 29,
+  "rate": 0.725,
+  "ci95": [
+   0.5611,
+   0.854
+  ]
+ },
+ "found_when_task_names_code": {
+  "n": 17,
+  "k": 17,
+  "rate": 1.0,
+  "ci95": [
+   0.8049,
+   1.0
+  ]
+ },
+ "found_when_it_does_not": {
+  "n": 23,
+  "k": 20,
+  "rate": 0.8696,
+  "ci95": [
+   0.6641,
+   0.9722
+  ]
+ },
+ "tokens_mean": 656.4,
+ "caveat": "the index is of the repository as it is now, which includes the commits the tasks were mined from",
+ "rows": [
+  {
+   "commit": "8b363e0842",
+   "subject": "BUG Respect niter in sequence guess; accept n-dim Point in norm (#31600)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 573
+  },
+  {
+   "commit": "1bae46d1f9",
+   "subject": "core: fix zoo**oo evaluating to 0 in ComplexInfinity._eval_power (#31502)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 346
+  },
+  {
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 583
+  },
+  {
+   "commit": "ca1d613d21",
+   "subject": "fix: preserve Fibonacci continuation in closed-form rewrites (#31563)",
+   "found": false,
+   "first": false,
+   "named": false,
+   "tokens": 596
+  },
+  {
+   "commit": "10be7e71a5",
+   "subject": "Fix/quaternion log negative real axis (#31566)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 706
+  },
+  {
+   "commit": "bdcceed1f0",
+   "subject": "ode: absorb positive rational radical coefficients into constants (#31512)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 804
+  },
+  {
+   "commit": "49caae7a91",
+   "subject": "ntheory: ignore exponents < 2 in perfect_power for Rationals (#31534)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 815
+  },
+  {
+   "commit": "041a508baa",
+   "subject": "geometry: accept Ellipse (and Circle) in centroid() (#31568)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 771
+  },
+  {
+   "commit": "df65e15594",
+   "subject": "Fix duplicate relational handling in Equivalent (#31413)",
+   "found": false,
+   "first": false,
+   "named": false,
+   "tokens": 510
+  },
+  {
+   "commit": "4d9b8994ba",
+   "subject": "geometry: direct 3D point-to-line and 2D line-to-line distances (#31519)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 631
+  },
+  {
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 750
+  },
+  {
+   "commit": "470715ed29",
+   "subject": "polys: address review of low-degree discriminant formulas",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 799
+  },
+  {
+   "commit": "5c36e94051",
+   "subject": "polys: add direct discriminant formulas for degrees 1 to 4",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 666
+  },
+  {
+   "commit": "9947afc309",
+   "subject": "matrices: honor DMNC inverse method",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 721
+  },
+  {
+   "commit": "7ccb844e66",
+   "subject": "solvers: correct determinants of empty and 1x1 matrices",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 515
+  },
+  {
+   "commit": "a4fc995acf",
+   "subject": "logic: return early in Xor._eval_simplify when result is not Xor (#31540)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 568
+  },
+  {
+   "commit": "c4dce6f98b",
+   "subject": "Fix refine_Pow crash after simplification (#31385)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 808
+  },
+  {
+   "commit": "b1d4a196f4",
+   "subject": "functions: keep Motzkin helper recurrences exact (#31516)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 811
+  },
+  {
+   "commit": "3711631beb",
+   "subject": "printing: infer SMT-LIB types across equality components (#31495)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 717
+  },
+  {
+   "commit": "456fe9de99",
+   "subject": "polys: generate linear_congruence solutions in sorted order (#31539)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 409
+  },
+  {
+   "commit": "d559de69ab",
+   "subject": "functions: fix alpha-derivative of assoc_laguerre (#31525)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 626
+  },
+  {
+   "commit": "ecf23b77c5",
+   "subject": "functions: evaluate riemann_xi at negative even integers (#31528)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 462
+  },
+  {
+   "commit": "0ffb2fb3f3",
+   "subject": "ntheory: fix multiplicity(1/q, n) ignoring the numerator of n (#31532)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 735
+  },
+  {
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 685
+  },
+  {
+   "commit": "92533cd51e",
+   "subject": "functions: do not ignore symbolic factors in mobius (#31527)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 752
+  },
+  {
+   "commit": "5e7a86c47c",
+   "subject": "functions: fix off-by-one in motzkin(n) (#31526)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 716
+  },
+  {
+   "commit": "441df24e7b",
+   "subject": "geometry: handle symbolic parallelism in line-to-line distance (#31521)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 724
+  },
+  {
+   "commit": "1f573c2aac",
+   "subject": "geometry: compute point-to-line distance directly in two dimensions (#31507)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 730
+  },
+  {
+   "commit": "0e90dfe08c",
+   "subject": "geometry: make Polygon.arbitrary_point parameter range closed, [0, 1] (#31517)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 632
+  },
+  {
+   "commit": "d8cd966f64",
+   "subject": "polys: RootSum now uses non-clashing internal symbols",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 763
+  },
+  {
+   "commit": "7c969bc4bf",
+   "subject": "exprtools: protect opaque subexpressions in _mask_nc (#31411)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 747
+  },
+  {
+   "commit": "8ad83882d2",
+   "subject": "Fix hang in complex root isolation (#31498) (#31501)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 686
+  },
+  {
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 765
+  },
+  {
+   "commit": "bcd7832bd3",
+   "subject": "polys: raise OptionError if extension is an empty iterable (#31472)",
+   "found": true,
+   "first": false,
+   "named": true,
+   "tokens": 302
+  },
+  {
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 643
+  },
+  {
+   "commit": "2c27d9e689",
+   "subject": "\ud83e\udd16 external: add __floor__ and __ceil__ to PythonMPQ (#31481)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 464
+  },
+  {
+   "commit": "d0dd2fba7a",
+   "subject": "Evaluate Mul factors once at working precision (#31448)",
+   "found": true,
+   "first": false,
+   "named": false,
+   "tokens": 735
+  },
+  {
+   "commit": "30eeff7d89",
+   "subject": "stats: return oo for divergent moments of the Zeta distribution (#31440)",
+   "found": true,
+   "first": true,
+   "named": false,
+   "tokens": 585
+  },
+  {
+   "commit": "4dff283763",
+   "subject": "polys: respect `min_degree` in `itermonomials` with no variables (#31444)",
+   "found": true,
+   "first": true,
+   "named": true,
+   "tokens": 751
+  },
+  {
+   "commit": "00b8dc1907",
+   "subject": "polys: reject non-integer degrees instead of truncating them (#31445)",
+   "found": false,
+   "first": false,
+   "named": false,
+   "tokens": 653
+  }
+ ]
+}
