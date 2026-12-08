@@ -14,7 +14,7 @@ export const TRACE = process.env.ASTROLABE_TRACE; // a file that receives every 
 export const KINDS = ["brief", "search", "read", "thought", "edit", "failure", "verify"] as const;
 export type Kind = (typeof KINDS)[number];
 /** Most characters one injection of each kind may carry, and the most for a whole session. */
-export const CAP: Record<Kind, number> = { brief: 1500, search: 400, read: 400, thought: 500, edit: 500, failure: 500, verify: 500 };
+export const CAP: Record<Kind, number> = { brief: 2800, search: 400, read: 400, thought: 500, edit: 800, failure: 900, verify: 1600 };
 /** Lines of a `context` packet the brief keeps: where the code is and what is known about it. */
 export const BRIEF_KEEP = /^(tests|test-by-name|last-changed-inside|ran-here|fails-before-any-change) {2}/;
 export const SESSION_CHARS = 24_000;

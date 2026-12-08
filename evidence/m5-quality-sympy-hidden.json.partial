@@ -175,6 +175,37 @@
     "sympy/functions/special/singularity_functions.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 6324250,
+   "turns": 72,
+   "tool_calls": 86,
+   "astrolabe_calls": 0,
+   "timed_out": true,
+   "injected": 0,
+   "seconds": 900.2,
+   "tests_edited": false,
+   "source_lines_changed": 0,
+   "neighbour_tests": [
+    "sympy/concrete/tests/test_gosper.py",
+    "sympy/simplify/tests/test_simplify.py",
+    "sympy/solvers/tests/test_recurr.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_factorial",
+    "sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint_repeated_roots",
+    "sympy/simplify/tests/test_simplify.py::test_hypersimp",
+    "sympy/solvers/tests/test_recurr.py::test_rsolve_hyper"
+   ],
+   "arm": "without",
+   "commit": "7302ca325f",
+   "subject": "Normalize hypergeometric ratios and cancel removable Gosper endpoints (#31371)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "tests\\test_gosper.py:65: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/concrete/tests/test_gosper.py::test_gosper_sum_removable_endpoint\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed, 3 deselected in 1.37s\n",
+   "files_changed": [],
+   "touched_true_source": false
   }
  ]
 }

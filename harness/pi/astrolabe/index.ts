@@ -52,6 +52,7 @@ import { join, relative, resolve } from "node:path";
 import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, NAME, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, COMMON, MEMBER, OWNS, WONDERS, ASKS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
 import type { Kind } from "./lib.ts";
 import { Loop } from "./loop.ts";
+import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
 	if (!existsSync(EXE)) return;
@@ -60,7 +61,10 @@ export default function (pi: ExtensionAPI) {
 	const off = pinned ? new Set(KINDS.filter((k) => !pinned.includes(k))) : policy();
 	let root: string | null | undefined; // undefined: not looked up; null: no index here
 	let used = 0;
-	let nudged = false;
+	let nudged = 0; // how many times the end of the run was sent back
+	let named: string[] = []; // the separate things the task asks for
+	let sawNo = false; // some command has shown a failure in this run
+	let toldRepro = false;
 	let fixedThisRun = false;
 	// The picture of the session.
 	const seen = new Set<string>(); // files the model has opened or changed
@@ -165,7 +169,9 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.on("before_agent_start", async (event: any, ctx) => {
-		nudged = false;
+		nudged = 0;
+		sawNo = false;
+		toldRepro = false;
 		fixedThisRun = false;
 		if (!on || event.messageType !== "user") return;
 		const task = String(event.prompt ?? "").trim();
@@ -189,6 +195,15 @@ export default function (pi: ExtensionAPI) {
 			const perf = body(d).filter((l) => /^ {2}(perf|heavy) /.test(l)).slice(0, 4);
 			if (perf.length) parts.push("what the parser recorded about speed in those files (signals, not measurements):", ...fresh(perf));
 		}
+		named = requirements(task);
+		// For code the task names: the kinds of arguments it was seen called with while the tests ran.
+		for (const l of sure.slice(0, 2)) {
+			const r = l.match(/\br:[0-9a-z]+\b/)?.[0];
+			const p = r ? call(ctx.cwd, "explain", { atom: r, detail: 1, budget_tokens: 420 }, 3000) : null;
+			const seenCalls = p && !p.text.includes("HAS CHANGED SINCE") ? body(p).filter((x) => /^\s+seen {2}\(/.test(x)).map((x) => x.trim().slice(0, 170)) : [];
+			if (seenCalls.length) parts.push(`kinds of input ${l.split(/\s{2,}/)[2] ?? "it"} was seen called with while the tests ran (a fix must hold for each kind):`, ...fresh(seenCalls.slice(0, 5)));
+		}
+		parts.push(REPRODUCE_FIRST);
 		const text = admit("brief", parts.join("\n"));
 		if (text) return { message: { customType: "astrolabe", content: text, display: false } };
 	});
@@ -207,6 +222,10 @@ export default function (pi: ExtensionAPI) {
 			edited.add(file);
 			changed.add(file);
 			loop.noteEdit(file);
+			if (!sawNo && !toldRepro && !/(^|\/)(tests?\/|test_)|_test\.|\.(md|rst|txt|json|toml|ya?ml)$/.test(file) && project(ctx.cwd)) {
+				toldRepro = true;
+				add = admit("edit", `[astrolabe] ${CHANGED_BEFORE_ANY_NO}`);
+			}
 			const impact = call(ctx.cwd, "impact", { files: [file], budget_tokens: 300 });
 			const lines = sections(call(ctx.cwd, "check", { files: [file], budget_tokens: 300 }), /^(usually changes too|departs from a convention)/, 2).filter((l) => ![...changed, ...seen].some((f) => l.startsWith(f)));
 			const give = [...fresh(lines), ...freshTests(sections(impact, /^tests to run/, 2))];
@@ -265,7 +284,9 @@ export default function (pi: ExtensionAPI) {
 						call(ctx.cwd, "record", { kind: "test", outcome: "fail", text: `${cmd} :: ${first}`.slice(0, 500), ...(receipt ? { atom: receipt } : {}) });
 						failing.set(cmd, receipt);
 					}
-					const give = fresh(frames);
+					const seenAt = receipt ? call(ctx.cwd, "explain", { atom: receipt, detail: 1, budget_tokens: 360 }, 3000) : null;
+					const watched = seenAt && !seenAt.text.includes("HAS CHANGED SINCE") ? body(seenAt).filter((x) => /^\s+seen {2}\(/.test(x)).map((x) => x.trim().slice(0, 170)).slice(0, 3) : [];
+					const give = [...fresh(frames), ...(watched.length ? ["calls of it that passed before your change:", ...fresh(watched)] : [])];
 					const lines = [
 						...(before.length ? [`recorded as failing here before any change (not caused by your edit): ${before.join(", ")}`] : []),
 						...(give.length ? ["the failure's stack frames are inside:", ...give] : []),
@@ -282,6 +303,7 @@ export default function (pi: ExtensionAPI) {
 			// Every check the model runs goes into the ledger; findings that were not there in the run before come back.
 			const ck = shell && !off.has("failure") ? call(ctx.cwd, "record", { command: cmd, output: out.slice(-6000), failed: FAILED.test(out) }, 3000) : null;
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
+			if (shell && (FAILED.test(out) || event.isError)) sawNo = true;
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
@@ -368,7 +390,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("agent_before_settle", async (event: any, ctx) => {
-		if (!on || nudged || !project(ctx.cwd)) return;
+		if (!on || nudged >= 3 || !project(ctx.cwd)) return;
 		const asks: string[] = [];
 		if (edited.size) {
 			const files = [...edited].filter((f) => !/(^|\/)(tests?\/|test_)|_test\./.test(f)).slice(0, 6);
@@ -380,11 +402,13 @@ export default function (pi: ExtensionAPI) {
 				);
 			}
 		}
+		if (nudged === 0 && named.length) asks.push(checklist(named));
 		const no = loop.stillNo();
 		if (no.length) asks.push(`${no.join(" ")} Fix the code and run it again, or say plainly in your answer that it still fails; do not report the work as done.`);
-		if (fixedThisRun) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");
+		if (nudged > 0 && !no.length && !edited.size) return; // sent back once already and no judge says no
+		if (fixedThisRun && nudged === 0) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");
 		if (!asks.length) return;
-		nudged = true;
+		nudged += 1;
 		const text = admit("verify", `[astrolabe] Before you finish:\n${asks.join("\n")}`);
 		if (text) return { entries: [...event.entries, { type: "custom_message", customType: "astrolabe", content: text, display: false }], continue: true };
 	});
