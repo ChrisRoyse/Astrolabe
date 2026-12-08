@@ -1,0 +1,311 @@
+{
+ "suite": "LLaDA 8B speed",
+ "model": "GSAI-ML/LLaDA-8B-Instruct (16037450386 bytes on the second host)",
+ "server": "eval/askbench/serve.py family llada with eval/askbench/masked.py: 32-token blocks, low-confidence remasking at temperature 0, stops after the block in which the reply ends; run under transformers 4.46.3 (the version the checkpoint was saved with; its code does not load under 5.27)",
+ "note": "no KV cache: every step runs the whole sequence, so speed falls as the reply grows (compare the 128-token and 1,024-token rows)",
+ "hardware": "second host RTX 5090, about 12.7 GB held by other programmes (untouched)",
+ "summary": {
+  "32 steps per block": {
+   "long_answer_tokens_per_second": [
+    10.6,
+    10.6
+   ],
+   "short_answer_tokens_per_second_after_warmup": [
+    50.0,
+    49.8
+   ]
+  },
+  "16 steps per block": {
+   "long_answer_tokens_per_second": [
+    21.1,
+    21.1
+   ],
+   "short_answer_tokens_per_second_after_warmup": [
+    87.4,
+    87.4
+   ]
+  },
+  "8 steps per block": {
+   "long_answer_tokens_per_second": [
+    42.5,
+    42.2
+   ],
+   "short_answer_tokens_per_second_after_warmup": [
+    170.0,
+    169.9
+   ]
+  }
+ },
+ "runs": [
+  {
+   "file": "llada-v2-32w.json",
+   "steps_per_block": 32,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "first request after server start (warm-up)",
+   "prompt_tokens": 22,
+   "completion_tokens": 126,
+   "seconds": 2.732,
+   "tokens_per_second": 46.1,
+   "positions_generated": 128,
+   "positions_per_second": 46.9,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, accepts two parame"
+  },
+  {
+   "file": "llada-v2-32a.json",
+   "steps_per_block": 32,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 126,
+   "seconds": 2.518,
+   "tokens_per_second": 50.0,
+   "positions_generated": 128,
+   "positions_per_second": 50.8,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, accepts two parame"
+  },
+  {
+   "file": "llada-v2-32b.json",
+   "steps_per_block": 32,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 126,
+   "seconds": 2.529,
+   "tokens_per_second": 49.8,
+   "positions_generated": 128,
+   "positions_per_second": 50.6,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, accepts two parame"
+  },
+  {
+   "file": "llada-v2-32c512.json",
+   "steps_per_block": 32,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 512,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 173,
+   "seconds": 9.725,
+   "tokens_per_second": 17.8,
+   "positions_generated": 192,
+   "positions_per_second": 19.7,
+   "peak_vram_mib": 16195,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    \"\"\"\n    This function takes two numbers and returns their sum.\n\n    Parameters:\n    a (int, float): The first number.\n    b (int, float): The second number.\n\n"
+  },
+  {
+   "file": "llada-v2-32L1.json",
+   "steps_per_block": 32,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 96.293,
+   "tokens_per_second": 10.6,
+   "positions_generated": 1024,
+   "positions_per_second": 10.6,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a Binary Search Tree (BST) class with methods for insertion, deletion, searching, and in-order traversal. Each method is accompanied by a docstring to explain its functionality.\n\n```python\n# binary_search_tree.py\n\nclass TreeNode:\n    def __init__("
+  },
+  {
+   "file": "llada-v2-32L2.json",
+   "steps_per_block": 32,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 96.834,
+   "tokens_per_second": 10.6,
+   "positions_generated": 1024,
+   "positions_per_second": 10.6,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a Binary Search Tree (BST) class with methods for insertion, deletion, searching, and in-order traversal. Each method is accompanied by a docstring to explain its functionality.\n\n```python\n# binary_search_tree.py\n\nclass TreeNode:\n    def __init__("
+  },
+  {
+   "file": "llada-v2-16w.json",
+   "steps_per_block": 16,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "first request after server start (warm-up)",
+   "prompt_tokens": 22,
+   "completion_tokens": 111,
+   "seconds": 1.501,
+   "tokens_per_second": 73.9,
+   "positions_generated": 128,
+   "positions_per_second": 85.3,
+   "peak_vram_mib": 15545,
+   "answer_head": "Here's a simple a Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2"
+  },
+  {
+   "file": "llada-v2-16a.json",
+   "steps_per_block": 16,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 111,
+   "seconds": 1.27,
+   "tokens_per_second": 87.4,
+   "positions_generated": 128,
+   "positions_per_second": 100.8,
+   "peak_vram_mib": 15545,
+   "answer_head": "Here's a simple a Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2"
+  },
+  {
+   "file": "llada-v2-16b.json",
+   "steps_per_block": 16,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 111,
+   "seconds": 1.27,
+   "tokens_per_second": 87.4,
+   "positions_generated": 128,
+   "positions_per_second": 100.8,
+   "peak_vram_mib": 15545,
+   "answer_head": "Here's a simple a Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2"
+  },
+  {
+   "file": "llada-v2-16c512.json",
+   "steps_per_block": 16,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 512,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 164,
+   "seconds": 4.924,
+   "tokens_per_second": 33.3,
+   "positions_generated": 192,
+   "positions_per_second": 39.0,
+   "peak_vram_mib": 16195,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    \"\"\"\n    This function takes two numbers and returns their sum.\n\n    Parameters:\n    a (int or float) - The first number.\n    b (int or float) - The second num"
+  },
+  {
+   "file": "llada-v2-16L1.json",
+   "steps_per_block": 16,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 48.377,
+   "tokens_per_second": 21.1,
+   "positions_generated": 1024,
+   "positions_per_second": 21.2,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a Binary Search Tree (BST) class with methods for insertion, deletion, searching, and in-order traversal. Each method is documented by a docstring,\n\n```python\n# binary_search_tree.py\n\nclass TreeNode:\n    def __init__(self, key):\n        self.key ="
+  },
+  {
+   "file": "llada-v2-16L2.json",
+   "steps_per_block": 16,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 48.48,
+   "tokens_per_second": 21.1,
+   "positions_generated": 1024,
+   "positions_per_second": 21.1,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a Binary Search Tree (BST) class with methods for insertion, deletion, searching, and in-order traversal. Each method is documented by a docstring,\n\n```python\n# binary_search_tree.py\n\nclass TreeNode:\n    def __init__(self, key):\n        self.key ="
+  },
+  {
+   "file": "llada-v2-8w.json",
+   "steps_per_block": 8,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "first request after server start (warm-up)",
+   "prompt_tokens": 22,
+   "completion_tokens": 108,
+   "seconds": 0.861,
+   "tokens_per_second": 125.5,
+   "positions_generated": 128,
+   "positions_per_second": 148.7,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! a is a simple Python function that adds two numbers:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2`, and returns t"
+  },
+  {
+   "file": "llada-v2-8a.json",
+   "steps_per_block": 8,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 108,
+   "seconds": 0.635,
+   "tokens_per_second": 170.0,
+   "positions_generated": 128,
+   "positions_per_second": 201.5,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! a is a simple Python function that adds two numbers:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2`, and returns t"
+  },
+  {
+   "file": "llada-v2-8b.json",
+   "steps_per_block": 8,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 128,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 108,
+   "seconds": 0.636,
+   "tokens_per_second": 169.9,
+   "positions_generated": 128,
+   "positions_per_second": 201.3,
+   "peak_vram_mib": 15545,
+   "answer_head": "Certainly! a is a simple Python function that adds two numbers:\n\n```python\ndef add_two_numbers(num1, num2):\n    return num1 + num2\n\n# Example usage:\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function, `add_two_numbers`, takes two parameters, `num1` and `num2`, and returns t"
+  },
+  {
+   "file": "llada-v2-8c512.json",
+   "steps_per_block": 8,
+   "prompt": "short (add two numbers)",
+   "max_tokens": 512,
+   "note": "",
+   "prompt_tokens": 22,
+   "completion_tokens": 91,
+   "seconds": 1.226,
+   "tokens_per_second": 74.2,
+   "positions_generated": 96,
+   "positions_per_second": 78.3,
+   "peak_vram_mib": 16195,
+   "answer_head": "Certainly! Below is a simple Python function that takes two numbers as input and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b function takes two numbers and returns their sum.\n\nYou Example usage:\nprint add_two_numbers(3, 5))  # Output: 8\n```\n\nYou can call this function w"
+  },
+  {
+   "file": "llada-v2-8L1.json",
+   "steps_per_block": 8,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 24.065,
+   "tokens_per_second": 42.5,
+   "positions_generated": 1024,
+   "positions_per_second": 42.6,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a binary search tree (BST) class with methods for insertion, deletion, search, and in-order traversal. Each method is a classstring to describe its functionality, and an example usage section demonstrates how to use the class.\n\n```\n    def __init_"
+  },
+  {
+   "file": "llada-v2-8L2.json",
+   "steps_per_block": 8,
+   "prompt": "long (BST module)",
+   "max_tokens": 1024,
+   "note": "",
+   "prompt_tokens": 48,
+   "completion_tokens": 1022,
+   "seconds": 24.222,
+   "tokens_per_second": 42.2,
+   "positions_generated": 1024,
+   "positions_per_second": 42.3,
+   "peak_vram_mib": 17105,
+   "answer_head": "Sure! Below is a complete Python module implementing a binary search tree (BST) class with methods for insertion, deletion, search, and in-order traversal. Each method is a classstring to describe its functionality, and an example usage section demonstrates how to use the class.\n\n```\n    def __init_"
+  }
+ ]
+}
