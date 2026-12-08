@@ -244,7 +244,9 @@ def one(root, task, python, arm, idx, after=None):
         task["src_layout"] = os.path.isdir(os.path.join(tree, "src"))
         if arm != "without":
             r = subprocess.run([BIN, "ensure", tree], capture_output=True, text=True, encoding="utf-8")
-            project = r.stdout.strip().split(" ")[1] if r.returncode == 0 and r.stdout.startswith("indexed") else None
+            # "indexed <name> ...", "re-indexed <name> ...", or "index of <name> is current"
+            named = re.match(r"(?:indexed|re-indexed) (\S+)|index of (\S+) is current", r.stdout.strip()) if r.returncode == 0 else None
+            project = (named.group(1) or named.group(2)) if named else None
         seen = observe_for(project, tree, task, python) if OBSERVE and arm == "copilot" and project else {}
         used = agent(tree, prompt(task, python), AGENT_WITHOUT if arm == "without" else AGENT_WITH, arm == "copilot", f"{task['commit'][:10]}-{arm}")
         changed = [l[3:] for l in git(tree, "status", "--porcelain").split("\n") if l.strip()]

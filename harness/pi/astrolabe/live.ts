@@ -12,9 +12,9 @@
  *            (callers, tests and history across files)
  *
  * A newer request for the same kind of job replaces an older one that has not started. Jobs
- * die with the session.
+ * die with the session, and never hold its process open.
  */
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 
 type Job = { kind: "overlay" | "observe" | "full"; args: string[] };
 
@@ -58,7 +58,7 @@ export class Live {
 	constructor(exe: string, enabled: boolean) {
 		this.exe = exe;
 		this.enabled = enabled;
-		process.on("exit", () => this.running?.kill());
+		process.on("exit", () => this.stop());
 	}
 
 	private push(job: Job) {
@@ -72,6 +72,7 @@ export class Live {
 		const job = this.queue.shift()!;
 		try {
 			this.running = spawn(this.exe, job.args, { stdio: "ignore", windowsHide: true });
+			this.running.unref(); // a job never keeps the agent's process alive
 			this.counts[job.kind] += 1;
 			const done = () => {
 				this.running = null;
@@ -95,8 +96,13 @@ export class Live {
 		if (tests) this.push({ kind: "observe", args: ["observe", root, ...tests] });
 	}
 
+	/** Ends the running job and everything it started (the indexer, a test run). */
 	stop() {
 		this.queue = [];
-		this.running?.kill();
+		const pid = this.running?.pid;
+		if (!pid) return;
+		if (process.platform === "win32") spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { stdio: "ignore", windowsHide: true });
+		else this.running?.kill();
+		this.running = null;
 	}
 }

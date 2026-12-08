@@ -194,6 +194,7 @@ export default function (pi: ExtensionAPI) {
 		// An earlier attempt at this task, whole, with any verdict that came from outside it.
 		const was = before(ctx.cwd, session, task);
 		const earlier = was ? admit("episode", was) : null;
+		if (earlier) for (const n of earlier.match(/[A-Za-z_][\w.]{4,60}/g) ?? []) told.add(`recall:${n}`); // what the account names is not recalled again piece by piece
 		const attempt = earlier ? { message: { customType: "astrolabe", content: earlier, display: false } } : undefined;
 		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 700 });
 		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return attempt;
@@ -329,7 +330,7 @@ export default function (pi: ExtensionAPI) {
 			const news = ck && !add ? fresh(body(ck).filter((l) => l.startsWith("  new  ")).map((l) => l.trim().slice(5, 200))) : [];
 			if (shell && (FAILED.test(out) || event.isError)) sawNo = true;
 			if (shell) turnTests = observeOf(String(input.command ?? "")) ?? turnTests;
-			if (ck) turnChecked = true;
+			if (ck && /^check \w+ (pass|fail)/m.test(ck.text)) turnChecked = true;
 			const judged = ck ? loop.noteCheck(ck.text) : undefined;
 			if (judged && !add) add = admit("failure", `[astrolabe] ${judged}`);
 			// The same kind of failure, closed here before: the change that closed it.
@@ -390,7 +391,7 @@ export default function (pi: ExtensionAPI) {
 		const shown = (event.toolResults as any[]).map((r) => textOf(r?.content)).join("\n");
 		const picture = { told, seen, changed, session, fresh, freshTests, card };
 		const found = off.has("thought") ? [] : answers(ctx.cwd, said, shown, picture);
-		const met = off.has("recall") ? [] : recall(ctx.cwd, said, picture);
+		const met = off.has("recall") || (by.recall?.n ?? 0) >= 3 ? [] : recall(ctx.cwd, said, picture); // at most three times in a session
 		const texts = [
 			found.length ? admit("thought", `[astrolabe] From the index, on what you are working out:\n${found.join("\n")}`) : null,
 			met.length ? admit("recall", `[astrolabe] From memory: earlier sessions met these (what was said and seen then, not checked now):\n${met.join("\n")}`) : null,
@@ -412,7 +413,7 @@ export default function (pi: ExtensionAPI) {
 			}
 		}
 		if (nudged === 0 && named.length) asks.push(checklist(named));
-		const no = loop.stillNo();
+		const no = loop.stillNo((f) => existsSync(resolve(ctx.cwd, f)));
 		if (no.length) asks.push(`${no.join(" ")} Fix the code and run it again, or say plainly in your answer that it still fails; do not report the work as done.`);
 		if (nudged > 0 && !no.length && !edited.size) return; // sent back once already and no judge says no
 		if (fixedThisRun && nudged === 0) asks.push("A failing command now passes. Call `record` once with kind `bug`, outcome `fixed`, the atom you fixed and one sentence on the cause, so a later session starts knowing it.");

@@ -12,7 +12,8 @@
  * that ended, never that it was right. Only a verdict from outside says that.
  */
 import { execFileSync } from "node:child_process";
-import { call, body } from "./lib.ts";
+import { appendFileSync } from "node:fs";
+import { TRACE, call, body } from "./lib.ts";
 
 function diff(cwd: string): string {
 	try {
@@ -41,7 +42,12 @@ export function keep(cwd: string, session: string, task: string, finished: boole
 
 /** Earlier attempts at this task, as lines for the brief; empty when none is remembered. */
 export function before(cwd: string, session: string, task: string): string | null {
-	const p = call(cwd, "history", { task: task.slice(0, 900), session, budget_tokens: 900 }, 4000);
+	const p = call(cwd, "history", { task: task.slice(0, 900), session, budget_tokens: 900 }, 10_000);
+	if (TRACE) {
+		try {
+			appendFileSync(TRACE, `${JSON.stringify({ at: Date.now(), asked: "earlier attempts", answer: p ? p.text.split(String.fromCharCode(10))[0] : "no answer (the call failed or timed out)" })}${String.fromCharCode(10)}`);
+		} catch {}
+	}
 	if (!p || p.status !== "exact" || p.items === 0) return null;
 	const lines = body(p);
 	const failed = lines.some((l) => /verdict from outside the session\s+.*\b(fail|failed|FAILED|not solved|rejected)\b/.test(l));

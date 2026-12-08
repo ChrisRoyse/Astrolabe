@@ -20,6 +20,8 @@ export type Picture = {
 };
 
 const named = (s: string) => [...s.matchAll(NAME)].map((m) => (m[1] ?? m[2] ?? "").replace(/[.:]+$/, "")).filter((n) => n.length >= 5 && !COMMON.has(n));
+/** Names specific enough to recall by: written in backticks, with a dot or an underscore in them, or a test or an error. */
+const specific = (s: string) => [...s.matchAll(/`([A-Za-z_][\w.:]{5,60})`/g)].map((m) => m[1].replace(/[.:]+$/, "")).filter((n) => /[._]|Error$/.test(n) && !COMMON.has(n));
 
 /** What one exact lookup answers about a question in the turn's reasoning. */
 export function answers(cwd: string, said: string, shown: string, s: Picture): string[] {
@@ -82,13 +84,13 @@ export function answers(cwd: string, said: string, shown: string, s: Picture): s
 export function recall(cwd: string, said: string, s: Picture): string[] {
 	const out: string[] = [];
 	let looked = 0;
-	for (const thing of [...new Set(named(said))]) {
+	for (const thing of [...new Set(specific(said))]) {
 		if (out.length >= 2 || looked >= 3) break;
 		if (s.told.has(`recall:${thing}`)) continue;
 		s.told.add(`recall:${thing}`);
 		looked += 1;
 		const p = call(cwd, "history", { recall: thing, session: s.session, budget_tokens: 300 }, 3000);
-		const met = p && p.status === "exact" ? s.fresh(body(p).filter((l) => l.startsWith("met before")).map((l) => l.slice(0, 330))).slice(0, 2) : [];
+		const met = p && p.status === "exact" ? s.fresh(body(p).filter((l) => l.startsWith("met before")).map((l) => l.slice(0, 300))).slice(0, 1) : [];
 		if (met.length) out.push(`\`${thing}\`:\n${met.join("\n")}`);
 	}
 	return out;

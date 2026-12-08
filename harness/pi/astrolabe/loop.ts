@@ -58,9 +58,14 @@ export class Loop {
 	}
 
 	/** Checks whose newest run failed, as sentences for the end of a run. */
-	stillNo(): string[] {
+	stillNo(exists: (file: string) => boolean = () => true): string[] {
 		const out: string[] = [];
-		for (const [cmd, e] of this.last) if (!e.pass) out.push(`The newest run of \`${cmd}\` failed${e.findings ? ` (${e.findings} finding${e.findings === 1 ? "" : "s"}${e.first ? `, such as ${e.first}` : ""})` : ""} and it has not passed since.`);
+		for (const [cmd, e] of this.last) {
+			// A scratch script the agent has since deleted cannot be run again: its last answer is not a standing "no".
+			const scripts = [...cmd.matchAll(/(?:^|[\s"'])([\w./:\-]+\.(?:py|js|ts|sh|rb))(?=["'\s]|$)/g)].map((m) => m[1]);
+			if (scripts.length && scripts.some((f) => !exists(f))) continue;
+			if (!e.pass) out.push(`The newest run of \`${cmd}\` failed${e.findings ? ` (${e.findings} finding${e.findings === 1 ? "" : "s"}${e.first ? `, such as ${e.first}` : ""})` : ""} and it has not passed since.`);
+		}
 		this.counts.endedOnNo = out.length;
 		return out.slice(0, 3);
 	}
