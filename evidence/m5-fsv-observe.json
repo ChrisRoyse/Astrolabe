@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "check": "the tests run under the observer and a report is stored",
+      "measured": "observed fsv-observe-45828: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0) ",
+      "threshold": "exit 0, pytest exit 0",
+      "verdict": "met"
+    },
+    {
+      "check": "the functions the tests reached are stored, the unreached one is not",
+      "measured": [
+        "Shape",
+        "Square",
+        "Square.__init__",
+        "Square.area",
+        "scale",
+        "total"
+      ],
+      "threshold": "scale, Square.area, total; not unused, not Shape.area",
+      "verdict": "met"
+    },
+    {
+      "check": "a stored example holds the arguments and the result",
+      "measured": "[{\"args\":\"3, 2\",\"returned\":\"6\",\"returned_type\":\"int\",\"test\":\"test_calc.py::test_scale\",\"types\":\"int, int\"},{\"args\":\"3.5, -1\",\"raised\":\"ValueError: negative factor\",\"test\":\"test_calc.py::test_scale_refuses\",\"types\":\"float, int\"}]",
+      "threshold": "args 3, 2 returned 6",
+      "verdict": "met"
+    },
+    {
+      "check": "explain shows the call that returned",
+      "measured": [
+        "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+        "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
+        "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
+      ],
+      "threshold": "seen  (3, 2 : int, int) -> 6  [test_scale]",
+      "verdict": "met"
+    },
+    {
+      "check": "explain shows the call that raised",
+      "measured": [
+        "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+        "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
+        "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
+      ],
+      "threshold": "raised ValueError: negative factor",
+      "verdict": "met"
+    },
+    {
+      "check": "the observation is marked as current",
+      "measured": "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+      "threshold": "text unchanged since, 2 tests",
+      "verdict": "met"
+    },
+    {
+      "check": "a function no test reached has no observation lines",
+      "measured": [],
+      "threshold": [],
+      "verdict": "met"
+    },
+    {
+      "check": "the caller that really ran the method is recorded",
+      "measured": [
+        "seen running (tests run 2026-12-08; text unchanged since): reached by 1 test, 2 calls watched",
+        "seen called from  calc.py:15",
+        "seen  (self=<calc.Square object at 0x0000023D8B66C1A0> : Square) -> 4 (int)  [test_total]"
+      ],
+      "threshold": "seen called from calc.py:15",
+      "verdict": "met"
+    },
+    {
+      "check": "text that only moved is still current",
+      "measured": "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+      "threshold": "text unchanged since",
+      "verdict": "met"
+    },
+    {
+      "check": "changed text is flagged, and the old result is not presented as current",
+      "measured": "seen running (tests run 2026-12-08; THE TEXT HAS CHANGED SINCE, so this may no longer hold): reached by 2 tests, 2 calls watched",
+      "threshold": "THE TEXT HAS CHANGED SINCE",
+      "verdict": "met"
+    },
+    {
+      "check": "observing again after the change succeeds",
+      "measured": "observed fsv-observe-45828: 6 functions, 9 example calls, test run 0.1 s (pytest exit 0) ",
+      "threshold": "exit 0, pytest exit 0",
+      "verdict": "met"
+    },
+    {
+      "check": "after observing again the new result replaces the old",
+      "measured": [
+        "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+        "seen called from  test_calc.py:11, test_calc.py:6",
+        "seen  (3, 2 : int, int) -> 7 (int)  [test_scale]",
+        "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
+      ],
+      "threshold": "current, -> 7, no -> 6",
+      "verdict": "met"
+    },
+    {
+      "check": "probe files are removed",
+      "measured": false,
+      "threshold": false,
+      "verdict": "met"
+    }
+  ],
+  "detail": {
+    "audits": [
+      {
+        "action": "astrolabe observe -- test_calc.py",
+        "after": {
+          "rows": [
+            "Shape",
+            "Square",
+            "Square.__init__",
+            "Square.area",
+            "scale",
+            "total"
+          ],
+          "said": "observed fsv-observe-45828: 6 functions, 7 example calls, test run 0.1 s (pytest exit 0)"
+        },
+        "before": "no observations file",
+        "step": "observe"
+      },
+      {
+        "action": "explain scale",
+        "after": "status exact · 1 items · 144 tok · index 62eaf0b.1 (clean)\nFunction  calc.py:18-21  scale(x, k)  r:c\n   seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched\n   seen called from  test_calc.py:11, test_calc.py:6\n   seen  (3, 2 : int, int) -> 6 (int)  [test_scale]\n   seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]\nnext  trace from=r:c · open r=r:c\n",
+        "step": "explain a reached function"
+      },
+      {
+        "action": "explain Square.area",
+        "after": "status exact · 1 items · 122 tok · index 62eaf0b.1 (clean)\nMethod  calc.py:10-11  Square.area(self)  r:a\n   seen running (tests run 2026-12-08; text unchanged since): reached by 1 test, 2 calls watched\n   seen called from  calc.py:15\n   seen  (self=<calc.Square object at 0x0000023D8B66C1A0> : Square) -> 4 (int)  [test_total]\nnext  trace from=r:a · open r=r:a\n",
+        "before": "total() calls s.area() on a Shape; the tests pass Square",
+        "step": "a call through the parent type"
+      },
+      {
+        "action": "return x * k + 1, then explain scale",
+        "after": [
+          "seen running (tests run 2026-12-08; THE TEXT HAS CHANGED SINCE, so this may no longer hold): reached by 2 tests, 2 calls watched",
+          "seen called from  test_calc.py:11, test_calc.py:6",
+          "seen  (3, 2 : int, int) -> 6 (int)  [test_scale]",
+          "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
+        ],
+        "before": "return x * k",
+        "step": "change the function"
+      },
+      {
+        "action": "astrolabe observe, then explain scale",
+        "after": [
+          "seen running (tests run 2026-12-08; text unchanged since): reached by 2 tests, 2 calls watched",
+          "seen called from  test_calc.py:11, test_calc.py:6",
+          "seen  (3, 2 : int, int) -> 7 (int)  [test_scale]",
+          "seen  (3.5, -1 : float, int) raised ValueError: negative factor  [test_scale_refuses]"
+        ],
+        "step": "observe again"
+      }
+    ],
+    "python": "C:/Users/hotra/.cache/astrolabe/solve/venv-sympy/Scripts/python.exe",
+    "source": "rows of the observations file read directly; packets from the server; output of `astrolabe observe`"
+  },
+  "probe": "observe",
+  "version": "0.1.0"
+}

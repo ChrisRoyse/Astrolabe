@@ -119,6 +119,16 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     if text.len() > cap {
         return Err(Fail::new("over_budget", format!("budget_tokens {budget} cannot hold even the name line"), "raise budget_tokens"));
     }
+    if level >= 1 && matches!(a.label.as_str(), "Function" | "Method") && !a.file.is_empty() {
+        if let Some(seen) = crate::observed::about(&ctx.p.name, &ctx.p.root, &a.file, &a.qn, a.start)? {
+            for l in crate::observed::lines(&seen, if level >= 2 { 6 } else { 3 }) {
+                if text.len() + l.len() < cap {
+                    text.push_str(&l);
+                    text.push('\n');
+                }
+            }
+        }
+    }
     if level >= 2 {
         for n in crate::notes::about(&ctx.p.name, &a.full(), 3)? {
             let l = format!("   note  {} {} {}  {}  n:{}\n", crate::notes::day(n.at), n.kind, n.outcome, n.text, n.id);

@@ -14,6 +14,8 @@ mod lease;
 mod mcp;
 mod mined;
 mod notes;
+mod observe;
+mod observed;
 mod os;
 mod packet;
 mod pathkind;
@@ -31,6 +33,7 @@ astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
 astrolabe forget <project>               delete a project's index and sidecar
+astrolabe observe <project> --python <exe> [-- <pytest args>]   run the tests and record what the code did (Python)
 astrolabe projects                       list indexed projects
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
 astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard, enrich, history)
@@ -89,6 +92,7 @@ fn main() {
             .and_then(|n| enrich_project(n)).map(|v| v.to_string()),
         "forget" => rest.first().ok_or_else(|| Fail::new("bad_args", "usage: astrolabe forget <project>", "name an indexed project"))
             .and_then(|n| forget(n)),
+        "observe" => observe::run(rest),
         "projects" => projects(),
         "call" => call(rest),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),

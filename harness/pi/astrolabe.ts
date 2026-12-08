@@ -407,13 +407,15 @@ export default function (pi: ExtensionAPI) {
 			for (const ref of pairs.slice(0, 3)) {
 				if (told.has(`member:${ref}`) || answers.length >= 1) continue;
 				told.add(`member:${ref}`);
-				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 200 }, 3000);
+				const p = call(ctx.cwd, "explain", { atom: ref, detail: 1, budget_tokens: 320 }, 3000);
 				if (!p || p.status !== "exact" || !/^(Method|Function) /m.test(p.text)) continue;
-				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /has no method|^(Method|Function) /.test(l));
+				// With the place: calls of it that were watched while the tests ran, unless its text has changed since.
+				const stale = p.text.includes("HAS CHANGED SINCE");
+				const lines = body(p).map((l) => l.replace(/\s+/g, " ").trim().slice(0, 230)).filter((l) => /has no method|^(Method|Function) /.test(l) || (!stale && /^seen \(/.test(l)));
 				// A method defined right where the model said, in a file it has open, is not news.
 				const inherited = lines.some((l) => l.includes("has no method"));
 				const where = lines.map((l) => l.match(/^\w+ ([\w./@+-]+):\d+/)?.[1]).find(Boolean);
-				if (!inherited && where && seen.has(where) && shown.includes(`def ${ref.split(".")[1]}`)) continue;
+				if (!inherited && where && seen.has(where) && shown.includes(`def ${ref.split(".")[1]}`) && !lines.some((l) => l.startsWith("seen ("))) continue;
 				const give = fresh(lines);
 				if (give.length) answers.push(give.join("\n"));
 			}

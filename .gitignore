@@ -2,3 +2,4 @@
 *.astro.db
 *.vec
 __pycache__/
+/target-*/

@@ -7,6 +7,7 @@ mod enrichprobe;
 mod guard;
 mod historyprobe;
 mod manifest;
+mod observeprobe;
 mod openprobe;
 
 use crate::fail::{io, Fail, Res};
@@ -26,7 +27,8 @@ pub fn run(args: &[String]) -> i32 {
         "enrich" => enrichprobe::run(rest),
         "history" => historyprobe::run(),
         "diagnose" => diagnoseprobe::run(),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose")),
+        "observe" => observeprobe::run(rest),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe")),
     };
     match result {
         Ok(record) => {
