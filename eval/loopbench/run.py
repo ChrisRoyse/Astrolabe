@@ -138,6 +138,11 @@ def fresh_tree(task):
         tar = subprocess.run(["git", "-C", task["repo"], "archive", "--format=tar", task["commit"] + "~1"], capture_output=True, check=True).stdout
         tarfile.open(fileobj=io.BytesIO(tar)).extractall(TREE)
     vault.write_tree(TREE, task["files"])
+    release = os.path.join(TREE, "sympy", "release.py")
+    if os.path.exists(release) and "sympy._version" in open(release, encoding="utf-8").read():
+        # An export has no tags, and this library refuses to import without a version: give it the
+        # module an installed copy has. Part of the tree as given, so it is in no diff.
+        vault.write_tree(TREE, {"sympy/_version.py": '__version__ = "0+loopbench"\n__commit_id__ = None\n'})
     for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=loopbench", "-c", "user.email=loopbench@localhost", "commit", "-q", "-m", "the repository as given"]):
         subprocess.run(["git", "-C", TREE, *args], capture_output=True)
 
@@ -275,6 +280,28 @@ def summarize(rows, attempts):
     return table
 
 
+def check(python):
+    """Before any agent runs: each real task's tests must fail as given by assertion (not by a
+    broken run) and pass with the commit's own source. A task that does not is not a task."""
+    wanted = [w for w in os.environ.get("LB_TASKS", "").split(",") if w]
+    bad = 0
+    for name, t in real_tasks(os.environ["LB_SOURCE"], wanted).items():
+        fresh_tree(t)
+        vault.write_tree(TREE, from_clone(t, t["commit"], t["test_side"]))
+        before, tail = vault.run_tests(python, TREE, t["tests"], timeout=900)
+        src = subprocess.run(["git", "-C", t["repo"], "diff", "--name-only", t["commit"] + "~1", t["commit"]], capture_output=True, text=True).stdout.split()
+        vault.write_tree(TREE, from_clone(t, t["commit"], src))
+        after, tail2 = vault.run_tests(python, TREE, t["tests"], timeout=900)
+        ok = bool(before) and not any("broke" in f or "did not finish" in f for f in before) and not after
+        bad += not ok
+        print("ok " if ok else "BAD", name, "| as given:", before[:4], "| with the commit:", after[:4], flush=True)
+        if not ok:
+            print((tail if not before or "broke" in before[0] else tail2)[-900:])
+    remove_tree()
+    print(f"{bad} bad")
+    return bad
+
+
 def main(python, out, attempts, repeats):
     source = os.environ.get("LB_SOURCE", "")
     wanted = [w for w in os.environ.get("LB_TASKS", "").split(",") if w]
@@ -315,4 +342,6 @@ def main(python, out, attempts, repeats):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "check":
+        sys.exit(1 if check(sys.argv[2]) else 0)
     main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 3, int(sys.argv[4]) if len(sys.argv) > 4 else 1)

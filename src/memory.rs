@@ -121,6 +121,7 @@ pub fn verdict(project: &str, text: &str) -> Res<bool> {
     let session: Option<String> = con.query_row("select session from moments where kind = 'episode' and project = ?1 order by rowid desc limit 1", params![project], |r| r.get(0)).ok();
     let Some(session) = session else { return Ok(false) };
     add(project, &session, "verdict", "", text)?;
+    crate::track::settle(project, &session, text)?;
     Ok(true)
 }
 

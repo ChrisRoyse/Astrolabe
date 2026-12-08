@@ -54,8 +54,11 @@ fn experience(args: &Value, text: &str) -> Res<String> {
         let tied = crate::memory::verdict(&ctx.p.name, &text)?;
         return Ok(Packet::new(if tied { Status::Exact } else { Status::NotInIndex }, usize::from(tied), &ctx.p.generation, if tied { "verdict kept with the newest attempt\n" } else { "no attempt is remembered here to tie a verdict to\n" }.to_string()).render());
     }
-    crate::memory::add(&ctx.p.name, args["session"].as_str().unwrap_or(""), args["kind"].as_str().unwrap_or("turn"), args["keys"].as_str().unwrap_or(""), &text)?;
-    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, "remembered\n".to_string()).render())
+    let session = args["session"].as_str().unwrap_or("");
+    crate::memory::add(&ctx.p.name, session, args["kind"].as_str().unwrap_or("turn"), args["keys"].as_str().unwrap_or(""), &text)?;
+    // The account of an attempt: forecast how a judge it did not write will find it, and say what the record holds.
+    let record = if args["kind"].as_str() == Some("episode") { crate::track::note(&ctx.p.name, session, &text)? } else { String::new() };
+    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, format!("remembered\n{record}{}", if record.is_empty() { "" } else { "\n" })).render())
 }
 
 pub fn call(args: &Value) -> Res<String> {

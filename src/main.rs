@@ -32,6 +32,7 @@ mod risks;
 mod session;
 mod sidecar;
 mod tools;
+mod track;
 mod verdict;
 
 use fail::{Fail, Res};
@@ -106,6 +107,7 @@ fn main() {
         "observe" => observe::run(rest),
         "live" => live::run(rest),
         "verdict" => verdict::run(rest),
+        "track" => track::report(),
         "projects" => projects(),
         "call" => call(rest),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),

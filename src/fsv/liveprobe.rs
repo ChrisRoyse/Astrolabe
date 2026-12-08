@@ -105,12 +105,37 @@ the change it made:
     let rec_path = rec.to_string_lossy().to_string();
     let (c1, said1, _) = run_self(&["fsv", "remember", &rec_path], &[])?;
     let (_, _, _) = run_self(&["fsv", "remember", &rec_path], &[])?;
+    // 5. The track record: attempts that ended in one state, each judged from outside; the next attempt in that state is told the count.
+    let own_state = "done, only checks it wrote itself passed";
+    let judged = || -> (i64, i64) {
+        rusqlite::Connection::open(paths::root().unwrap().join("side").join("track.db")).ok()
+            .and_then(|c| c.query_row("select count(*), coalesce(sum(outcome), 0) from attempts where state = ?1 and outcome is not null", rusqlite::params![own_state], |r| Ok((r.get(0)?, r.get(1)?))).ok())
+            .unwrap_or((0, 0))
+    };
+    let (n0, yes0) = judged();
+    let account = |state: &str| format!("task: track
+state: {state}
+files changed: app.py
+its own checks, newest run of each: `python check_it.py` passed [a check the session wrote itself]");
+    let done = "the session finished and reported its work as done";
+    for k in 0..5 {
+        s.call("record", json!({"project": name, "experience": account(done), "session": format!("track-{k}"), "kind": "episode", "keys": format!("track record probe task number {k}")}))?;
+        s.call("record", json!({"project": name, "experience": if k == 0 { "the project's own tests passed afterwards" } else { "the project's own tests failed afterwards: FAILED t.py::test_x" }, "kind": "verdict"}))?;
+    }
+    let open_still = s.call("record", json!({"project": name, "experience": account("the session was still working when this was last written (it may have been stopped)"), "session": "track-next", "kind": "episode", "keys": "track record probe task next"}))?;
+    let (n1, yes1) = judged();
+    let (tc, tsaid, _) = run_self(&["track"], &[])?;
+    let want = format!("Recorded here: of {} earlier attempts that ended as this one stands ({own_state}), a judge the attempt did not write agreed afterwards with {}.", n0 + 5, yes0 + 1);
+    audits.push(json!({"step": "the track record", "action": "five attempts end done with only their own checks passing; one is judged right and four wrong from outside; a sixth, still open, keeps its account", "before": {"judged": n0, "right": yes0}, "after": {"judged": n1, "right": yes1, "said": open_still, "report": tsaid}}));
+    checks.push(check("an attempt is told how attempts that ended as it stands were judged from outside", (n1, yes1) == (n0 + 5, yes0 + 1) && open_still.contains(&want), json!(open_still.lines().nth(2)), json!(want)));
+    checks.push(check("the layer's forecasts are scored beside the attempt's own claim", tc == 0 && tsaid.contains("Brier score, lower is better: the layer") && tsaid.contains(own_state), json!(tsaid.lines().rev().take(2).collect::<Vec<_>>()), json!("a table by state and three Brier scores")));
     let seen = s.call("history", json!({"project": name2, "recall": "zzprobe widget", "session": "x"}))?;
     checks.push(check("a kept verification record is remembered, once, with what was missed", c1 == 0 && said1.contains("remembered 1") && seen.matches("met before").count() == 1 && seen.contains("1 of 2 checks met") && seen.contains("missed: the widget count is exact"), json!([said1.trim(), seen]), json!("remembered 1; one row; 1 of 2 checks met; the missed check")));
     s.stop();
     audits.push(json!({"step": "remember and recall", "action": "record experience in session one; recall from sessions two, one, and another project", "after": {"kept": kept, "other_session": other, "same_session": own, "other_project": far}}));
     checks.push(check("a moment is found from another session by a name it holds", other.contains("met before") && other.contains("because helper adds one"), json!(other), json!("met before ... because helper adds one")));
-    checks.push(check("it is not handed back to the session that lived it", own.starts_with("status not_in_index"), json!(own.lines().next()), json!("status not_in_index")));
+    // Other projects' sessions may hold the same word in the shared memory; what must not come back is this session's own moment.
+    checks.push(check("it is not handed back to the session that lived it", !own.contains("because helper adds one"), json!(own.lines().next()), json!("the session's own moment is not in the answer")));
     checks.push(check("it is found from another project, and says where it happened", far.contains("met before") && far.contains(&format!("in {name}")), json!(far), json!("met before ... in the first project")));
     checks.push(check("a name never met recalls nothing", none.starts_with("status not_in_index"), json!(none.lines().next()), json!("status not_in_index")));
 
@@ -127,6 +152,9 @@ the change it made:
     if let Ok(con) = rusqlite::Connection::open(side.join("all.memory.db")) {
         let _ = con.execute("delete from moments where project = ?1 or project = ?2", rusqlite::params![name, name2]);
         let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);
+    }
+    if let Ok(con) = rusqlite::Connection::open(side.join("track.db")) {
+        let _ = con.execute("delete from attempts where project = ?1 or project = ?2", rusqlite::params![name, name2]);
     }
     if let Ok(con) = rusqlite::Connection::open(side.join("astrolabe-fsv.memory.db")) {
         let _ = con.execute("delete from moments where session = 'sample-fsv.json'", []);

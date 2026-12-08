@@ -37,8 +37,12 @@ export function keep(cwd: string, session: string, task: string, finished: boole
 		last ? `what it said last: ${last.replace(/\s+/g, " ").slice(-520)}` : "",
 		d ? `the change it made:\n${d.slice(0, 1900)}${d.length > 1900 ? "\n(cut)" : ""}` : "",
 	].filter(Boolean).join("\n");
-	call(cwd, "record", { experience: text, session, kind: "episode", keys: task.slice(0, 900) }, 4000);
+	const p = call(cwd, "record", { experience: text, session, kind: "episode", keys: task.slice(0, 900) }, 4000);
+	record = (p ? body(p).find((l) => l.startsWith("Recorded here:")) : "") || "";
 }
+
+/** What the track record holds for an attempt that stops as this one stands; empty when too few were judged. */
+export let record = "";
 
 /** Earlier attempts at this task, as lines for the brief; empty when none is remembered. */
 export function before(cwd: string, session: string, task: string): string | null {

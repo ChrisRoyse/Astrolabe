@@ -56,7 +56,7 @@ import { Responses } from "./respond.ts";
 import { archive, conclusions } from "./mind.ts";
 import { Live, observeOf } from "./live.ts";
 import { answers, recall } from "./think.ts";
-import { before, keep } from "./episode.ts";
+import { before, keep, record } from "./episode.ts";
 import { CHANGED_BEFORE_ANY_NO, REPRODUCE_FIRST, checklist, requirements, runJudge } from "./judge.ts";
 
 export default function (pi: ExtensionAPI) {
@@ -444,7 +444,7 @@ export default function (pi: ExtensionAPI) {
 		// Whose "yes" the work rests on: a check the agent wrote agrees with the agent.
 		const w = loop.warrant();
 		if (nudged === 0 && source.length && !w.conferred.length)
-			asks.push(`Nothing you did not write has said yes to this change${w.own.length ? `: the ${w.own.length} check${w.own.length === 1 ? "" : "s"} that passed run code written in this session, and such checks agree with their author` : ": no check has passed at all"}. Run tests that were in the repository before you started and that reach this code, or say plainly in your answer that only your own checks confirm it.`);
+			asks.push(`Nothing you did not write has said yes to this change${w.own.length ? `: the ${w.own.length} check${w.own.length === 1 ? "" : "s"} that passed run code written in this session, and such checks agree with their author` : ": no check has passed at all"}. Run tests that were in the repository before you started and that reach this code, or say plainly in your answer that only your own checks confirm it.${record ? ` ${record}` : ""}`);
 		const no = loop.stillNo((f) => existsSync(resolve(ctx.cwd, f)));
 		if (no.length) asks.push(`${no.join(" ")} Fix the code and run it again, or say plainly in your answer that it still fails; do not report the work as done.`);
 		if (nudged > 0 && !no.length && !edited.size) return; // sent back once already and no judge says no
