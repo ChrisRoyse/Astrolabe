@@ -68,13 +68,13 @@ def write_tree(root, files):
         open(path, "w", encoding="utf-8", newline="\n").write(text)
 
 
-def run_tests(python, tree, paths):
+def run_tests(python, tree, paths, timeout=420):
     """(ids that failed, tail of the output); a run that could not collect counts as one failure."""
     env = dict(os.environ, PYTHONPATH=tree, PYTHONDONTWRITEBYTECODE="1")
     try:
-        r = subprocess.run([python, "-m", "pytest", "-q", "--no-header", "-rfE", "-p", "no:cacheprovider", *paths], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=180)
+        r = subprocess.run([python, "-m", "pytest", "-q", "--no-header", "-rfE", "-p", "no:cacheprovider", *paths], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return ["the test run did not finish in 180 s"], "timeout"
+        return [f"the test run did not finish in {timeout} s"], "timeout"
     out = r.stdout + r.stderr
     ids = sorted({l.split(" ")[1] for l in out.splitlines() if l.startswith(("FAILED ", "ERROR "))})
     if not ids and r.returncode != 0:
