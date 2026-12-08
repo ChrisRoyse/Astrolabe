@@ -74,6 +74,14 @@ pub fn run() -> Res<Value> {
     let again = s.call("history", json!({"project": name, "task": format!("{task}."), "session": "two"}))?;
     let mine = s.call("history", json!({"project": name, "task": task, "session": "one"}))?;
     let unlike = s.call("history", json!({"project": name, "task": "Rename the configuration loader and document every option", "session": "two"}))?;
+    // An account longer than the budget is cut, never dropped.
+    let long: String = (0..90).map(|i| format!("+    line {i} of a long change, long enough to fill the budget of the answer
+")).collect();
+    s.call("record", json!({"project": name, "experience": format!("task: third account
+the change it made:
+{long}"), "session": "four", "kind": "episode", "keys": task}))?;
+    let cut = s.call("history", json!({"project": name, "task": task, "session": "two", "budget_tokens": 600}))?;
+    checks.push(check("an account longer than the budget is given cut, not dropped", cut.starts_with("status exact") && cut.contains("third account") && cut.contains("cut for the budget") && !cut.contains("line 89 of"), json!(cut.lines().take(2).collect::<Vec<_>>()), json!("exact, third account, cut for the budget")));
     let named_only = s.call("history", json!({"project": name, "recall": "strict", "session": "two"}))?;
     audits.push(json!({"step": "an attempt and its verdict", "action": "record an account twice in one session, then a verdict; ask from another session for the same task", "after": {"verdict_before_any_attempt": none_yet, "tied": tied, "same_task": again, "another_task": unlike}}));
     checks.push(check("a verdict with no attempt to tie it to is refused", none_yet.starts_with("status not_in_index"), json!(none_yet.lines().next()), json!("status not_in_index")));

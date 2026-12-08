@@ -67,7 +67,7 @@ fn attempts(args: &Value, task: &str) -> Res<String> {
         let room = cap.saturating_sub(body.len() + l.len());
         let keep = if i == 0 { room } else { room.min(500) };
         for line in m.text.lines() {
-            if l.len() + line.len() + 3 > keep + 200 {
+            if l.len() + line.len() + 30 > keep {
                 l.push_str("  (cut for the budget)\n");
                 break;
             }
@@ -75,7 +75,7 @@ fn attempts(args: &Value, task: &str) -> Res<String> {
             l.push_str(line);
             l.push('\n');
         }
-        if body.len() + l.len() > cap {
+        if body.len() + l.len() > cap && shown > 0 {
             break;
         }
         body.push_str(&l);

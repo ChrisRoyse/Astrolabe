@@ -11,6 +11,8 @@ the tree or in the conversation. What differs between the arms is what the syste
              attempt 1  nothing remembered
              attempt 2  remembers attempt 1 as the agent itself saw it (no verdict)
              attempt 3  remembers attempts 1 and 2 and the verdicts on both
+           REPEAT_VERDICT=full puts the assertion as the test run printed it into the verdict;
+           by default it is pytest's one summary line, which cuts the assertion short.
   wiped    the same harness and tools; everything the system recorded is deleted before every
            attempt. Its attempts differ only by chance: the spread to read the other arm against.
 The verdict line names the failing test and the first words of its assertion, as a CI log
@@ -30,6 +32,8 @@ import a8_solve as A
 from common import BIN
 
 ARMS = os.environ.get("REPEAT_ARMS", "memory,wiped").split(",")
+# "full": the verdict carries the assertion as the test run printed it, not only the summary line.
+FULL = os.environ.get("REPEAT_VERDICT", "") == "full"
 PROJECT = "w-copilot"  # the checkout every attempt of the harness arm runs in, so the project name
 
 
@@ -65,7 +69,12 @@ def verdict_text(code, tail):
     if code == 0:
         return "the project's own tests for this change, run after the session ended, passed"
     lines = [l.strip() for l in (tail or "").split("\n") if re.match(r"(FAILED|ERROR) ", l.strip())]
-    return "the project's own tests for this change, run after the session ended, failed: " + ("; ".join(lines)[:400] if lines else (tail or "no output")[-200:].strip())
+    said = "the project's own tests for this change, run after the session ended, failed: " + ("; ".join(lines)[:400] if lines else (tail or "no output")[-200:].strip())
+    if FULL:  # as a CI log shows it: the assertion itself, which pytest's summary line cuts short
+        shown = [l.strip() for l in (tail or "").split("\n") if re.match(r"(E  |>  )", l) or re.search(r"\.py:\d+: \w*(Error|Exception)", l)]
+        if shown:
+            said += " | the failure as the test run printed it: " + " | ".join(shown)[-900:]
+    return said
 
 
 def main(tasks_file, python, out, commits, attempts):
