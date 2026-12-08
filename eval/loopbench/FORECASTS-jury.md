@@ -54,3 +54,24 @@ check cases that line does not state (Float operands for divmod; a real, possibl
 and `hn1(0, -1)` for Hankel). The judge tested what the line makes certain, so its tests were right
 and too narrow to say no. The hidden verdict that did move the model carried those cases in its
 failing assertion: it supplied specification, not only a refusal.
+
+## Second run (jury strength, offline): forecasts written before it
+
+`eval/loopbench/jury2.py`: 3 plain attempts per task kept as diffs with their hidden verdict; 3 judge
+sessions per task with a wide prompt (test over the range of inputs the repository's neighbouring
+tests use); then every jury against every diff and against the commit's source. No attempt is
+steered. A wrong diff is caught by a jury when at least one of its kept tests fails on it.
+
+| # | Forecast | Prob. |
+|---|---|---|
+| 6 | At least 4 of the 6 plain diffs are wrong by the hidden tests | 85% |
+| 7 | The union of the three wide juries catches at least half of the wrong diffs | 50% |
+| 8 | At least 80% of all kept wide-jury tests pass on the commit's source | 55% |
+| 9 | The narrow jury of the first run catches no wrong diff | 70% |
+
+Counts against a jury as the harness's outside judge: forecast 7 false (a wide jury still cannot say
+no), or forecast 8 false by a wide margin (it says no for wrong reasons).
+
+### Second run results
+
+(not yet run)
