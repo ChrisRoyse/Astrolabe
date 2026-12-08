@@ -14,7 +14,7 @@ use serde_json::Value;
 /// Most commits read for one file.
 const READ: usize = 400;
 
-fn word_in(text: &str, name: &str) -> bool {
+pub fn word_in(text: &str, name: &str) -> bool {
     text.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == name)
 }
 

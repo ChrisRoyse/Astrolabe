@@ -1,0 +1,42 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 2652193,
+   "turns": 35,
+   "tool_calls": 51,
+   "astrolabe_calls": 0,
+   "timed_out": true,
+   "injected": 1,
+   "seconds": 720.3,
+   "arm": "copilot",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  },
+  {
+   "tokens": 2370481,
+   "turns": 41,
+   "tool_calls": 47,
+   "astrolabe_calls": 0,
+   "timed_out": true,
+   "injected": 0,
+   "seconds": 720.3,
+   "arm": "without",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true
+  }
+ ],
+ "why_superseded": "Pilot of the sealed sympy run, one task: both arms ran out a 720-second limit with a change made and the hidden tests failing. Stopped to add a stated time budget to the task for every arm, keep the hidden tests' output, and use the brief with test-by-name and last-changed-inside lines."
+}

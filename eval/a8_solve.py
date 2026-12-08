@@ -102,6 +102,7 @@ def prompt(task, python):
         return (f"Make this change in this repository: {task['subject']}\n{task['body']}\n\n"
                 "Change the source code only; do not add or edit tests. Keep the change small and in the style of the code around it. "
                 f'The Python interpreter that has the dependencies of this repository is "{python}". '
+                f"You have about {TIMEOUT // 90} minutes: verify with the tests closest to your change, not whole test suites. "
                 "When you are done, say which files you changed.")
     tests = " ".join(task["tests"])
     path = "src" if task.get("src_layout") else "."
@@ -169,7 +170,7 @@ def one(root, task, python, arm, idx):
         changed = [l[3:] for l in git(tree, "status", "--porcelain").split("\n") if l.strip()]
         git(tree, "checkout", task["commit"], "--", *task["test_side"])
         code, tail = run_tests(python, tree, task["tests"])
-        return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm == "without",
+        return dict(used, arm=arm, commit=task["commit"][:10], subject=task["subject"][:80], solved=code == 0, indexed=project is not None or arm == "without", test_tail=(tail or "")[-400:],
                     files_changed=changed[:8], touched_true_source=any(f in changed for f in task["source"]))
     finally:
         if project:

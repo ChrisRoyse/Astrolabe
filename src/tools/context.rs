@@ -290,6 +290,39 @@ pub fn call(args: &Value) -> Res<String> {
         tail.push_str(&format!("fails-before-any-change  {}  (seen {})\n", ids.join(" ; "), crate::notes::day(first.at)));
     }
 
+    // For the code the task named: the test written for it by name, and the last commits that
+    // changed lines inside it. Both are what a reader goes looking for next.
+    for s in seeds.iter().filter(|s| s.sure && callable(&s.atom)).take(2) {
+        let stem = s.atom.name.trim_matches('_');
+        let owner = s.atom.props["parent_class"].as_str().and_then(|c| c.rsplit('.').next()).unwrap_or("");
+        let mut wanted = vec![format!("test_{stem}")];
+        if !owner.is_empty() {
+            wanted.push(format!("test_{owner}_{stem}"));
+        }
+        for w in wanted {
+            let found: Vec<Atom> = match atom::find(p, &w, None)? {
+                Found::One(a) => vec![*a],
+                Found::Many(l) if l.len() <= 3 => l,
+                _ => Vec::new(),
+            };
+            for t in found.iter().filter(|t| callable(t) && (t.is_test() || crate::pathkind::is_test(&t.file))) {
+                tail.push_str(&format!("test-by-name  {}  {}:{}  {}  (for {})\n", t.name, t.file, t.start, rid(t.id), s.atom.name));
+            }
+        }
+        if let Some((sd, fid)) = side.and_then(|sd| sd.file_id(&s.atom.file).map(|f| (sd, f))) {
+            let inside: Vec<String> = sd
+                .commits_for(fid, 400)?
+                .iter()
+                .filter(|c| c.ctx.as_deref().is_some_and(|x| super::history::word_in(x, &s.atom.name)))
+                .take(2)
+                .map(|c| format!("{} {} {}", crate::notes::day(c.author_time), &c.hash[..c.hash.len().min(8)], c.subject.chars().take(80).collect::<String>()))
+                .collect();
+            if !inside.is_empty() {
+                tail.push_str(&format!("last-changed-inside  {}  {}\n", s.atom.name, inside.join(" | ")));
+            }
+        }
+    }
+
     // Seeds, then bodies with what is left.
     let heads: usize = seeds.iter().map(|s| card::brief(&s.atom, 1).len() + s.why.len() + 6).sum();
     let mut room = cap.saturating_sub(heads + tail.len() + 60);
