@@ -126,6 +126,18 @@ fn one_file(p: &Project, side: &Side, file: &str, o: &mut Out) -> Res<()> {
             lines.push(format!("  recorded {} check FAIL {}  {}  (`{}`)\n", r.kind, notes::day(r.at), crate::ledger::line(f), r.command));
         }
     }
+    // What a security review would look at first in this file, read from its text as it is now.
+    if !is_test(file) {
+        if let Ok(text) = std::fs::read_to_string(p.root.join(file)) {
+            let hits = crate::danger::scan(file, &text);
+            for h in hits.iter().take(5) {
+                lines.push(format!("  security signal  {file}:{}  {}  (a text match: a place to look, not a finding)\n", h.line, h.what));
+            }
+            if hits.len() > 5 {
+                lines.push(format!("  security signal  {} more in this file\n", hits.len() - 5));
+            }
+        }
+    }
     if let Some(fid) = side.file_id(file) {
         let total = side.file_commits(fid);
         let commits = side.commits_for(fid, 400)?;

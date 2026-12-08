@@ -6,6 +6,7 @@ mod card;
 mod checks;
 mod cover;
 mod cover_run;
+mod danger;
 mod enrich;
 mod fail;
 mod fsv;

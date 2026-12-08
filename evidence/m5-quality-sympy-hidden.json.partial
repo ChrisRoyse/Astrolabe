@@ -150,6 +150,31 @@
     "sympy/functions/special/singularity_functions.py"
    ],
    "touched_true_source": true
+  },
+  {
+   "tokens": 397066,
+   "turns": 17,
+   "tool_calls": 23,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 98.8,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "without",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.22s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true
   }
  ]
 }

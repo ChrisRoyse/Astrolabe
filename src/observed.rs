@@ -184,6 +184,11 @@ pub fn lines(s: &Seen, examples: usize) -> Vec<String> {
     if !s.callers.is_empty() {
         out.push(format!("   seen called from  {}", s.callers.iter().take(6).cloned().collect::<Vec<_>>().join(", ")));
     }
+    if s.examples.is_empty() && !s.tests.is_empty() {
+        // Coverage knows which tests reached the function, not what it was given.
+        let more = if s.tests.len() > 5 || s.more_tests { " and others" } else { "" };
+        out.push(format!("   seen reached by  {}{more}", s.tests.iter().take(5).cloned().collect::<Vec<_>>().join(", ")));
+    }
     for (args, outcome, test) in s.examples.iter().take(examples) {
         out.push(format!("   seen  ({args}) {outcome}  [{}]", if test.is_empty() { "outside a test" } else { test }));
     }
