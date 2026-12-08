@@ -1,4 +1,5 @@
 {
+ "correction": "tokens_per_second here counts every generated position, including padding after the reply ended; read it as positions per second. Corrected counts: evidence/m5-sigma-8b-speed-v2.json (#1175)",
  "suite": "Sigma 3B: first measured speed of a diffusion model for this project",
  "model": "nvidia/Nemotron-Labs-Sigma-3B-instruct (7689698046 bytes, 17 files, copied to the second host and verified equal)",
  "server": "eval/askbench/serve.py family sigma; guidance and score temperature from the model card's few-step table (32 -> 3.0/0.3, 16 -> 3.0/0.4, 8 -> 3.0/0.6); one request at a time",

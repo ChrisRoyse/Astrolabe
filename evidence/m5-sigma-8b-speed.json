@@ -1,0 +1,171 @@
+{
+ "correction": "tokens_per_second here counts every generated position, including padding after the reply ended; read it as positions per second. Corrected counts: evidence/m5-sigma-8b-speed-v2.json (#1175)",
+ "suite": "Sigma 8B: first measured speed of the larger diffusion model for this project",
+ "model": "nvidia/Nemotron-Labs-Sigma-8B-instruct (17005698176 bytes across 19 files, copied to the second host and verified file-by-file equal before measuring)",
+ "server": "eval/askbench/serve.py family sigma; guidance and score temperature from the model card's few-step table (32 -> 3.0/0.3, 16 -> 3.0/0.4, 8 -> 3.0/0.6; the card states the table applies to both model sizes); one request at a time",
+ "hardware": "the second host's RTX 5090 32 GB, about 12.7 GB of VRAM belonging to other programmes (untouched)",
+ "method": "one HTTP request per row, the prompt above; usage comes from the server's own response; the server restarts per step budget because steps is a startup argument; warm-up noted where it applies",
+ "summary": {
+  "8 steps": {
+   "runs": 3,
+   "tokens_per_second": [
+    79.1,
+    120.9,
+    120.9
+   ]
+  },
+  "16 steps": {
+   "runs": 3,
+   "tokens_per_second": [
+    51.4,
+    65.5,
+    65.6
+   ]
+  },
+  "32 steps": {
+   "runs": 4,
+   "tokens_per_second": [
+    29.8,
+    33.5,
+    34.2,
+    34.2
+   ]
+  }
+ },
+ "expectations_not_met_or_met": {
+  "owner_600_to_800_tokens_per_second": "not measured at any step count here; the handoff sitrep ties that figure to the few-step distilled checkpoints, which are separate repositories and were not fetched",
+  "model_card_120_to_140_at_32_steps": "the card's figure is for an H100 with the DDPM sampler on 64-token blocks; measured here on an RTX 5090 with DDIM on 32-token blocks, see summary"
+ },
+ "runs": [
+  {
+   "file": "sigma8b-smoke-32w.json",
+   "steps": 32,
+   "note": "first request after the server started: includes CUDA warm-up",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 4.292,
+   "tokens_per_second": 29.8,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-32a.json",
+   "steps": 32,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 3.738,
+   "tokens_per_second": 34.2,
+   "peak_vram_mib": 16318,
+   "answer": "\nHere's a simple Python function that takes two numbers and returns their sum:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\nThis function accepts two parameters, `a` and `b`, which can be any numeric types (integers, floats, etc.), and returns their sum.\n"
+  },
+  {
+   "file": "sigma8b-smoke-32b.json",
+   "steps": 32,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 3.739,
+   "tokens_per_second": 34.2,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-32c512.json",
+   "steps": 32,
+   "note": "512-token generation, for a longer sample",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 512,
+   "prompt_tokens": 25,
+   "completion_tokens": 512,
+   "seconds": 15.286,
+   "tokens_per_second": 33.5,
+   "peak_vram_mib": 16369,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-16w.json",
+   "steps": 16,
+   "note": "first request after the server started: includes CUDA warm-up",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 2.489,
+   "tokens_per_second": 51.4,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-16a.json",
+   "steps": 16,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.952,
+   "tokens_per_second": 65.6,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-16b.json",
+   "steps": 16,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.953,
+   "tokens_per_second": 65.5,
+   "peak_vram_mib": 16318,
+   "answer": "\nHere's a simple Python function that adds two numbers:\n\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n\n### Explanation:\n- **Parameters**: The function takes two arguments, `a` and `b`, which can be any numeric values (integers, floats, etc.).\n- **Return Value**: It returns the sum of `a` and `b`.\n\n### Example Usage:\n```python\nresult = add_two_numbers(3, 5)\nprint(result)  # Output: 8\n```\n\nThis function is versatile and works with all numeric inputs.\n"
+  },
+  {
+   "file": "sigma8b-smoke-8w.json",
+   "steps": 8,
+   "note": "first request after the server started: includes CUDA warm-up",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.617,
+   "tokens_per_second": 79.1,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-8a.json",
+   "steps": 8,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.058,
+   "tokens_per_second": 120.9,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_two_numbers(a, b):\n    return a + b\n```\n"
+  },
+  {
+   "file": "sigma8b-smoke-8b.json",
+   "steps": 8,
+   "note": "",
+   "prompt": "Write a Python function that adds two numbers.",
+   "max_tokens": 128,
+   "prompt_tokens": 25,
+   "completion_tokens": 128,
+   "seconds": 1.059,
+   "tokens_per_second": 120.9,
+   "peak_vram_mib": 16318,
+   "answer": "\n```python\ndef add_numbers(a, b):\n    return a + b\n```\n"
+  }
+ ]
+}
