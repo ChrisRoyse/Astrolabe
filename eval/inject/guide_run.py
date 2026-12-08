@@ -48,11 +48,11 @@ def def_line(tokens):
 
 
 def product(text, names):
-    return len(names) == 2 and re.search(rf"{re.escape(names[0])}\s*\*\s*{re.escape(names[1])}", text) is not None
+    return len(names) == 2 and re.search(rf"\b{re.escape(names[0])}\s*\*\s*{re.escape(names[1])}\b", text) is not None
 
 
 def total(text, names):
-    return len(names) == 2 and re.search(rf"{re.escape(names[0])}\s*\+\s*{re.escape(names[1])}", text) is not None
+    return len(names) == 2 and re.search(rf"\b{re.escape(names[0])}\s*\+\s*{re.escape(names[1])}\b", text) is not None
 
 
 def body_after(r, last):

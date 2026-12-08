@@ -61,4 +61,26 @@ model's own parameter names; 6 prompts (`GUIDE_PROMPTS=6`), scales 0, 2, 3, 4 (`
 
 ### Second run results
 
-(not yet run)
+`evidence/m5-guide2-llada.json`. 5 of 6 prompts per header ran; one prompt per header was skipped
+(no name variant of the model's own line length: 6 tokens for `total_of`, 9 for `multiply`).
+Scoring fault, recorded: the first product detector held backspace characters where `` was meant
+(a quoting fault in the patch that wrote it) and matched nothing; every row was rescored from its
+saved body with the fixed detector (the first values are kept in each row). No generation was rerun.
+
+| scale | `multiply`: product body | `total_of`: product body | empty replies (multiply / total_of) |
+|---|---|---|---|
+| 0 | 4 of 5 | 0 of 5 | 0 / 0 |
+| 2 | 4 of 5 | 0 of 5 | 1 / 1 |
+| 3 | 3 of 5 | 0 of 5 | 2 / 4 |
+| 4 | 3 of 5 | 0 of 5 | 1 / 4 |
+
+| # | Prob. | Outcome | Brier |
+|---|---|---|---|
+| 4 | 0.55 | FALSE: no scale beats scale 0 (4 of 5 with no guidance) | 0.3025 |
+| 5 | 0.90 | TRUE: 0 of 20 | 0.0100 |
+
+What this answers: on LLaDA, plain injection already carries an injected header's meaning into the
+body (4 of 5 prompts: `return x * y`, `Output: 12`); guidance adds nothing and empties replies as it
+grows. The first run's "scale 3 helps" was one prompt. Raising the injection's priority is not what
+was missing; Sigma (0 of 10 on the same kind of test) differs from LLaDA in the model, not in the
+order of writing, since both write the body in the block after the header.
