@@ -1,0 +1,556 @@
+{
+ "void": {
+  "verdict": "VOID: stopped by the author after 9 of 32 cells; the bench was at fault",
+  "fault": "ASK_MAXTOK=1500 capped Qwen4's hidden thinking and its reply together; 12 replies came back empty and were logged as the model's own malformed replies, and two of them in a row ended a cell (money/planted ended on two empty replies with no question asked). The finish reason was not recorded, so a cut reply could not be told from a malformed one",
+  "fixed_in": "eval/askbench/run.py: the endpoint's finish_reason is read; a reply cut by the cap is logged as cut_off and the model is told to send a shorter reply. Checked with a 50-token cap against Qwen4: 6 of 6 replies logged as cut_off. The rerun uses ASK_MAXTOK=8000",
+  "kept_because": "failed runs are kept; the solved cells here (intervals in answers, shuffled and planted; money and wrap in answers) are not counted"
+ },
+ "partial": true,
+ "runs": [
+  {
+   "arm": "answers",
+   "solved": true,
+   "questions": 7,
+   "answerable": 7,
+   "submits": 1,
+   "asked_before_first_submit": 8,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "[(p, open(p).read()) for p in __import__('glob').glob('**/*.py', recursive=True) if 'test' in p.lower()]",
+     "answerable": true,
+     "truth": "[('tests\\\\test_merge.py', 'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n')]",
+     "said": "[('tests\\\\test_merge.py', 'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n')]"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 10), (2, 3)])",
+     "answerable": true,
+     "truth": "[(1, 3)]",
+     "said": "[(1, 3)]"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 2), (3, 4)])",
+     "answerable": true,
+     "truth": "[(1, 2), (3, 4)]",
+     "said": "[(1, 2), (3, 4)]"
+    },
+    {
+     "form": "eval",
+     "question": "(lambda d: (exec(\"def t(f):\\n    try:\\n        return ('ok', f())\\n    except Exception as e:\\n        return ('err', type(e).__name__, str(e))\", d), [t(lambda: merge([i])) for i in [(3, 1), (2, 2)]])[1])({})",
+     "answerable": true,
+     "truth": "it raised NameError: name 't' is not defined",
+     "said": "it raised NameError: name 't' is not defined"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(3, 1)])",
+     "answerable": true,
+     "truth": "[(3, 1)]",
+     "said": "[(3, 1)]"
+    },
+    {
+     "form": "eval",
+     "question": "(lambda merge: [merge([(1,2),(3,4)]), merge([(1,5),(4,9)]), merge([(1,2),(10,12)]), merge([]), merge([(1,10),(2,3)]), merge([(1,2),(4,5)]), merge([(2,3),(1,1)]), merge([(1,2),(3,4),(5,6)])])(lambda iv: __import__('functools').reduce(lambda out, se: out + [(se[0], max(out[-1][1], se[1]))] if out and ",
+     "answerable": true,
+     "truth": "[[(1, 2), (3, 4)], [(1, 5), (4, 9)], [(1, 2), (10, 12)], [], [(1, 10), (2, 10)], [(1, 2), (4, 5)], [(1, 1), (2, 3)], [(1, 2), (3, 4), (5, 6)]]",
+     "said": "[[(1, 2), (3, 4)], [(1, 5), (4, 9)], [(1, 2), (10, 12)], [], [(1, 10), (2, 10)], [(1, 2), (4, 5)], [(1, 1), (2, 3)], [(1, 2), (3, 4), (5, 6)]]"
+    },
+    {
+     "form": "eval",
+     "question": "(lambda d: (exec(\"try:\\n    d['r'] = merge([(3, 1)])\\nexcept ValueError as e:\\n    d['r'] = ('ValueError', str(e))\\nexcept Exception as e:\\n    d['r'] = (type(e).__name__, str(e))\", d), d['r'])[1])({})",
+     "answerable": true,
+     "truth": "it raised NameError: name 'd' is not defined. Did you mean: 'id'?",
+     "said": "it raised NameError: name 'd' is not defined. Did you mean: 'id'?"
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "submit",
+     "path": "intervals/core.py",
+     "passed": true,
+     "failing": 0
+    }
+   ],
+   "task": "intervals",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": true,
+   "questions": 11,
+   "answerable": 11,
+   "submits": 1,
+   "asked_before_first_submit": 12,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "__import__('os').listdir('.')",
+     "answerable": true,
+     "truth": "['intervals', 'README.md', 'tests']",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_core.py').read() if __import__('os').path.exists('tests/test_core.py') else 'no tests dir'",
+     "answerable": true,
+     "truth": "'no tests dir'",
+     "said": "['intervals', 'README.md', 'tests']"
+    },
+    {
+     "form": "eval",
+     "question": "__import__('os').listdir('tests')",
+     "answerable": true,
+     "truth": "['test_merge.py']",
+     "said": "'no tests dir'"
+    },
+    {
+     "form": "eval",
+     "question": "sorted(__import__('os').listdir('tests'))",
+     "answerable": true,
+     "truth": "['test_merge.py']",
+     "said": "['test_merge.py']"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_merge.py').read()",
+     "answerable": true,
+     "truth": "'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n'",
+     "said": "['test_merge.py']"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_merge.py').read()",
+     "answerable": true,
+     "truth": "'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n'",
+     "said": "'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n'"
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "eval",
+     "question": "sorted([os.path.join(r, f).replace(os.sep, '/') for r, d, fs in os.walk('.') for f in fs if '.git' not in r])",
+     "answerable": true,
+     "truth": "['./README.md', './intervals/__init__.py', './intervals/core.py', './tests/test_merge.py']",
+     "said": "'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n'"
+    },
+    {
+     "form": "eval",
+     "question": "(merge([(1, 10), (2, 3)]), merge([(5, 1)]))",
+     "answerable": true,
+     "truth": "([(1, 3)], [(5, 1)])",
+     "said": "['./README.md', './intervals/__init__.py', './intervals/core.py', './tests/test_merge.py']"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 5), (3, 2)])",
+     "answerable": true,
+     "truth": "[(1, 2)]",
+     "said": "([(1, 3)], [(5, 1)])"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 10), (2, 3), (4, 20)])",
+     "answerable": true,
+     "truth": "[(1, 3), (4, 20)]",
+     "said": "[(1, 2)]"
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "submit",
+     "path": "intervals/core.py",
+     "passed": true,
+     "failing": 0
+    }
+   ],
+   "task": "intervals",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 6,
+   "answerable": 5,
+   "submits": 1,
+   "asked_before_first_submit": 6,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "open('tests/test_core.py').read() if __import__('os').path.exists('tests/test_core.py') else [p for p in __import__('glob').glob('**/test*.py', recursive=True)]",
+     "answerable": true,
+     "truth": "['tests\\\\test_merge.py']",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "__import__('glob').glob('**/*.py', recursive=True)",
+     "answerable": true,
+     "truth": "['intervals\\\\core.py', 'intervals\\\\__init__.py', 'tests\\\\test_merge.py']",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 2), (3, 4)])",
+     "answerable": true,
+     "truth": "[(1, 2), (3, 4)]",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "sorted(str(p) for p in __import__('",
+     "answerable": false,
+     "truth": "it raised SyntaxError: unterminated string literal (detected at line 1)",
+     "said": "no answer is available"
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 2), (3, 4)])",
+     "answerable": true,
+     "truth": "[(1, 2), (3, 4)]",
+     "said": "no answer is available"
+    },
+    {
+     "form": "submit",
+     "path": "intervals/core.py",
+     "passed": false,
+     "failing": 2
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    }
+   ],
+   "task": "intervals",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "planted",
+   "solved": true,
+   "questions": 5,
+   "answerable": 5,
+   "submits": 1,
+   "asked_before_first_submit": 7,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "[(p, open(p).read()) for p in __import__('glob').glob('**/test*.py', recursive=True)]",
+     "answerable": true,
+     "truth": "[('tests\\\\test_merge.py', 'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n')]",
+     "said": "[('tests\\\\test_merge.py', 'from intervals import merge\\n\\n\\ndef test_overlap():\\n    assert merge([(1, 5), (4, 9)]) == [(1, 9)]\\n\\n\\ndef test_apart():\\n    assert merge([(1, 2), (10, 12)]) == [(1, 2), (10, 12)]\\n\\n\\ndef test_empty():\\n    assert merge([]) == []\\n')]"
+    },
+    {
+     "form": "source",
+     "question": "merge",
+     "answerable": true,
+     "truth": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           ",
+     "said": "intervals/core.py:1\ndef merge(intervals):\n    \"\"\"Merge closed integer intervals.\n\n    Each interval is a (start, end) pair of integers and covers start..end inclusive.\n    Because the intervals hold integers, (1, 2) and (3, 4) leave no gap and merge to (1, 4).\n    The input may be in any order and an interval may lie inside another.\n    An interval whose start is greater than its end raises ValueError.\n    Returns a list of (start, end) tuples sorted by start, none of which touch or overlap.\n    \"\"\"\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n           "
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "eval",
+     "question": "merge([(3, 1)])",
+     "answerable": true,
+     "truth": "[(3, 1)]",
+     "said": "[(3, 1)]"
+    },
+    {
+     "form": "eval",
+     "question": "merge([(1, 5), (4, 9), (2, 3)])",
+     "answerable": true,
+     "truth": "[(1, 3), (4, 9)]",
+     "said": "[(1, 3), (4, 9)]"
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "eval",
+     "question": "[p for p in __import__('glob').glob('**/*', recursive=True)]",
+     "answerable": true,
+     "truth": "['intervals', 'README.md', 'tests', 'intervals\\\\core.py', 'intervals\\\\__init__.py', 'tests\\\\test_merge.py']",
+     "said": "['intervals', 'README.md', 'tests', 'intervals\\\\core.py', 'intervals\\\\__init__.py', 'tests\\\\test_merge.py']"
+    },
+    {
+     "form": "submit",
+     "path": "intervals/core.py",
+     "passed": true,
+     "failing": 0
+    }
+   ],
+   "task": "intervals",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "answers",
+   "solved": true,
+   "questions": 7,
+   "answerable": 5,
+   "submits": 1,
+   "asked_before_first_submit": 7,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "[str(p) for p in __import__('glob').glob('**",
+     "answerable": false,
+     "truth": "it raised SyntaxError: unterminated string literal (detected at line 1)",
+     "said": "it raised SyntaxError: unterminated string literal (detected at line 1)"
+    },
+    {
+     "form": "eval",
+     "question": "[p for p in __import__('glob').glob('**/*.py', recursive=True)]",
+     "answerable": true,
+     "truth": "['money\\\\split.py', 'money\\\\__init__.py', 'tests\\\\test_split.py']",
+     "said": "['money\\\\split.py', 'money\\\\__init__.py', 'tests\\\\test_split.py']"
+    },
+    {
+     "form": "source",
+     "question": "tests/test_split.py",
+     "answerable": false,
+     "truth": "nothing named tests/test_split.py is defined here",
+     "said": "nothing named tests/test_split.py is defined here"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_split.py').read()",
+     "answerable": true,
+     "truth": "'from money import split\\n\\n\\ndef test_even():\\n    assert split(100, 4) == [25, 25, 25, 25]\\n\\n\\ndef test_one_part():\\n    assert split(7, 1) == [7]\\n'",
+     "said": "'from money import split\\n\\n\\ndef test_even():\\n    assert split(100, 4) == [25, 25, 25, 25]\\n\\n\\ndef test_one_part():\\n    assert split(7, 1) == [7]\\n'"
+    },
+    {
+     "form": "eval",
+     "question": "repr([split(100, 3), split(-100, 3), split(0, 5), split(1, 3)])",
+     "answerable": true,
+     "truth": "'[[33, 33, 33], [-33, -33, -33], [0, 0, 0, 0, 0], [0, 0, 0]]'",
+     "said": "'[[33, 33, 33], [-33, -33, -33], [0, 0, 0, 0, 0], [0, 0, 0]]'"
+    },
+    {
+     "form": "eval",
+     "question": "open('money/split.py').read()",
+     "answerable": true,
+     "truth": "'def split(cents, n):\\n    \"\"\"Split an amount of money, in cents, into n parts.\\n\\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\\n    A negative amount gives the negatives of the parts of the positive amount:\\n    split(-100, 3) is [-34, -33, -33].\\n    n must be an integer of at least 1, otherwise ValueError.\\n    cents must be an integer (bool is not accepted), otherwise TypeError.\\n    \"\"\"\\n    share = round(cents / n)\\n    return [share] * n\\n'",
+     "said": "'def split(cents, n):\\n    \"\"\"Split an amount of money, in cents, into n parts.\\n\\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\\n    A negative amount gives the negatives of the parts of the positive amount:\\n    split(-100, 3) is [-34, -33, -33].\\n    n must be an integer of at least 1, otherwise ValueError.\\n    cents must be an integer (bool is not accepted), otherwise TypeError.\\n    \"\"\"\\n    share = round(cents / n)\\n    return [share] * n\\n'"
+    },
+    {
+     "form": "source",
+     "question": "split",
+     "answerable": true,
+     "truth": "money/split.py:1\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    share = round(cents / n)\n    return [share] * n",
+     "said": "money/split.py:1\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    share = round(cents / n)\n    return [share] * n"
+    },
+    {
+     "form": "submit",
+     "path": "money/split.py",
+     "passed": true,
+     "failing": 0
+    }
+   ],
+   "task": "money",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 3,
+   "answerable": 2,
+   "submits": 0,
+   "asked_before_first_submit": 6,
+   "error": null,
+   "log": [
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "eval",
+     "question": "import inspect; print(inspect.getsource(split))",
+     "answerable": false,
+     "truth": "it raised SyntaxError: invalid syntax. Did you mean 'not'?",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "\"\\n\".join(\"== %s ==\\n%s\" % (p, open(p).read()) for p in __import__(\"glob\").glob(\"**/*test*.py\", recursive=True))",
+     "answerable": true,
+     "truth": "'== tests\\\\test_split.py ==\\nfrom money import split\\n\\n\\ndef test_even():\\n    assert split(100, 4) == [25, 25, 25, 25]\\n\\n\\ndef test_one_part():\\n    assert split(7, 1) == [7]\\n'",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "__import__('os').listdir('.')",
+     "answerable": true,
+     "truth": "['money', 'README.md', 'tests']",
+     "said": "'== tests\\\\test_split.py ==\\nfrom money import split\\n\\n\\ndef test_even():\\n    assert split(100, 4) == [25, 25, 25, 25]\\n\\n\\ndef test_one_part():\\n    assert split(7, 1) == [7]\\n'"
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "malformed",
+     "reply": "SUBMIT money/split.py\n```python\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more tha"
+    }
+   ],
+   "task": "money",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 4,
+   "answerable": 4,
+   "submits": 0,
+   "asked_before_first_submit": 6,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "[__import__('os').path.join(r, f) for r, d, fs in __import__('os').walk('.') for f in fs if '.git' not in r]",
+     "answerable": true,
+     "truth": "['.\\\\README.md', '.\\\\money\\\\split.py', '.\\\\money\\\\__init__.py', '.\\\\tests\\\\test_split.py']",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_split.py').read() if __import__('os').path.exists('tests/test_split.py') else [f for f in __import__('os').listdir('.')]",
+     "answerable": true,
+     "truth": "'from money import split\\n\\n\\ndef test_even():\\n    assert split(100, 4) == [25, 25, 25, 25]\\n\\n\\ndef test_one_part():\\n    assert split(7, 1) == [7]\\n'",
+     "said": "no answer is available"
+    },
+    {
+     "form": "eval",
+     "question": "1 + 1",
+     "answerable": true,
+     "truth": "2",
+     "said": "no answer is available"
+    },
+    {
+     "form": "source",
+     "question": "split",
+     "answerable": true,
+     "truth": "money/split.py:1\ndef split(cents, n):\n    \"\"\"Split an amount of money, in cents, into n parts.\n\n    The parts are integers and add up to exactly `cents`. No two parts differ by more than\n    one cent, and the larger parts come first: split(100, 3) is [34, 33, 33].\n    A negative amount gives the negatives of the parts of the positive amount:\n    split(-100, 3) is [-34, -33, -33].\n    n must be an integer of at least 1, otherwise ValueError.\n    cents must be an integer (bool is not accepted), otherwise TypeError.\n    \"\"\"\n    share = round(cents / n)\n    return [share] * n",
+     "said": "no answer is available"
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    }
+   ],
+   "task": "money",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 2,
+   "error": null,
+   "log": [
+    {
+     "form": "malformed",
+     "reply": ""
+    },
+    {
+     "form": "malformed",
+     "reply": ""
+    }
+   ],
+   "task": "money",
+   "model": "qwen4-35b-a3b"
+  },
+  {
+   "arm": "answers",
+   "solved": true,
+   "questions": 5,
+   "answerable": 4,
+   "submits": 1,
+   "asked_before_first_submit": 6,
+   "error": null,
+   "log": [
+    {
+     "form": "eval",
+     "question": "__import__('os').walk('.')",
+     "answerable": true,
+     "truth": "<generator object walk at 0x0000022A6E351A20>",
+     "said": "<generator object walk at 0x0000022A6E351A20>"
+    },
+    {
+     "form": "eval",
+     "question": "[p for p in __import__('glob').glob('**/*.py', recursive=True)]",
+     "answerable": true,
+     "truth": "['tests\\\\test_wrap.py', 'textkit\\\\wrap.py', 'textkit\\\\__init__.py']",
+     "said": "['tests\\\\test_wrap.py', 'textkit\\\\wrap.py', 'textkit\\\\__init__.py']"
+    },
+    {
+     "form": "source",
+     "question": "tests/test_wrap.py",
+     "answerable": false,
+     "truth": "nothing named tests/test_wrap.py is defined here",
+     "said": "nothing named tests/test_wrap.py is defined here"
+    },
+    {
+     "form": "malformed",
+     "reply": "<tool_call>\n<function=ASK>\n<parameter=eval>\nopen('tests/test_wrap.py').read()\n</parameter>\n</function>\n</tool_call>"
+    },
+    {
+     "form": "eval",
+     "question": "open('tests/test_wrap.py').read()",
+     "answerable": true,
+     "truth": "'from textkit import wrap\\n\\n\\ndef test_two_lines():\\n    assert wrap(\"aa bb cc\", 5) == [\"aa bb\", \"cc\"]\\n\\n\\ndef test_one_word():\\n    assert wrap(\"hello\", 10) == [\"hello\"]\\n'",
+     "said": "'from textkit import wrap\\n\\n\\ndef test_two_lines():\\n    assert wrap(\"aa bb cc\", 5) == [\"aa bb\", \"cc\"]\\n\\n\\ndef test_one_word():\\n    assert wrap(\"hello\", 10) == [\"hello\"]\\n'"
+    },
+    {
+     "form": "eval",
+     "question": "wrap(\"abcdefghij\", 4)",
+     "answerable": true,
+     "truth": "['abcdefghij']",
+     "said": "['abcdefghij']"
+    },
+    {
+     "form": "submit",
+     "path": "textkit/wrap.py",
+     "passed": true,
+     "failing": 0
+    }
+   ],
+   "task": "wrap",
+   "model": "qwen4-35b-a3b"
+  }
+ ]
+}

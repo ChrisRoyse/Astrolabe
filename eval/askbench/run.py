@@ -66,6 +66,12 @@ Ask what you need to know before you change anything: a question the layer can a
 Do not guess what code returns when you can ask. You have {q} questions and {s} submissions. Tests you cannot see decide whether a change is right."""
 
 
+# Why the endpoint ended its last reply. "length" means the token cap cut it, which for a model that
+# thinks before answering can leave the reply empty; such a reply is logged as cut_off, never as
+# the model's own malformed reply (#1174: the first Qwen4 run lost cells that way).
+FINISH = [None]
+
+
 class ModelError(Exception):
     """The endpoint refused or could not be reached: said in the row, never swallowed."""
 
@@ -81,6 +87,7 @@ def ask_model(messages):
         raise ModelError(f"the endpoint answered {e.code}: {detail}") from None
     except urllib.error.URLError as e:
         raise ModelError(f"the endpoint could not be reached: {e.reason}") from None
+    FINISH[0] = out["choices"][0].get("finish_reason")
     return out["choices"][0]["message"].get("content") or ""
 
 
@@ -174,6 +181,11 @@ def one(task, python, arm, model):
                 break
             messages.append({"role": "assistant", "content": reply})
             kind, a, b = parse(reply)
+            if FINISH[0] == "length" and kind != "ask":
+                FINISH[0] = None
+                log.append({"form": "cut_off", "reply": reply[:200]})
+                messages.append({"role": "user", "content": f"Your reply was cut off at the limit of {MAXTOK} tokens before it was complete. Send a shorter reply."})
+                continue
             if kind == "ask" and asked < QUESTIONS:
                 asked += 1
                 answered, truth = {"eval": run_eval, "source": run_source, "uses": run_uses}[a](*([python, tree, b] if a == "eval" else [tree, b]))
