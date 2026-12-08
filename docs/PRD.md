@@ -235,6 +235,8 @@ Twelve tools. Every tool accepts `budget_tokens` (default 1,500) and `detail` (0
 
 `status` is folded into `orient` with `area: "index"`: index freshness, base version, admitted lenses, and budgets in force.
 
+As built (decision #1171): the twelfth tool is `diagnose`, not `similar`. `diagnose` says where the problems are, repository-wide, for an area or for named files: failures recorded and not yet marked fixed, files that keep needing fixes, heavily called code no test reaches, the parser's performance signals, the most complex and longest functions, near-identical functions and debt markers. Every line is a recorded count. `similar` waits on an admitted lens (M5, M6) and would need a slot; near-identical functions, its exact part, are a section of `diagnose`. `record` also holds working knowledge about the repository, one row per distinct text: `howto` (a command that worked here) and `baseline` (something that fails on an unchanged tree). `context` returns both, so a later session starts knowing how tests are run and which failures are not its own.
+
 The 14 base tools and the earlier build's 40 tools are not exposed. The model sees twelve.
 
 ### 5.2 The packet
