@@ -22,4 +22,10 @@ If forecast 1 fails, the run cannot show an effect and 2-3 are not read.
 
 ## Results
 
-(not yet run)
+Stopped after 4 of 8 tasks on the owner's direction (work moved to Qwen4): `evidence/m5-truth8-dream-stopped.json`.
+The forecasts are not scored: the run is incomplete, and the driver kept reply texts only in memory, so
+the three `does not import` replies in `fact_in_canvas` and the one in `code_in_canvas` could not be
+examined (a fault of the driver: rows should be written as they are made).
+
+Hidden tests passed over the 4 tasks run (of 31): none 14, fact_in_prompt 9, fact_in_canvas 4,
+code_in_canvas 12. The fact in the prompt scored below no fact on 4 of 4 tasks; cause not established.

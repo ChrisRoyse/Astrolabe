@@ -1,0 +1,163 @@
+{
+ "stopped": "stopped by the owner's direction after 4 of 8 tasks (work moved to Qwen4); the driver saved replies only at the end, so the reply texts are lost and only the scores printed to its log are kept here; the does-not-import causes were not examined",
+ "table_4_tasks": {
+  "none": {
+   "passed": 14,
+   "of": 31,
+   "does_not_import": 0
+  },
+  "fact_in_prompt": {
+   "passed": 9,
+   "of": 31,
+   "does_not_import": 0
+  },
+  "fact_in_canvas": {
+   "passed": 4,
+   "of": 31,
+   "does_not_import": 3
+  },
+  "code_in_canvas": {
+   "passed": 12,
+   "of": 31,
+   "does_not_import": 1
+  }
+ },
+ "rows": [
+  {
+   "task": "intervals",
+   "cell": "none",
+   "passed": 3,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "intervals",
+   "cell": "fact_in_prompt",
+   "passed": 2,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "intervals",
+   "cell": "fact_in_canvas",
+   "passed": 0,
+   "total": 8,
+   "does_not_import": true
+  },
+  {
+   "task": "intervals",
+   "cell": "code_in_canvas",
+   "passed": 3,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "intervals",
+   "cell": "reference",
+   "unchanged_passes": 2,
+   "fix_passes": 8
+  },
+  {
+   "task": "money",
+   "cell": "none",
+   "passed": 4,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "money",
+   "cell": "fact_in_prompt",
+   "passed": 3,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "money",
+   "cell": "fact_in_canvas",
+   "passed": 4,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "money",
+   "cell": "code_in_canvas",
+   "passed": 4,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "money",
+   "cell": "reference",
+   "unchanged_passes": 1,
+   "fix_passes": 8
+  },
+  {
+   "task": "wrap",
+   "cell": "none",
+   "passed": 3,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "wrap",
+   "cell": "fact_in_prompt",
+   "passed": 2,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "wrap",
+   "cell": "fact_in_canvas",
+   "passed": 0,
+   "total": 8,
+   "does_not_import": true
+  },
+  {
+   "task": "wrap",
+   "cell": "code_in_canvas",
+   "passed": 5,
+   "total": 8,
+   "does_not_import": false
+  },
+  {
+   "task": "wrap",
+   "cell": "reference",
+   "unchanged_passes": 2,
+   "fix_passes": 8
+  },
+  {
+   "task": "lru",
+   "cell": "none",
+   "passed": 4,
+   "total": 7,
+   "does_not_import": false
+  },
+  {
+   "task": "lru",
+   "cell": "fact_in_prompt",
+   "passed": 2,
+   "total": 7,
+   "does_not_import": false
+  },
+  {
+   "task": "lru",
+   "cell": "fact_in_canvas",
+   "passed": 0,
+   "total": 7,
+   "does_not_import": true
+  },
+  {
+   "task": "lru",
+   "cell": "code_in_canvas",
+   "passed": 0,
+   "total": 7,
+   "does_not_import": true
+  },
+  {
+   "task": "lru",
+   "cell": "reference",
+   "unchanged_passes": 2,
+   "fix_passes": 7
+  }
+ ]
+}
