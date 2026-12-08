@@ -99,3 +99,28 @@ What it means. Where the truth is mathematical (the value of a function), a refe
 not write can stand in for the hidden test. Where the missing specification is the authors' choice
 (how Floats round), no reference holds it; only the authors, their tests or their words do. Next:
 the loop with the ground as the verdict (`groundloop.py`), forecasts below before it runs.
+
+---
+
+# The ground in the loop: forecasts written before the run
+
+Written 8 December 2026 after the offline result above and before `groundloop.py` has run. Arm
+`plain+ground`: Qwen4 as in `plain`; after each attempt the reference is asked over the harvested
+inputs and the next attempt is told what it refused (up to 6 refusals shown); stop when it refuses
+nothing; at most 3 attempts; the commit's hidden tests only score. Compared with, on the same two
+tasks, one run each: `plain` 0 of 2 solved (0 of 6 attempts), `plain+verdict` (hidden tests) 2 of 2,
+`plain+jury` (same-model jury) 0 of 2.
+
+| # | Forecast | Prob. |
+|---|---|---|
+| 8 | Hankel is solved (hidden tests pass) within 3 attempts | 65% |
+| 9 | Hankel: the ground never says yes to an attempt the hidden tests fail | 75% |
+| 10 | divmod is solved within 3 attempts | 15% |
+| 11 | divmod: the ground still refuses at attempt 3 or the loop ends on a wrong fix (the false "no" misleads or does not help) | 80% |
+
+Counts against the idea: forecast 8 false with forecast 9 true (the right "no" was given and did not
+move the model). One run per cell: a solve here is an existence result, not a rate.
+
+---
+
+## Results (loop)
