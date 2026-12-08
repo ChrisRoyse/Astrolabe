@@ -254,7 +254,11 @@ export default function (pi: ExtensionAPI) {
 		const c = call(ctx.cwd, "context", { task: task.slice(0, 600), budget_tokens: 850 });
 		if (!c || c.items === 0 || c.status === "error" || c.status === "not_in_index") return;
 		for (const l of body(c)) if (l.startsWith("fails-before-any-change  ")) for (const id of l.slice(25).replace(/ {2}\(seen .*$/, "").split(" ; ")) baseline.add(id.trim());
-		const parts = [`[astrolabe] Where the code for this task is, from the index (${c.status === "exact" ? "recorded" : "leads; confirm by reading"}):`, ...fresh(body(c))];
+		const sure = /\[(named in the task|focus|name|qualified name)\]/.test(c.text);
+		const head = sure
+			? "[astrolabe] Where the code for this task is. Lines marked [named in the task] are exact, and code shown under one is that file's current text from the line given: you can work from it without reading it again. Other lines are leads."
+			: `[astrolabe] Where the code for this task may be, from the index (${c.status === "exact" ? "recorded" : "leads; confirm by reading"}):`;
+		const parts = [head, ...fresh(body(c))];
 		const files = [...new Set([...c.text.matchAll(/^\w+ {2}([\w./@+-]+\.\w+):\d+/gm)].map((m) => m[1]))].slice(0, 3);
 		const d = files.length ? call(ctx.cwd, "diagnose", { files, budget_tokens: 300 }) : null;
 		const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")) : [];
@@ -370,9 +374,9 @@ export default function (pi: ExtensionAPI) {
 			if (!ask) continue;
 			const name = named(sentence).find((n) => !told.has(`${ask}:${n}`));
 			if (ask === "tests") {
-				const files = (name ? [] : [...changed, ...seen].filter((f) => /\.\w+$/.test(f) && !/(^|\/)tests?\//.test(f))).slice(-2);
-				const lines = freshTests(sections(call(ctx.cwd, "impact", name ? { atoms: [name], budget_tokens: 260 } : { files, budget_tokens: 260 }), /^tests to run/, 4));
-				if (lines.length) answers.push(`tests that reach ${name ?? files.join(", ")}:\n${lines.join("\n")}`);
+				const files = [...changed, ...seen].filter((f) => /\.\w+$/.test(f) && !/(^|\/)(tests?\/|test_)|_test\./.test(f)).slice(-2);
+				const lines = files.length ? freshTests(sections(call(ctx.cwd, "impact", { files, budget_tokens: 260 }), /^tests to run/, 3)) : [];
+				if (lines.length) answers.push(`tests that reach ${files.join(", ")}:\n${lines.join("\n")}`);
 				continue;
 			}
 			if (!name) continue;

@@ -217,7 +217,10 @@ pub fn call(args: &Value) -> Res<String> {
         }
     }
     let mut tests: Vec<(String, usize)> = Vec::new();
-    for s in seeds.iter().take(EXPAND) {
+    // Tests and co-change are read from the seeds that are sure when there are any: a test of
+    // a mere lead says nothing about the code the task named.
+    let any_sure = seeds.iter().any(|s| s.sure);
+    for s in seeds.iter().filter(|s| s.sure || !any_sure).take(EXPAND) {
         for nb in atom::neighbours(p, s.atom.id, &["TESTS"], false, 30, false)? {
             match tests.iter_mut().find(|t| t.0 == nb.file) {
                 Some(t) => t.1 += 1,
@@ -230,7 +233,7 @@ pub fn call(args: &Value) -> Res<String> {
         tail.push_str(&format!("tests  {}\n", tests.iter().take(4).map(|t| t.0.as_str()).collect::<Vec<_>>().join("  ")));
     }
     let seed_files: Vec<&str> = {
-        let mut f: Vec<&str> = seeds.iter().map(|s| s.atom.file.as_str()).filter(|f| !f.is_empty()).collect();
+        let mut f: Vec<&str> = seeds.iter().filter(|s| s.sure || !any_sure).map(|s| s.atom.file.as_str()).filter(|f| !f.is_empty()).collect();
         f.dedup();
         f
     };
