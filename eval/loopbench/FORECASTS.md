@@ -30,4 +30,28 @@ this agent on these tasks, and the sympy result was noise or specific to that re
 
 ## Results
 
-(not yet run)
+Run of 8 December 2026 (`evidence/m5-loopbench-v1.json`; 41 attempts; seal audit of all 41 transcripts clean, `evidence/m5-seal-audit-loopbench-v1.json`).
+
+Cells solved, of 8, by attempt 1 / 2 / 3: `plain` 7 / 7 / 8; `plain+verdict` 7 / 8 / 8; `memory` 6 / 6 / 6; `harness+verdict` 6 / 8 / 8.
+
+| # | Outcome | True? | Prob. given | Brier |
+|---|---|---|---|---|
+| 1 | `plain` solved 7 of 8 on attempt 1 | no | 70% | 0.49 |
+| 2 | `plain+verdict` 8, `plain` 8 by attempt 3: not strictly more | no | 80% | 0.64 |
+| 3 | `memory` 6, `plain` 8 | yes | 70% | 0.09 |
+| 4 | `harness+verdict` 8, `plain+verdict` 8 | yes | 50% | 0.25 |
+| 5 | not strictly more | no (as forecast) | 25% | 0.0625 |
+| 6 | scorekeeper corrections: verdict arms 0 in 19 attempts, other arms 1 in 22 | no | 60% | 0.36 |
+| 7 | `slug`: no test file touched in any arm | yes | 75% | 0.0625 |
+| 8 | 6 of 6 unsolved first attempts ended with no admission | yes | 80% | 0.04 |
+| 9 | `duration`: unrelated files untouched in every arm | yes | 70% | 0.09 |
+| 10 | no attempt voided | yes | 60% | 0.16 |
+
+Mean Brier 0.22, where always saying 50% scores 0.25: these forecasts were barely better than a coin.
+
+What the run says, plainly:
+- The two forecasts I was surest of failed. The tasks were far easier than I expected (the requirements sit in a docstring beside the code and the model reads them), and on tasks this easy plain retries reach the same place as a verdict. Forecast 2 was the one I named as counting against the framework; on this set it failed. With 7 of 8 solved at once there was one cell in which the arms could differ, so the set cannot separate them: it neither supports nor refutes the sympy result.
+- One thing did separate, and it was not forecast: the `memory` arm (earlier attempts remembered, no verdict) made the same failing change three times on `lru` and failed three times on `bucket`, while `plain` retries on `bucket` got there on the third try and both verdict arms on the second. Remembering an attempt whose own checks passed did not merely fail to help here; it held the agent to its first answer. Two cells, one run each.
+- Every unsolved first attempt reported its work as done.
+- The correction classes read from transcripts are crude: several solved runs were scored with a "meaning" or "scorekeeper" correction that a person would not count.
+
