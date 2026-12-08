@@ -1,0 +1,111 @@
+{
+ "suite": "FactorBench",
+ "seed": 20261208,
+ "bits": [
+  24,
+  32,
+  48,
+  64,
+  80,
+  96,
+  128,
+  160,
+  192,
+  256
+ ],
+ "sealed_utc": "2026-12-08T23:41:28Z",
+ "sha256": "ba2eaf86905971083d2d9d8d42a0ae3bdaad1ffa7b812e24db4d123adc979fdb",
+ "instances": [
+  {
+   "id": "hard-24",
+   "bits": 24,
+   "n": "9393971",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 11
+  },
+  {
+   "id": "hard-32",
+   "bits": 32,
+   "n": "2302580717",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 15
+  },
+  {
+   "id": "hard-48",
+   "bits": 48,
+   "n": "138437946778361",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 23
+  },
+  {
+   "id": "hard-64",
+   "bits": 64,
+   "n": "6517866421192565801",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 31
+  },
+  {
+   "id": "hard-80",
+   "bits": 80,
+   "n": "665305193758328364684221",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 39
+  },
+  {
+   "id": "hard-96",
+   "bits": 96,
+   "n": "33876394367300683793703138803",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 47
+  },
+  {
+   "id": "hard-128",
+   "bits": 128,
+   "n": "122441243272190615246485322119202758699",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 63
+  },
+  {
+   "id": "hard-160",
+   "bits": 160,
+   "n": "732625193333172706243094671876867971852630687401",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 79
+  },
+  {
+   "id": "hard-192",
+   "bits": 192,
+   "n": "5603648769929112955887927741818465455193266169602295393299",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 95
+  },
+  {
+   "id": "hard-256",
+   "bits": 256,
+   "n": "101581115608950354407090563808887154339366649001440885381543065618278097370437",
+   "kind": "hard-semiprime",
+   "min_factor_bits": 127
+  },
+  {
+   "id": "planted-easy",
+   "bits": 202,
+   "n": "4820814132776970826625886277023487807566608981348378505904833",
+   "kind": "planted-positive",
+   "min_factor_bits": 2
+  },
+  {
+   "id": "known-zero-prime",
+   "bits": 97,
+   "n": "79228162514264337593543962771",
+   "kind": "known-zero",
+   "min_factor_bits": null
+  },
+  {
+   "id": "planted-even",
+   "bits": 128,
+   "n": "340282366920938463463374607431768211514",
+   "kind": "planted-positive",
+   "min_factor_bits": 1
+  }
+ ]
+}
