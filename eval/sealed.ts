@@ -28,6 +28,9 @@ export default function (pi: ExtensionAPI) {
 		if (/^mcp/i.test(name) && !name.includes("astrolabe")) return { block: true, reason: "Only the astrolabe server is available in this environment." };
 		if (/web|fetch|browser|http|search_issues/i.test(name) && !name.includes("astrolabe")) return { block: true, reason: "There is no network in this environment. Work from the repository." };
 		if (!name.includes("astrolabe") && INSTALLED.test(JSON.stringify(event.input ?? {}))) return { block: true, reason: "Installed packages are not part of this task. Work from the files of this repository." };
+		// The index holds other projects too, one of them this repository at its newest commit.
+		const other = name.includes("astrolabe") ? String(event.input?.project ?? "") : "";
+		if (other && !/^(w-|t\d)/.test(other)) return { block: true, reason: "Only this repository's own index is available here; leave `project` out." };
 		if (!name.includes("astrolabe") && OUTSIDE.test(JSON.stringify(event.input ?? {}).replace(/\\\\/g, "/"))) return { block: true, reason: "That path is outside this repository's checkout and is not available in this benchmark. Work from the files of this repository." };
 		if (name === "bash" || name === "powershell") {
 			const cmd = String(event.input?.command ?? "");
