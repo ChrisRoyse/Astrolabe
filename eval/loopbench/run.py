@@ -65,7 +65,7 @@ import vault  # noqa: E402
 from common import BIN, clopper_pearson  # noqa: E402
 
 ARMS = os.environ.get("LB_ARMS", "plain,plain+verdict,memory,harness+verdict").split(",")
-PROJECT = "w-lb"
+PROJECT = "w-lb" + A.LANE
 TREE = os.path.join(A.SOLVE, "work", PROJECT)
 KEEP = os.path.join(A.SOLVE, "transcripts", "loopbench")
 REFUSED = re.compile(r"There is no network|Only the history behind HEAD|Only this repository's own index|Installed packages are not part|Only the astrolabe server|not available in this benchmark")

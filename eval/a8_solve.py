@@ -38,9 +38,12 @@ from solve_tasks import drop, git, run_tests, worktree
 SEED = 20261208
 SOLVE = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve")
 AGENT_SRC = os.environ.get("SOLVE_AGENT_SRC", r"C:\code\qwen4\agent")
-AGENT_WITH = os.path.join(SOLVE, "agent-with")
-AGENT_WITHOUT = os.path.join(SOLVE, "agent-without")
-MEMORY = os.path.join(SOLVE, "agent-memory")
+# A second lane (SOLVE_LANE, e.g. "b") has its own agent copies and work tree, so two runs can go at
+# once against two model servers; SOLVE_MODEL_BASE points that lane's agents at the other server.
+LANE = os.environ.get("SOLVE_LANE", "")
+AGENT_WITH = os.path.join(SOLVE, "agent-with" + LANE)
+AGENT_WITHOUT = os.path.join(SOLVE, "agent-without" + LANE)
+MEMORY = os.path.join(SOLVE, "agent-memory" + LANE)
 HARNESS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness", "pi", "astrolabe")
 TIMEOUT = int(os.environ.get("SOLVE_TIMEOUT", "900"))
 # Node is started directly: through `pi.cmd`, cmd.exe cuts the prompt at its first line break.
@@ -77,6 +80,12 @@ def prepare_agents():
         entry = json.load(open(os.path.join(AGENT_SRC, "mcp.json"), encoding="utf-8")).get("mcpServers", {}).get("astrolabe", {"exposure": "direct", "timeout": 180})
         servers = {"astrolabe": dict(entry, command=BIN.replace("\\", "/"))} if with_astrolabe else {}
         json.dump({"mcpServers": servers}, open(os.path.join(dest, "mcp.json"), "w"), indent=1)
+        if os.environ.get("SOLVE_MODEL_BASE"):
+            mp = os.path.join(dest, "models.json")
+            text = open(mp, encoding="utf-8").read()
+            if "http://127.0.0.1:9931/v1" not in text:
+                raise SystemExit("models.json does not name the local server; cannot point this lane at another")
+            open(mp, "w", encoding="utf-8").write(text.replace("http://127.0.0.1:9931/v1", os.environ["SOLVE_MODEL_BASE"]))
         # Whatever the owner has installed (one file, or a folder) is replaced by this repository's extension.
         for old in ("astrolabe.ts", "astrolabe", "astrolabe.bak"):
             path = os.path.join(dest, "extensions", old)
