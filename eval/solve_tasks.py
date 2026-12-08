@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 SCRATCH = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "solve", "work")
 
@@ -39,9 +40,15 @@ def run_tests(python, tree, tests):
 
 def worktree(root, commit, name):
     path = os.path.join(SCRATCH, name)
-    if os.path.isdir(path):
+    # A process the last run left behind (an index or a test run) can hold a file for a moment.
+    for _ in range(20):
+        if not os.path.isdir(path):
+            break
         git(root, "worktree", "remove", "--force", path)
         shutil.rmtree(path, ignore_errors=True)
+        if os.path.isdir(path):
+            time.sleep(3)
+    git(root, "worktree", "prune")
     os.makedirs(SCRATCH, exist_ok=True)
     git(root, "worktree", "add", "--detach", path, commit, check=True)
     return path

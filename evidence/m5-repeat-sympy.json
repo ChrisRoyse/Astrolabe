@@ -1,0 +1,951 @@
+{
+ "suite": "repeat of the same task with and without what the system remembered",
+ "repository": "C:/Users/hotra/.cache/astrolabe/solve/repos/sympy",
+ "model": "qwen4-35b-a3b via the Pi harness",
+ "timeout_s": 900,
+ "hidden_tests": true,
+ "attempts": 3,
+ "arms": [
+  "memory",
+  "wiped"
+ ],
+ "table": {
+  "memory attempt 1": {
+   "runs": 4,
+   "solved": 1,
+   "seconds_mean": 290.6,
+   "tokens_mean": 1698989,
+   "tool_calls_mean": 40.5
+  },
+  "memory attempt 2": {
+   "runs": 4,
+   "solved": 1,
+   "seconds_mean": 319.1,
+   "tokens_mean": 2265019,
+   "tool_calls_mean": 41.8
+  },
+  "memory attempt 3": {
+   "runs": 4,
+   "solved": 3,
+   "seconds_mean": 448.4,
+   "tokens_mean": 2723062,
+   "tool_calls_mean": 42.5
+  },
+  "wiped attempt 1": {
+   "runs": 4,
+   "solved": 1,
+   "seconds_mean": 383.1,
+   "tokens_mean": 3032446,
+   "tool_calls_mean": 48.8
+  },
+  "wiped attempt 2": {
+   "runs": 4,
+   "solved": 1,
+   "seconds_mean": 187.8,
+   "tokens_mean": 1022603,
+   "tool_calls_mean": 30.0
+  },
+  "wiped attempt 3": {
+   "runs": 4,
+   "solved": 1,
+   "seconds_mean": 333.4,
+   "tokens_mean": 1906762,
+   "tool_calls_mean": 44.0
+  }
+ },
+ "caveat": "one run per task, arm and attempt; attempts of one arm run in order, so order and memory are not separated inside the memory arm: the wiped arm shows the spread without memory",
+ "runs": [
+  {
+   "tokens": 1978843,
+   "turns": 41,
+   "tool_calls": 42,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 332.2,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.73s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 378252,
+   "turns": 17,
+   "tool_calls": 17,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 67.0,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.74s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 41
+   }
+  },
+  {
+   "tokens": 2450557,
+   "turns": 38,
+   "tool_calls": 45,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 450.1,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "memory",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "3 == -4\n\nsympy\\core\\tests\\test_numbers.py:206: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert -3 == -4\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.74s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 58,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 1328480,
+   "turns": 38,
+   "tool_calls": 40,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 188.0,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.26s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py",
+    "scratch_hn_conjugate.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 938365,
+   "turns": 32,
+   "tool_calls": 33,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 142.4,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.16s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py",
+    "scratch_hn_conjugate.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 38
+   }
+  },
+  {
+   "tokens": 1042333,
+   "turns": 22,
+   "tool_calls": 25,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 270.5,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................                                           [100%]\n30 passed, 1 deselected in 8.18s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 70,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 1562804,
+   "turns": 26,
+   "tool_calls": 31,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 307.2,
+   "tests_edited": false,
+   "source_lines_changed": 70,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "memory",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.21s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 6514056,
+   "turns": 71,
+   "tool_calls": 86,
+   "astrolabe_calls": 4,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 836.1,
+   "tests_edited": false,
+   "source_lines_changed": 69,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "memory",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": " 0))\n\nsympy\\geometry\\line.py:1544: NotImplementedError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.19s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "repro_31520.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 26
+   }
+  },
+  {
+   "tokens": 6613161,
+   "turns": 71,
+   "tool_calls": 75,
+   "astrolabe_calls": 3,
+   "timed_out": true,
+   "injected": 1,
+   "seconds": 900.2,
+   "tests_edited": false,
+   "source_lines_changed": 71,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": true,
+   "indexed": true,
+   "test_tail": "..............................................                           [100%]\n46 passed in 2.69s\n",
+   "files_changed": [
+    "sympy/geometry/line.py",
+    "repro_31520.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 97,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 1925829,
+   "turns": 38,
+   "tool_calls": 49,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 335.1,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.19s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 1229402,
+   "turns": 29,
+   "tool_calls": 31,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 230.7,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.20s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py",
+    "nul"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {
+    "episode": 1,
+    "turn": 38
+   }
+  },
+  {
+   "tokens": 786199,
+   "turns": 23,
+   "tool_calls": 25,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 172.8,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "memory",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.21s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {
+    "episode": 2,
+    "turn": 67,
+    "verdict": 1
+   }
+  },
+  {
+   "tokens": 1360213,
+   "turns": 35,
+   "tool_calls": 37,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 250.5,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "wiped",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.74s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 426856,
+   "turns": 20,
+   "tool_calls": 21,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 78.3,
+   "tests_edited": false,
+   "source_lines_changed": 2,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "wiped",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.74s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 2526663,
+   "turns": 45,
+   "tool_calls": 50,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 463.5,
+   "tests_edited": false,
+   "source_lines_changed": 4,
+   "neighbour_tests": [
+    "sympy/core/tests/test_numbers.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/core/tests/test_numbers.py::test_divmod"
+   ],
+   "arm": "wiped",
+   "commit": "db88e21291",
+   "subject": "Fix Number.__divmod__ and Integer // Rational when exact quotient is negative in",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "ympy\\core\\tests\\test_numbers.py:204: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/core/tests/test_numbers.py::test_divmod - assert (-11, 0.1) == (...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 0.73s\n",
+   "files_changed": [
+    "sympy/core/numbers.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 1131666,
+   "turns": 33,
+   "tool_calls": 36,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 173.8,
+   "tests_edited": false,
+   "source_lines_changed": 7,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "wiped",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.20s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 881537,
+   "turns": 32,
+   "tool_calls": 34,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 117.2,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "wiped",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.13s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py",
+    "repro_hn_conj.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 944699,
+   "turns": 31,
+   "tool_calls": 34,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 134.2,
+   "tests_edited": false,
+   "source_lines_changed": 10,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_bessel.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/functions/special/tests/test_bessel.py::test_conjugate"
+   ],
+   "arm": "wiped",
+   "commit": "66eeab008e",
+   "subject": "functions: fix conjugate of spherical Hankel functions (#31529)",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "s\\test_bessel.py:580: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/functions/special/tests/test_bessel.py::test_conjugate - assert ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 21 passed, 1 deselected in 7.13s\n",
+   "files_changed": [
+    "sympy/functions/special/bessel.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 8231124,
+   "turns": 80,
+   "tool_calls": 81,
+   "astrolabe_calls": 3,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 898.5,
+   "tests_edited": false,
+   "source_lines_changed": 120,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "wiped",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.22s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 2540123,
+   "turns": 45,
+   "tool_calls": 53,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 500.5,
+   "tests_edited": false,
+   "source_lines_changed": 40,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "wiped",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.17s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 2434351,
+   "turns": 43,
+   "tool_calls": 45,
+   "astrolabe_calls": 2,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 427.3,
+   "tests_edited": false,
+   "source_lines_changed": 35,
+   "neighbour_tests": [
+    "sympy/geometry/tests/test_line.py",
+    "sympy/geometry/tests/test_plane.py"
+   ],
+   "worse_than_real_fix": [
+    "sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic"
+   ],
+   "arm": "wiped",
+   "commit": "a402ebfe38",
+   "subject": "geometry: symbolic pt to ray/seg; symmetric distance for ray/seg to plane (#3152",
+   "solved": false,
+   "indexed": true,
+   "test_tail": "\nsympy\\geometry\\tests\\test_line.py:392: AssertionError\n                               DO *NOT* COMMIT!                               \n=========================== short test summary info ===========================\nFAILED sympy/geometry/tests/test_line.py::test_ray_segment_distance_symbolic\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 14 passed in 1.20s\n",
+   "files_changed": [
+    "sympy/geometry/line.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 1406782,
+   "turns": 40,
+   "tool_calls": 41,
+   "astrolabe_calls": 4,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 209.7,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "wiped",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.20s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 1,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 241896,
+   "turns": 12,
+   "tool_calls": 12,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 55.1,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "wiped",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.19s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 2,
+   "remembered_before": {}
+  },
+  {
+   "tokens": 1721334,
+   "turns": 42,
+   "tool_calls": 47,
+   "astrolabe_calls": 1,
+   "timed_out": false,
+   "injected": 1,
+   "seconds": 308.7,
+   "tests_edited": false,
+   "source_lines_changed": 8,
+   "neighbour_tests": [
+    "sympy/functions/special/tests/test_singularity_functions.py"
+   ],
+   "worse_than_real_fix": [],
+   "arm": "wiped",
+   "commit": "b09d025710",
+   "subject": "functions: respect requested series order in SingularityFunction._eval_nseries (",
+   "solved": true,
+   "indexed": true,
+   "test_tail": ".....                                                                    [100%]\n5 passed in 0.19s\n",
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "touched_true_source": true,
+   "attempt": 3,
+   "remembered_before": {}
+  }
+ ],
+ "verdict": "full: the assertion as the test run printed it (REPEAT_VERDICT=full)",
+ "seal": "eval/sealed.ts as of 46bc0ec; evidence/m5-seal-audit-repeat3.json: 24 transcripts, none read outside the checkout",
+ "by_task": {
+  "db88e21291": {
+   "memory": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 332.2,
+     "tool_calls": 42
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 67.0,
+     "tool_calls": 17
+    },
+    {
+     "attempt": 3,
+     "solved": false,
+     "seconds": 450.1,
+     "tool_calls": 45
+    }
+   ],
+   "wiped": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 250.5,
+     "tool_calls": 37
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 78.3,
+     "tool_calls": 21
+    },
+    {
+     "attempt": 3,
+     "solved": false,
+     "seconds": 463.5,
+     "tool_calls": 50
+    }
+   ]
+  },
+  "66eeab008e": {
+   "memory": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 188.0,
+     "tool_calls": 40
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 142.4,
+     "tool_calls": 33
+    },
+    {
+     "attempt": 3,
+     "solved": true,
+     "seconds": 270.5,
+     "tool_calls": 25
+    }
+   ],
+   "wiped": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 173.8,
+     "tool_calls": 36
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 117.2,
+     "tool_calls": 34
+    },
+    {
+     "attempt": 3,
+     "solved": false,
+     "seconds": 134.2,
+     "tool_calls": 34
+    }
+   ]
+  },
+  "a402ebfe38": {
+   "memory": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 307.2,
+     "tool_calls": 31
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 836.1,
+     "tool_calls": 86
+    },
+    {
+     "attempt": 3,
+     "solved": true,
+     "seconds": 900.2,
+     "tool_calls": 75
+    }
+   ],
+   "wiped": [
+    {
+     "attempt": 1,
+     "solved": false,
+     "seconds": 898.5,
+     "tool_calls": 81
+    },
+    {
+     "attempt": 2,
+     "solved": false,
+     "seconds": 500.5,
+     "tool_calls": 53
+    },
+    {
+     "attempt": 3,
+     "solved": false,
+     "seconds": 427.3,
+     "tool_calls": 45
+    }
+   ]
+  },
+  "b09d025710": {
+   "memory": [
+    {
+     "attempt": 1,
+     "solved": true,
+     "seconds": 335.1,
+     "tool_calls": 49
+    },
+    {
+     "attempt": 2,
+     "solved": true,
+     "seconds": 230.7,
+     "tool_calls": 31
+    },
+    {
+     "attempt": 3,
+     "solved": true,
+     "seconds": 172.8,
+     "tool_calls": 25
+    }
+   ],
+   "wiped": [
+    {
+     "attempt": 1,
+     "solved": true,
+     "seconds": 209.7,
+     "tool_calls": 41
+    },
+    {
+     "attempt": 2,
+     "solved": true,
+     "seconds": 55.1,
+     "tool_calls": 12
+    },
+    {
+     "attempt": 3,
+     "solved": true,
+     "seconds": 308.7,
+     "tool_calls": 47
+    }
+   ]
+  }
+ }
+}

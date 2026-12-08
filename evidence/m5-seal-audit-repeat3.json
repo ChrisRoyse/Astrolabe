@@ -1,0 +1,8 @@
+{
+ "transcripts_read": 24,
+ "runs_that_read_outside": 0,
+ "runs_that_read_the_full_clone": 0,
+ "what_this_means": "a run that read the full clone could see the real fix; its result says nothing about the agent or the harness",
+ "rows": [],
+ "results_for_those_commits": {}
+}
