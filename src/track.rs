@@ -82,7 +82,75 @@ pub fn note(project: &str, session: &str, account: &str) -> Res<String> {
     Ok(sentence(now, n, yes))
 }
 
-const MIN: i64 = 4;
+/// Fewest judged attempts in a state before its count is said to an attempt. A count is a
+/// fact at any size; below this it is too few to be worth a line of the attempt's context.
+const MIN: i64 = 10;
+/// The floors of the owner's measurement contract ("Bits of Grounded Information"): a reading
+/// is admitted when the lower end of its interval is at least 0.05 bits about a grounded
+/// outcome, on at least 50 judged cases, against an outcome whose entropy is at least 0.30
+/// bits. They are constants; they are not tuned toward a result.
+const FLOOR_BITS: f64 = 0.05;
+const FLOOR_CASES: usize = 50;
+const FLOOR_ENTROPY: f64 = 0.30;
+
+fn hb(p: f64) -> f64 {
+    if p <= 0.0 || p >= 1.0 { 0.0 } else { -(p * p.log2() + (1.0 - p) * (1.0 - p).log2()) }
+}
+
+/// How many bits the state an attempt ends in carries about the outside verdict, measured the
+/// way that cannot flatter itself: each attempt is forecast from the attempts judged before it
+/// only (so every forecast is held out), once from its state and once from nothing but the
+/// overall rate so far, and the gain in log score is averaged. By the Barber-Agakov bound the
+/// mean gain is a lower estimate of I(state; verdict). The verdict of the measurement is one of
+/// three: admitted, not admitted, or underpowered (which says nothing for or against).
+fn bits_report(scored: &[(String, f64, i64)]) -> String {
+    let n = scored.len();
+    let yes = scored.iter().filter(|r| r.2 == 1).count();
+    let h = hb(yes as f64 / n as f64);
+    let mut by_state: std::collections::HashMap<&str, (f64, f64)> = std::collections::HashMap::new();
+    let (mut all_n, mut all_yes) = (0.0f64, 0.0f64);
+    let mut gains: Vec<f64> = Vec::new();
+    let mut surprises: Vec<String> = Vec::new();
+    for (k, (state, _, outcome)) in scored.iter().enumerate() {
+        let (sn, sy) = by_state.get(state.as_str()).copied().unwrap_or((0.0, 0.0));
+        let q = (sy + 1.0) / (sn + 2.0);
+        let base = (all_yes + 1.0) / (all_n + 2.0);
+        let y = *outcome == 1;
+        let (pq, pb) = if y { (q, base) } else { (1.0 - q, 1.0 - base) };
+        gains.push(pq.log2() - pb.log2());
+        // A surprise: the record was fairly sure (at least 5 earlier cases) and wrong.
+        if sn >= 5.0 && ((q >= 0.7 && !y) || (q <= 0.3 && y)) {
+            surprises.push(format!("attempt {} ({state}): forecast {q:.2}, judged {}", k + 1, if y { "right" } else { "wrong" }));
+        }
+        let e = by_state.entry(state.as_str()).or_insert((0.0, 0.0));
+        e.0 += 1.0;
+        e.1 += f64::from(y);
+        all_n += 1.0;
+        all_yes += f64::from(y);
+    }
+    let mean = gains.iter().sum::<f64>() / n as f64;
+    let sd = if n > 1 { (gains.iter().map(|g| (g - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0)).sqrt() } else { 0.0 };
+    let half = 1.96 * sd / (n as f64).sqrt();
+    let (lo, hi) = (mean - half, mean + half);
+    let verdict = if n < FLOOR_CASES {
+        format!("UNDERPOWERED: {n} judged attempts, the floor is {FLOOR_CASES}; this says nothing for or against the reading")
+    } else if h < FLOOR_ENTROPY {
+        format!("DEGENERATE TARGET: the verdicts hold {h:.2} bits, under the {FLOOR_ENTROPY:.2} floor; almost every attempt was judged the same way")
+    } else if lo >= FLOOR_BITS {
+        "ADMITTED: the state an attempt ends in is a reading of whether it is right".to_string()
+    } else if hi < FLOOR_BITS {
+        "NOT ADMITTED: the state an attempt ends in does not say whether it is right".to_string()
+    } else {
+        "UNDERPOWERED: the interval spans the floor".to_string()
+    };
+    let mut out = format!(
+        "bits the end state carries about the outside verdict (held-out log-score gain over the overall rate): {mean:.3} [{lo:.3}, {hi:.3}] of {h:.3} the verdicts hold; floor {FLOOR_BITS}\n  {verdict}\n"
+    );
+    for s in surprises.iter().rev().take(5) {
+        out.push_str(&format!("  surprise  {s}\n"));
+    }
+    out
+}
 
 fn sentence(state: &str, n: i64, yes: i64) -> String {
     if n < MIN {
@@ -162,6 +230,7 @@ pub fn report() -> Res<String> {
         let part = |rows: &[(String, f64, i64)]| rows.iter().map(|r| (r.1 - r.2 as f64).powi(2)).sum::<f64>() / rows.len() as f64;
         out.push_str(&format!("the layer's score, first half then second half: {:.3} then {:.3}\n", part(&scored[..half]), part(&scored[half..])));
     }
+    out.push_str(&bits_report(&scored));
     out.push_str(&asks_report(&con)?);
     Ok(out)
 }

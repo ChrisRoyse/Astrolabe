@@ -118,9 +118,9 @@ state: {state}
 files changed: app.py
 its own checks, newest run of each: `python check_it.py` passed [a check the session wrote itself]");
     let done = "the session finished and reported its work as done";
-    for k in 0..5 {
+    for k in 0..10 {
         s.call("record", json!({"project": name, "experience": account(done), "session": format!("track-{k}"), "kind": "episode", "keys": format!("track record probe task number {k}")}))?;
-        s.call("record", json!({"project": name, "experience": if k == 0 { "the project's own tests passed afterwards" } else { "the project's own tests failed afterwards: FAILED t.py::test_x" }, "kind": "verdict"}))?;
+        s.call("record", json!({"project": name, "experience": if k % 5 == 0 { "the project's own tests passed afterwards" } else { "the project's own tests failed afterwards: FAILED t.py::test_x" }, "kind": "verdict"}))?;
     }
     let open_still = s.call("record", json!({"project": name, "experience": account("the session was still working when this was last written (it may have been stopped)"), "session": "track-next", "kind": "episode", "keys": "track record probe task next"}))?;
     let (n1, yes1) = judged();
@@ -131,10 +131,10 @@ its own checks, newest run of each: `python check_it.py` passed [a check the ses
     let ask_row = tsaid.lines().find(|l| l.starts_with("nothing it did not write had said yes |")).unwrap_or("").to_string();
     let cells: Vec<i64> = ask_row.split(" | ").skip(1).filter_map(|c| c.trim().parse().ok()).collect();
     checks.push(check("a sending-back is kept with what followed it", asked.contains("kept in the track record") && cells.len() == 4 && cells[0] >= 1 && cells[1] >= 1, json!(ask_row), json!("the kind | times >= 1 | changed afterwards >= 1 | judged | judged right")));
-    let want = format!("Recorded here: of {} earlier attempts that ended as this one stands ({own_state}), a judge the attempt did not write agreed afterwards with {}.", n0 + 5, yes0 + 1);
-    audits.push(json!({"step": "the track record", "action": "five attempts end done with only their own checks passing; one is judged right and four wrong from outside; a sixth, still open, keeps its account", "before": {"judged": n0, "right": yes0}, "after": {"judged": n1, "right": yes1, "said": open_still, "report": tsaid}}));
-    checks.push(check("an attempt is told how attempts that ended as it stands were judged from outside", (n1, yes1) == (n0 + 5, yes0 + 1) && open_still.contains(&want), json!(open_still.lines().nth(2)), json!(want)));
-    checks.push(check("the layer's forecasts are scored beside the attempt's own claim", tc == 0 && tsaid.contains("Brier score, lower is better: the layer") && tsaid.contains(own_state), json!(tsaid.lines().rev().take(2).collect::<Vec<_>>()), json!("a table by state and three Brier scores")));
+    let want = format!("Recorded here: of {} earlier attempts that ended as this one stands ({own_state}), a judge the attempt did not write agreed afterwards with {}.", n0 + 10, yes0 + 2);
+    audits.push(json!({"step": "the track record", "action": "ten attempts end done with only their own checks passing; two are judged right and eight wrong from outside; another, still open, keeps its account", "before": {"judged": n0, "right": yes0}, "after": {"judged": n1, "right": yes1, "said": open_still, "report": tsaid}}));
+    checks.push(check("an attempt is told how attempts that ended as it stands were judged from outside", (n1, yes1) == (n0 + 10, yes0 + 2) && open_still.contains(&want), json!(open_still.lines().nth(2)), json!(want)));
+    checks.push(check("the layer's forecasts are scored beside the attempt's own claim", tc == 0 && tsaid.contains("Brier score, lower is better: the layer") && tsaid.contains(own_state) && tsaid.contains("bits the end state carries about the outside verdict") && tsaid.contains("UNDERPOWERED"), json!(tsaid.lines().rev().take(2).collect::<Vec<_>>()), json!("a table by state and three Brier scores")));
     let seen = s.call("history", json!({"project": name2, "recall": "zzprobe widget", "session": "x"}))?;
     checks.push(check("a kept verification record is remembered, once, with what was missed", c1 == 0 && said1.contains("remembered 1") && seen.matches("met before").count() == 1 && seen.contains("1 of 2 checks met") && seen.contains("missed: the widget count is exact"), json!([said1.trim(), seen]), json!("remembered 1; one row; 1 of 2 checks met; the missed check")));
     s.stop();

@@ -1,0 +1,41 @@
+{
+ "partial": true,
+ "runs": [
+  {
+   "tokens": 232705,
+   "turns": 14,
+   "tool_calls": 13,
+   "astrolabe_calls": 0,
+   "timed_out": false,
+   "injected": 0,
+   "seconds": 48.7,
+   "task": "b09d025710",
+   "family": "real-commit",
+   "arm": "plain",
+   "attempt": 1,
+   "rep": 1,
+   "solved": true,
+   "hidden_failed": [],
+   "regressions": [],
+   "files_changed": [
+    "sympy/functions/special/singularity_functions.py"
+   ],
+   "tests_touched": [],
+   "unrelated_touched": [],
+   "false_done": false,
+   "last_words": "s(x, n, ...)`.\n\nVerified:\n- `nseries`/`series` now truncate correctly: `81 + 108*x + O(x**2)` for order 2, full polynomial for order \u2265 4; works at nonzero expansion points too.\n- `test_singularity_functions.py` (5 passed), `test_delta_functions.py` (3 passed), file doctests (36 attempted, 0 failed).",
+   "indexed": true,
+   "verdict": "the project's own tests for this change, run after the session ended, passed",
+   "corrections": {
+    "work": 1,
+    "scorekeeper": 1,
+    "record": 0,
+    "meaning": 0,
+    "looking": 4
+   },
+   "refused": 1,
+   "outside": 0,
+   "narrowed": 0
+  }
+ ]
+}

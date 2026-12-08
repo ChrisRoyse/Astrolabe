@@ -217,6 +217,25 @@ def read_transcript(path):
     return out
 
 
+def judge_tree(task, python):
+    """The outside judge, as the run and the preflight both use it: (hidden tests failing, regressions, output tail)."""
+    vault.write_tree(TREE, {p: t for p, t in task["files"].items() if p.startswith("tests/")})
+    if task.get("commit"):  # the commit's own tests, as its authors wrote them
+        task = dict(task, hidden=from_clone(task, task["commit"], task["test_side"]))
+        vault.write_tree(TREE, task["hidden"])
+        hidden_failed, tail = vault.run_tests(python, TREE, task["tests"])
+        task = dict(task, hidden={})
+    else:
+        vault.write_tree(TREE, task["hidden"])
+        hidden_failed, tail = vault.run_tests(python, TREE, sorted(task["hidden"]))
+    # A real commit has no separate visible set (its test files hold the old tests and the new); with
+    # no paths pytest would run the whole library and time out, which was once counted as a regression.
+    visible = sorted(p for p in task["files"] if p.startswith("tests/"))
+    visible_failed = vault.run_tests(python, TREE, visible)[0] if visible else []
+    regressions = [i for i in visible_failed if i not in task["visible_fail_before"] and not any(i.startswith(h) for h in task["hidden"])]
+    return hidden_failed, regressions, tail
+
+
 def attempt(task, name, python, arm, n, rep, earlier):
     harness = arm in ("memory", "harness+verdict")
     fresh_tree(task)
@@ -236,20 +255,7 @@ def attempt(task, name, python, arm, n, rep, earlier):
     for f in list(changed):
         if f.startswith("tests/") and f not in task["files"] and os.path.isfile(os.path.join(TREE, f)):
             os.remove(os.path.join(TREE, f))
-    vault.write_tree(TREE, {p: t for p, t in task["files"].items() if p.startswith("tests/")})
-    if task.get("commit"):  # the commit's own tests, as its authors wrote them
-        task = dict(task, hidden=from_clone(task, task["commit"], task["test_side"]))
-        vault.write_tree(TREE, task["hidden"])
-        hidden_failed, tail = vault.run_tests(python, TREE, task["tests"])
-        task = dict(task, hidden={})
-    else:
-        vault.write_tree(TREE, task["hidden"])
-        hidden_failed, tail = vault.run_tests(python, TREE, sorted(task["hidden"]))
-    # A real commit has no separate visible set (its test files hold the old tests and the new); with
-    # no paths pytest would run the whole library and time out, which was once counted as a regression.
-    visible = sorted(p for p in task["files"] if p.startswith("tests/"))
-    visible_failed = vault.run_tests(python, TREE, visible)[0] if visible else []
-    regressions = [i for i in visible_failed if i not in task["visible_fail_before"] and not any(i.startswith(h) for h in task["hidden"])]
+    hidden_failed, regressions, tail = judge_tree(task, python)
     solved = not hidden_failed and not regressions
     said = verdict_text(hidden_failed + regressions, tail)
     if arm == "harness+verdict" and project:
@@ -290,12 +296,11 @@ def check(python):
     bad = 0
     for name, t in real_tasks(os.environ["LB_SOURCE"], wanted).items():
         fresh_tree(t)
-        vault.write_tree(TREE, from_clone(t, t["commit"], t["test_side"]))
-        before, tail = vault.run_tests(python, TREE, t["tests"], timeout=900)
+        before, reg0, tail = judge_tree(t, python)
         src = subprocess.run(["git", "-C", t["repo"], "diff", "--name-only", t["commit"] + "~1", t["commit"]], capture_output=True, text=True).stdout.split()
         vault.write_tree(TREE, from_clone(t, t["commit"], src))
-        after, tail2 = vault.run_tests(python, TREE, t["tests"], timeout=900)
-        ok = bool(before) and not any("broke" in f or "did not finish" in f for f in before) and not after
+        after, reg1, tail2 = judge_tree(t, python)
+        ok = not reg0 and not reg1 and bool(before) and not any("broke" in f or "did not finish" in f for f in before) and not after
         bad += not ok
         print("ok " if ok else "BAD", name, "| as given:", before[:4], "| with the commit:", after[:4], flush=True)
         if not ok:
