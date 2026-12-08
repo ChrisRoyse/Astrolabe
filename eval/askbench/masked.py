@@ -43,13 +43,16 @@ def llada(model, tok, prompt, length, steps=32, block=32, inject=None):
             logits = model(x).logits
             if inject:
                 logits = inject.logits(step, x, logits)
-            probs = torch.softmax(logits.float(), dim=-1)
+            # Only the current block can be unmasked (masked[:, hi:] is False and earlier blocks are
+            # done), so the float softmax runs on the block alone: on a 2,700-token AskBench prompt
+            # the whole-sequence softmax needed 1.4 GB and ran the shared GPU out of memory (#1175).
+            probs = torch.softmax(logits[:, lo:hi].float(), dim=-1)
             conf, guess = probs.max(dim=-1)
-            conf = torch.where(masked, conf, torch.full_like(conf, -1.0))
+            conf = torch.where(masked[:, lo:hi], conf, torch.full_like(conf, -1.0))
             take = min(int(masked.sum()), per[i] if i < steps - 1 else int(masked.sum()))
             if take:
                 where = torch.topk(conf[0], take).indices
-                x[0, where] = guess[0, where]
+                x[0, lo + where] = guess[0, where]
             if inject:
                 x = inject.tokens(step, x)
             step += 1

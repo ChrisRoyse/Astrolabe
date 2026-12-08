@@ -1,0 +1,602 @@
+{
+ "void": {
+  "verdict": "VOID: the server, not the model - 32 of 32 cells ended on the first request with a CUDA out-of-memory error",
+  "cause": "the LLaDA sampler (eval/askbench/masked.py) ran a float softmax over the logits of the whole sequence each step (about 1.4 GB at AskBench prompt lengths), on a GPU shared with other programmes",
+  "fixed_in": "masked.py: the softmax runs on the current 32-token block only; checked: the same request returns byte-identical text, and the AskBench first turn of the bucket task now runs (577 prompt tokens, 16,344 MiB peak)"
+ },
+ "suite": "AskBench",
+ "model": "llada-8b",
+ "tasks": [
+  "intervals",
+  "money",
+  "wrap",
+  "lru",
+  "slug",
+  "duration",
+  "csvline",
+  "bucket"
+ ],
+ "arms": [
+  "answers",
+  "shuffled",
+  "silent",
+  "planted"
+ ],
+ "budget": {
+  "questions": 12,
+  "submits": 3
+ },
+ "table": {
+  "answers": {
+   "solved": 0,
+   "of": 8,
+   "questions": 0,
+   "answerable": 0
+  },
+  "shuffled": {
+   "solved": 0,
+   "of": 8,
+   "questions": 0,
+   "answerable": 0
+  },
+  "silent": {
+   "solved": 0,
+   "of": 8,
+   "questions": 0,
+   "answerable": 0
+  },
+  "planted": {
+   "solved": 0,
+   "of": 8,
+   "questions": 0,
+   "answerable": 0
+  }
+ },
+ "caveat": "small tasks written for LoopBench by the author of the layer; one run per cell; fewer than 50 cases per arm, so any bits figure from this run is underpowered",
+ "runs": [
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 954.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "intervals",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "money",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "money",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "money",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 944.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 513.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.41"
+    }
+   ],
+   "task": "money",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43"
+    }
+   ],
+   "task": "wrap",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43"
+    }
+   ],
+   "task": "wrap",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43"
+    }
+   ],
+   "task": "wrap",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 962.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 489.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.43"
+    }
+   ],
+   "task": "wrap",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G"
+    }
+   ],
+   "task": "lru",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G"
+    }
+   ],
+   "task": "lru",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G"
+    }
+   ],
+   "task": "lru",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1.04 GiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72 G"
+    }
+   ],
+   "task": "lru",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "slug",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "slug",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "slug",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 910.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "slug",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7"
+    }
+   ],
+   "task": "duration",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7"
+    }
+   ],
+   "task": "duration",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7"
+    }
+   ],
+   "task": "duration",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 1014.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.7"
+    }
+   ],
+   "task": "duration",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "csvline",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "csvline",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "csvline",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "csvline",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "answers",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "bucket",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "shuffled",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "bucket",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "silent",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "bucket",
+   "model": "llada-8b"
+  },
+  {
+   "arm": "planted",
+   "solved": false,
+   "questions": 0,
+   "answerable": 0,
+   "submits": 0,
+   "asked_before_first_submit": 1,
+   "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72",
+   "log": [
+    {
+     "form": "model_error",
+     "error": "the endpoint answered 400: {\"error\": {\"message\": \"OutOfMemoryError: CUDA out of memory. Tried to allocate 990.00 MiB. GPU 0 has a total capacity of 31.40 GiB of which 195.88 MiB is free. Process 480682 has 11.08 GiB memory in use. Process 1384113 has 1.38 GiB memory in use. Including non-PyTorch memory, this process has 18.72"
+    }
+   ],
+   "task": "bucket",
+   "model": "llada-8b"
+  }
+ ]
+}
