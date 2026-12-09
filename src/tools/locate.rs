@@ -43,15 +43,19 @@ fn words(text: &str) -> Vec<String> {
     out
 }
 
-/// `path/file.ext:123` and `File "path", line 123` frames in a stack trace.
+/// `path/file.ext:123` (also `:123:9`, and with a drive letter, `C:/x/file.ext:123`) and
+/// `File "path", line 123` frames in a stack trace.
 fn frames(text: &str) -> Vec<(String, i64)> {
     let mut out = Vec::new();
     for tok in text.split(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | '"' | '\'' | ',')) {
-        let mut parts = tok.split(':');
+        // A Windows drive (`C:/` or `C:\`) is part of the path, not the line separator.
+        let b = tok.as_bytes();
+        let (drive, body) = if b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'/' | b'\\') { tok.split_at(2) } else { ("", tok) };
+        let mut parts = body.split(':');
         let (Some(file), Some(line)) = (parts.next(), parts.next()) else { continue };
         if file.contains('.') && file.len() > 2 {
             if let Ok(n) = line.parse::<i64>() {
-                out.push((file.replace('\\', "/").trim_start_matches("./").to_string(), n));
+                out.push((format!("{drive}{file}").replace('\\', "/").trim_start_matches("./").to_string(), n));
             }
         }
     }

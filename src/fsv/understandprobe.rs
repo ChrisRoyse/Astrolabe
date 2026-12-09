@@ -81,6 +81,11 @@ pub fn run() -> Res<Value> {
     let part = s.call("locate", pj(json!({"text": "volume manager zzqxv"})))?;
     checks.push(check("a word no answer used is named, with the reason", line(&part, "as  ").is_some_and(|l| l.contains("partial: zzqxv (in no answer)")), json!(line(&part, "as  ")), json!("partial: zzqxv (in no answer)")));
     cost.push(part.clone());
+    // Frames with a drive letter (`C:/…:17:9`, `C:\…:17`): the drive is part of the path.
+    let fwd = s.call("locate", pj(json!({"text": format!("   at {}/app.py:17:9", repo.replace('\\', "/"))})))?;
+    let back = s.call("locate", pj(json!({"text": format!("\t{}\\app.py:17 +0x1d", repo.replace('/', "\\"))})))?;
+    let handler_rcpt = receipts(&unique).first().cloned().unwrap_or_default();
+    checks.push(check("a frame whose path starts with a drive letter is read as a frame", [&fwd, &back].iter().all(|pk| line(pk, "as  locate frame=app.py:17").is_some() && receipts(pk).first() == Some(&handler_rcpt)), json!([line(&fwd, "as  "), receipts(&fwd).first(), line(&back, "as  "), receipts(&back).first()]), json!(["as locate frame=app.py:17 ...", handler_rcpt])));
     let some = s.call("locate", pj(json!({"text": "mounted notes"})))?;
     checks.push(check("answers holding only some of the words are said to be a choice", line(&some, "as  locate any=").is_some_and(|l| l.contains("chosen: no answer holds every word")) && status_of(&some) == "candidate", json!([some.lines().next(), line(&some, "as  ")]), json!("candidate; as locate any=... · chosen: no answer holds every word")));
     let as_json = s.call("locate", pj(json!({"text": "volume manager", "format": "json"})))?;
