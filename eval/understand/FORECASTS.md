@@ -68,3 +68,39 @@ nothing about whether to trust the answer.
 - one run, though the server is deterministic.
 
 ---
+
+## Results (9 December 2026, appended after the run)
+
+**Run.**
+- Run file: `evidence/understand-misreads.json`, sha256 `93fea457…cb80e6e` (LF line endings; the first write had CRLF, sha256 `6255e746…49485`, with the same JSON content).
+- Bank sha256 as frozen: `a42f5cdf…2ce36`.
+- Binary: 5972971.
+- 1,771 items in 5 seconds.
+- 821 held-out items were answered.
+
+**Verdicts.** The table is printed by `run.py report` from the stored run and admission files:
+
+| # | Measured (held out) | Verdict |
+|---|---|---|
+| 1 | `locate literal`: 16/120 = 0.133, 95% [0.078, 0.207] | underpowered |
+| 2 | `locate:name`: 6/97 = 0.062, 95% [0.023, 0.130] | underpowered |
+| 3 | `locate:words`: no answered item had this kind (n = 0) | underpowered |
+| 4 | `locate:any`: 29/40 = 0.725, 95% [0.561, 0.854] | missed |
+| 5 | `locate:frame`: 0/80 = 0.000, 95% [0.000, 0.045] | met |
+| 6 | `explain literal`: 0/120 = 0.000, 95% [0.000, 0.030] | met |
+| 7 | `atom:case differs`: 0/120 = 0.000, 95% [0.000, 0.030] | met |
+| 8 | `atom:tests set aside`: 0/39 = 0.000, 95% [0.000, 0.090] | met |
+| 9 | `atom:type above`: 0/62 = 0.000, 95% [0.000, 0.058] | met |
+| 10 | asked: 96/97, 95% [0.944, 1.000] | met |
+| 11 | absent or misread: 120/120, 95% [0.970, 1.000] | met |
+| 12 | 0.0585 bits, permutation p 0.0005 | met |
+| 13 | coin: 0.0 bits (1.2e-5 before rounding), p 1.0 | met |
+| 14 | 5 admitted: atom:case differs, atom:tests set aside, atom:type above, locate:frame, locate:words+any | missed |
+
+**What the numbers do and do not say.**
+- **Rust frames.** All 40 tokio frames (`   at <path>:<line>:<col>`) were not read as frames. They became `locate:any` over the path's words, and 29 were misread. All 80 Python frames read as `frame=` and were right. So `locate:frame` is admitted on Python-format frames only. This is a defect in frame parsing, to be fixed separately; any re-run after the fix is post hoc and gives no verdict here. On these items the `as` line showed the misreading in full (`any=at Users hotra cache … · partial: users (in no answer), …`), which is what it is for.
+- **Descriptions.** `locate:words+any` (0/128, admitted) comes almost entirely from `described` items. Their text is the truth's own doc comment with its name removed, so the bank makes them easy. The rate says little about descriptions people write.
+- **Forecast 3** named a kind that never occurred (`words` alone). The words reading always came with the any tier. It is not reassigned after the fact.
+- **`locate literal` misreads** are truncation, not misreading. All 16 are names with 13 to 292 atoms (checked against the index, e.g. `new` 292, `fmt` 179), read correctly and cut by the limit. The packet says `status exact · 10 items`, with no `as` line and no word that the rest were cut. That cut is a reading choice hidden from the model, and the next defect to fix.
+- **Misspellings.** Every misspelling was answered `not_in_index`. Nothing was misread, and nothing was found.
+- **Forecast 12, the signal.** The grade carries 0.0585 bits about right or misread: 17.4% of the 0.336-bit entropy of right/misread here (770 of 821 right), computed by script. That is small but not zero (p 0.0005), and the coin control passed. Forecast 14 was missed: five kinds were admitted, not four or fewer.

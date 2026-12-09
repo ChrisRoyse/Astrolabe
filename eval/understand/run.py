@@ -143,7 +143,7 @@ def run(bank, out):
     s.close()
     rep = {"bank": bank, "bank_sha256": hashlib.sha256(open(bank, "rb").read()).hexdigest(), "binary": os.environ.get("ASTROLABE_BIN", ""),
            "level": LEVEL, "dev_repositories": DEV, **summarise(rows), "rows": rows}
-    json.dump(rep, open(out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump(rep, open(out, "w", encoding="utf-8", newline="\n"), indent=1, ensure_ascii=False)
     print(json.dumps({k: rep[k] for k in ("bank_sha256", "held_out")}, indent=1)[:6000])
 
 
@@ -155,6 +155,40 @@ def admit(run_file, out):
            "run_file_sha256": hashlib.sha256(open(run_file, "rb").read()).hexdigest(), "bank_sha256": rep["bank_sha256"], "kinds": kinds}
     json.dump(adm, open(out, "w", encoding="utf-8", newline="\n"), indent=1, sort_keys=True)
     print(json.dumps(kinds, indent=1))
+
+
+def report(run_file, adm_file):
+    """The forecast table's verdicts, from the stored run and admission files (no typed numbers)."""
+    rep, adm = json.load(open(run_file, encoding="utf-8")), json.load(open(adm_file, encoding="utf-8"))
+    h = rep["held_out"]
+    k = h["misread_by_reading_kind"]
+    rows = [r for r in rep["rows"] if r["project"] not in DEV]
+
+    def kind_rate(num, name):
+        v = k.get(name)
+        if not v:
+            return num, f"`{name}`: no answered item had this kind (n = 0)", "underpowered"
+        return num, f"`{name}`: {v['misread']}/{v['n']} = {v['rate']:.3f}, 95% [{v['ci95'][0]:.3f}, {v['ci95'][1]:.3f}]", verdict(v["ci95"], LEVEL)
+
+    def share(num, bank_kind, pred, label, at_least):
+        v = [r for r in rows if r["bank_kind"] == bank_kind]
+        hit = sum(pred(r) for r in v)
+        lo, hi = clopper_pearson(hit, len(v))
+        return num, f"{label}: {hit}/{len(v)}, 95% [{lo:.3f}, {hi:.3f}]", "met" if lo >= at_least else "missed" if hi < at_least else "underpowered"
+
+    g, c = h["grade_bits"], h["control_coin_bits"]
+    admitted = sorted(x for x, v in adm["kinds"].items() if v["admitted"])
+    out = [kind_rate(1, "locate literal"), kind_rate(2, "locate:name"), kind_rate(3, "locate:words"), kind_rate(4, "locate:any"),
+           kind_rate(5, "locate:frame"), kind_rate(6, "explain literal"), kind_rate(7, "atom:case differs"), kind_rate(8, "atom:tests set aside"),
+           kind_rate(9, "atom:type above"),
+           share(10, "ambiguous", lambda r: r["outcome"] == "asked", "asked", 0.9),
+           share(11, "misspelt", lambda r: r["outcome"] == "absent" or (r["outcome"] == "answered" and not r["right"]), "absent or misread", 0.5),
+           (12, f"{g['bits']} bits, permutation p {g['p']}", "met" if g["bits"] >= 0.05 and g["p"] < 0.01 and c["p"] >= 0.05 else "missed" if c["p"] >= 0.05 else "no verdict (control failed)"),
+           (13, f"coin: {c['bits']} bits, p {c['p']}", "met" if c["p"] >= 0.05 else "missed"),
+           (14, f"{len(admitted)} admitted: {', '.join(admitted)}", "met" if len(admitted) <= 4 else "missed")]
+    print("| # | Measured (held out) | Verdict |\n|---|---|---|")
+    for n, m, v in out:
+        print(f"| {n} | {m} | {v} |")
 
 
 def dry():
@@ -197,4 +231,4 @@ def dry():
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    sys.exit(dry() if cmd == "dry" else run(*sys.argv[2:4]) if cmd == "run" else admit(*sys.argv[2:4]))
+    sys.exit(dry() if cmd == "dry" else run(*sys.argv[2:4]) if cmd == "run" else report(*sys.argv[2:4]) if cmd == "report" else admit(*sys.argv[2:4]))
