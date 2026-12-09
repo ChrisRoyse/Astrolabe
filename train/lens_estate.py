@@ -56,6 +56,12 @@ OFF_INDEG, OFF_OUTDEG, OFF_ATESTS = 16, 23, 30
 OFF_OBS, OFF_NTESTS, OFF_NCALLERS = 32, 33, 37
 N_FIELDS = 41
 
+# Kind-only ablation mask: keep event direction (slots 0-1) and symbol kind (slots 13-15);
+# zero resolver strategy, in/out degree and test coverage. Used by the T4 kind-only baseline.
+_KEEP_DIR_KIND = np.zeros(N_FIELDS, dtype=np.float32)
+_KEEP_DIR_KIND[OFF_DIR:OFF_DIR + 2] = 1.0
+_KEEP_DIR_KIND[OFF_KIND:OFF_KIND + len(KINDS)] = 1.0
+
 
 def digest(*parts):
     h = hashlib.sha256()
@@ -168,8 +174,12 @@ def obs_vec(n_tests, n_callers):
     return v
 
 
-def build_tokens(lens, sym, indeg, outdeg, has_tests, seen):
-    """One record per entity; each record is a bag of who-field token vectors. No name, no path."""
+def build_tokens(lens, sym, indeg, outdeg, has_tests, seen, kind_only=False):
+    """One record per entity; each record is a bag of who-field token vectors. No name, no path.
+
+    kind_only ablates the who-field to event direction + symbol kind (drops resolver strategy,
+    degree and test coverage) so the T4 baseline can ask whether the who-field adds value over
+    kind alone. The record set is identical either way; only the token content changes."""
     if lens != "provenance":
         raise SystemExit(f"unknown lens: {lens}")
     actor = {nid: dict(kind=lab, indeg=indeg.get(nid, 0), outdeg=outdeg.get(nid, 0),
@@ -184,7 +194,10 @@ def build_tokens(lens, sym, indeg, outdeg, has_tests, seen):
             if a is None:
                 continue
             direction = 0 if src == nid else 1
-            toks.append(who_vec(direction, strat_index(s), a))
+            tok = who_vec(direction, strat_index(s), a)
+            if kind_only:
+                tok = tok * _KEEP_DIR_KIND
+            toks.append(tok)
         if nid in seen:
             tests, callers = seen[nid]
             toks.append(obs_vec(len(tests), len(callers)))
