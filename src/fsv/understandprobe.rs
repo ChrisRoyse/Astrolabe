@@ -10,7 +10,8 @@ use crate::fail::{io, Fail, Res};
 use crate::paths;
 use serde_json::{json, Value};
 
-const APP: &str = "class VolumeManager:\n    \"\"\"Keeps volumes mounted.\"\"\"\n\n    def mount(self, name):\n        return name\n\n\ndef volume_manager():\n    return VolumeManager()\n\n\ndef route(rule):\n    return rule\n\n\ndef handler(x):\n    return route(x)\n";
+const APP: &str = "class VolumeManager:\n    \"\"\"Keeps volumes mounted.\"\"\"\n\n    def mount(self, name):\n        return name\n\n\ndef volume_manager():\n    return VolumeManager()\n\n\ndef route(rule):\n    return rule\n\n\ndef handler(x):\n    return route(x)\n\n\nclass Disk(VolumeManager):\n    pass\n";
+const README: &str = "# Disk\n\nNotes on disks.\n";
 const TESTS: &str = "def route():\n    return 1\n\n\ndef test_handler():\n    assert True\n";
 
 fn line<'a>(pk: &'a str, prefix: &str) -> Option<&'a str> {
@@ -42,6 +43,7 @@ pub fn run() -> Res<Value> {
     let scratch = Scratch::new("understand")?;
     scratch.write("repo/app.py", APP)?;
     scratch.write("repo/tests/test_app.py", TESTS)?;
+    scratch.write("repo/README.md", README)?;
     let repo = scratch.dir.join("repo").to_string_lossy().to_string();
     let name = format!("fsv-understand-{}", std::process::id());
     let (code, _, err) = run_self(&["index", &repo, "--name", &name], &[])?;
@@ -79,6 +81,8 @@ pub fn run() -> Res<Value> {
     let part = s.call("locate", pj(json!({"text": "volume manager zzqxv"})))?;
     checks.push(check("a word no answer used is named, with the reason", line(&part, "as  ").is_some_and(|l| l.contains("partial: zzqxv (in no answer)")), json!(line(&part, "as  ")), json!("partial: zzqxv (in no answer)")));
     cost.push(part.clone());
+    let some = s.call("locate", pj(json!({"text": "mounted notes"})))?;
+    checks.push(check("answers holding only some of the words are said to be a choice", line(&some, "as  locate any=").is_some_and(|l| l.contains("chosen: no answer holds every word")) && status_of(&some) == "candidate", json!([some.lines().next(), line(&some, "as  ")]), json!("candidate; as locate any=... · chosen: no answer holds every word")));
     let as_json = s.call("locate", pj(json!({"text": "volume manager", "format": "json"})))?;
     let parsed: Value = serde_json::from_str(&as_json).unwrap_or(Value::Null);
     checks.push(check("the JSON form carries the reading and the alternates", parsed["as"].as_str().is_some_and(|a| a.starts_with("locate name=")) && parsed["alt"].as_array().is_some_and(|a| a.len() == 1), json!([parsed["as"], parsed["alt"]]), json!("as: locate name=..., alt: one entry")));
@@ -88,7 +92,13 @@ pub fn run() -> Res<Value> {
     let route = s.call("explain", pj(json!({"atom": "route", "detail": 0})))?;
     let route_alt: String = line(&route, "alt  explain atom=").and_then(|l| l.split_whitespace().nth(2)).and_then(|w| w.strip_prefix("atom=")).unwrap_or("").to_string();
     let route_fix = s.call("explain", pj(json!({"atom": route_alt, "detail": 0, "corrects": uid_of(&route)})))?;
+    // A correction to an atom with another name: `Mount` (case differs) was meant as `handler`.
+    let mount = s.call("explain", pj(json!({"atom": "Mount", "detail": 0})))?;
+    let mount_fix = s.call("explain", pj(json!({"atom": rcpt, "detail": 0, "corrects": line(&mount, "as  ").and_then(|l| l.rsplit(" · ").next()).unwrap_or("")})))?;
+    // `Type.method` whose type name is also a doc section: the type owns the method.
+    let inherited = s.call("explain", pj(json!({"atom": "Disk.mount", "detail": 0})))?;
     s.stop();
+    checks.push(check("`Type.method` whose type shares its name with a doc section answers from the type above", status_of(&inherited) == "exact" && inherited.contains("nearest type above it that defines one is VolumeManager") && line(&inherited, "as  ").is_some_and(|l| l.contains("defined on a type above")), json!(inherited.lines().take(3).collect::<Vec<_>>()), json!("exact; nearest type above ... VolumeManager; as ... defined on a type above")));
     let rows: Vec<(String, String, String)> = rusqlite::Connection::open(&notes_file)
         .and_then(|c| {
             let mut st = c.prepare("select kind, subject, body from notes where kind = 'misread' order by id")?;
@@ -99,10 +109,15 @@ pub fn run() -> Res<Value> {
     audits.push(json!({"step": "corrections", "before": {"locate": line(&vm, "as  "), "explain": route}, "action": "locate with mean and corrects; explain the set-aside atom with corrects", "after": {"locate": fixed, "explain": route_fix, "notes_rows": rows}}));
     checks.push(check("a test atom set aside for a name is said to be set aside, and offered", line(&route, "as  ").is_some_and(|l| l.contains("1 test atom set aside")) && !route_alt.is_empty(), json!([line(&route, "as  "), line(&route, "alt  ")]), json!("chosen: 1 test atom set aside; alt explain atom=r:...")));
     checks.push(check("the corrected call answers the reading meant and confirms it is kept", fixed.contains(&format!("kept  {vm_uid} was a misreading")) && receipts(&fixed).len() == 1 && route_fix.contains("was a misreading; `route` reads as"), json!([line(&fixed, "kept  "), receipts(&fixed), line(&route_fix, "kept  ")]), json!("kept ... was a misreading; one receipt")));
-    checks.push(check("both corrections are rows in the notes file, read through SQLite", rows.len() == 2 && rows[0].1 == "locate:volume manager" && rows[0].2.starts_with(&format!("name=VolumeManager\nwas {vm_uid} ")) && rows[1].1 == "atom:route", json!(rows), json!("misread rows: locate:volume manager -> name=VolumeManager; atom:route")));
+    checks.push(check("the corrections are rows in the notes file, read through SQLite", rows.len() == 3 && rows[0].1 == "locate:volume manager" && rows[0].2.starts_with(&format!("name=VolumeManager\nwas {vm_uid} ")) && rows[1].1 == "atom:route" && rows[2].1 == "atom:mount" && mount_fix.contains("`Mount` reads as"), json!(rows), json!("misread rows: locate:volume manager -> name=VolumeManager; atom:route; atom:mount")));
     let mut s2 = Server::start(None)?;
     let again = s2.call("locate", pj(json!({"text": "Volume  manager"})))?;
     let route2 = s2.call("explain", pj(json!({"atom": "route", "detail": 0})))?;
+    let mount2 = s2.call("history", pj(json!({"atom": "Mount", "budget_tokens": 300})))?;
+    let mount_exact = s2.call("explain", pj(json!({"atom": "mount", "detail": 0})))?;
+    audits.push(json!({"step": "a pin to an atom with another name", "before": mount, "action": "explain the meant receipt with corrects", "after": {"kept": line(&mount_fix, "kept  "), "new_session_history": mount2, "exact_name": mount_exact}}));
+    checks.push(check("a pin to an atom with another name decides it in a new session, in another tool", line(&mount2, "as  ").is_some_and(|l| l.contains("handler") && l.contains(" · pinned ") && !l.contains(" · chosen")) && receipts(&mount2).first() == Some(&rcpt), json!([line(&mount2, "as  "), receipts(&mount2).first()]), json!(["as history ...handler · pinned <day>", rcpt.clone()])));
+    checks.push(check("the name as written still answers itself, unpinned", line(&mount_exact, "as  ").is_none() && mount_exact.contains("mount"), json!(mount_exact.lines().take(2).collect::<Vec<_>>()), json!("no as line; the mount method")));
     let over = s2.call("locate", pj(json!({"text": "volume manager", "mean": "words=volume manager"})))?;
     checks.push(check("a new session reads the same text the corrected way, and says it is pinned", line(&again, "as  ").is_some_and(|l| l.contains("name=VolumeManager") && l.contains("pinned")) && receipts(&again) == receipts(&fixed), json!([line(&again, "as  "), receipts(&again)]), json!(["as locate name=VolumeManager · pinned <day>", receipts(&fixed)])));
     checks.push(check("a new session resolves the corrected name to the atom meant", line(&route2, "as  ").is_some_and(|l| l.contains("pinned")) && receipts(&route2).first() == Some(&route_alt), json!([line(&route2, "as  "), receipts(&route2)]), json!(["pinned", route_alt])));
@@ -115,6 +130,15 @@ pub fn run() -> Res<Value> {
     let bad_id = s2.call("locate", pj(json!({"text": "handler", "corrects": "u:zz"})))?;
     let stranger = s2.call("locate", pj(json!({"text": "handler", "corrects": "u:00000000"})))?;
     let tight = s2.call("locate", pj(json!({"text": "volume manager zzqxv", "budget_tokens": 80})))?;
+    // Budgets from refused upward: the ones with room for the head but no item show 0 items.
+    let mut empties: Vec<String> = Vec::new();
+    for b in (30..=120).step_by(5) {
+        let pk = s2.call("locate", pj(json!({"text": "mounted volumes", "budget_tokens": b})))?;
+        if pk.contains(" · 0 items · ") && status_of(&pk) != "error" {
+            empties.push(format!("{b}: {}", pk.lines().next().unwrap_or("")));
+        }
+    }
+    checks.push(check("with nothing shown, leads are not called exact", !empties.is_empty() && empties.iter().all(|h| h.contains("status candidate")), json!(empties), json!("at least one 0-item packet; every one candidate")));
     s2.stop();
     audits.push(json!({"step": "boundaries", "after": {"empty_mean": empty, "malformed_mean": bad, "mean_naming_nothing": none, "malformed_id": bad_id, "id_not_told": stranger, "tight_budget": tight}}));
     checks.push(check("an empty `mean` is refused", status_of(&empty) == "error" && empty.contains("code bad_args"), json!(empty.lines().next()), json!("status error · code bad_args")));

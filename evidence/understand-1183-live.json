@@ -1,0 +1,331 @@
+{
+ "issue": 1183,
+ "what": "defects found by using the installed build through the live MCP on real indexes, fixed and re-verified",
+ "source_of_truth": "packets from a fresh stdio MCP session of each binary on qual-flask, qual-kubernetes, qual-tokio, with the same pins in the notes files; notes rows read with SQLite",
+ "before_binary": "installed astrolabe.exe built from e68c515",
+ "after_binary": "worktree build of this commit",
+ "defects": [
+  "a pin to an atom with another name was kept but never applied (the pin was looked for only among atoms sharing the typed name)",
+  "`Type.method` gave not_in_index when the type name was also a doc section (Flask class + README section)",
+  "status exact with 0 items shown, over leads (all() over an empty slice)",
+  "locate graded an any-word fallback `whole`; query calls the same fallback a choice",
+  "history dropped the `as` line on its no-git and no-commit returns",
+  "a pinned reading with alternates also said a bare `chosen`"
+ ],
+ "real_calls": [
+  {
+   "call": "explain {\"project\": \"qual-flask\", \"atom\": \"Flask.add_url_rule\", \"detail\": 0}",
+   "before": "status not_in_index · 0 items · 47 tok · index 94ce803.2 (clean)\nno atom named `Flask.add_url_rule` in project qual-flask; try `locate`",
+   "after": "status exact · 1 items · 139 tok · index 94ce803.2 (clean)\nas  explain qual-flask.src.flask.sansio.app.App.add_url_rule r:ef · chosen: defined on a type above the one named · u:57d12fbb\n`Flask` has no method `add_url_rule` of its own in the index; the nearest type above it that defines one is App (Flask -> App)\nMethod  src/flask/sansio/app.py:606  App.add_url_rule  r:ef\nnext  trace from=r:ef · open r=r:ef"
+  },
+  {
+   "call": "explain {\"project\": \"qual-flask\", \"atom\": \"JSONify\", \"detail\": 0}",
+   "before": "status exact · 1 items · 83 tok · index 94ce803.2 (clean)\nas  explain qual-flask.src.flask.json.jsonify r:1i8 · chosen: case differs · u:c6b2c8ff\nFunction  src/flask/json/__init__.py:138  jsonify  r:1i8\nnext  trace from=r:1i8 · open r=r:1i8",
+   "after": "status exact · 1 items · 112 tok · index 94ce803.2 (clean)\nas  explain qual-flask.src.flask.json.provider.DefaultJSONProvider r:1d3 · pinned 2026-12-09 · u:a40f6158\nalt  explain atom=r:1i8  (src/flask/json/__init__.py:138)\nClass  src/flask/json/provider.py:124  DefaultJSONProvider  r:1d3\nnext  trace from=r:1d3 · open r=r:1d3"
+  },
+  {
+   "call": "history {\"project\": \"qual-flask\", \"atom\": \"JSONify\", \"budget_tokens\": 200}",
+   "before": "status exact · 0 items · 208 tok · index 94ce803.2 (clean)\nas  history qual-flask.src.flask.json.jsonify r:1i8 · chosen: case differs · u:ea7d7f73\nFunction  src/flask/json/__init__.py:138-170  jsonify(*args: t.Any, **kwargs: t.Any) -> Response  r:1i8\n76 commits touched src/flask/json/__init__.py among the newest 3832; 11 changed hunks inside jsonify (hunks read for the newest 1500 only)\nleft out 76 for the budget\nchanges-with  CHANGES.rst(31 of 76)  src/flask/sansio/app.py(19 of 76)  tests/test_helpers.py(18 of 76)  src/flask/helpers.py(11 of 76)  tests/test_basic.py(11 of 76)  src/flask/wrappers.py(10 of 76)",
+   "after": "status exact · 0 items · 211 tok · index 94ce803.2 (clean)\nas  history qual-flask.src.flask.json.provider.DefaultJSONProvider r:1d3 · pinned 2026-12-09 · u:211dba04\nClass  src/flask/json/provider.py:124-215  DefaultJSONProvider  r:1d3\n12 commits touched src/flask/json/provider.py among the newest 3832; 7 changed hunks inside DefaultJSONProvider (hunks read for the newest 1500 only)\nleft out 12 for the budget\nchanges-with  src/flask/sansio/app.py(9 of 12)  CHANGES.rst(6 of 12)  src/flask/helpers.py(6 of 12)  src/flask/sansio/blueprints.py(6 of 12)  src/flask/sansio/scaffold.py(6 of 12)  .pre-commit-config.yaml(4 of 12)"
+  },
+  {
+   "call": "explain {\"project\": \"qual-flask\", \"atom\": \"jsonify\", \"detail\": 0}",
+   "before": "status exact · 1 items · 53 tok · index 94ce803.2 (clean)\nFunction  src/flask/json/__init__.py:138  jsonify  r:1i8\nnext  trace from=r:1i8 · open r=r:1i8",
+   "after": "status exact · 1 items · 53 tok · index 94ce803.2 (clean)\nFunction  src/flask/json/__init__.py:138  jsonify  r:1i8\nnext  trace from=r:1i8 · open r=r:1i8"
+  },
+  {
+   "call": "locate {\"project\": \"qual-flask\", \"text\": \"where does the app register a url rule for blueprints\", \"budget_tokens\": 90}",
+   "before": "status exact · 0 items · 69 tok · index 94ce803.2 (clean)\nas  locate any=where does the app register url rule for blueprints · whole · u:2fb7ed4d\nleft out 10 for the budget\nnext  explain atom=r:11a",
+   "after": "status candidate · 0 items · 80 tok · index 94ce803.2 (clean)\nas  locate any=where does the app register url rule for blueprints · chosen: no answer holds every word · u:2fb7ed4d\nleft out 10 for the budget\nnext  explain atom=r:11a"
+  },
+  {
+   "call": "locate {\"project\": \"qual-flask\", \"text\": \"where does the app register a url rule for blueprints\", \"budget_tokens\": 400}",
+   "before": "status candidate · 10 items · 328 tok · index 94ce803.2 (clean)\nas  locate any=where does the app register url rule for blueprints · whole · u:2fb7ed4d\nMethod  src/flask/sansio/blueprints.py:413  Blueprint.add_url_rule  r:11a  [some words]\nMethod  src/flask/sansio/blueprints.py:87  BlueprintSetupState.add_url_rule  r:110  [some words]\nSection  docs/blueprints.rst:84  Registering Blueprints  r:1kl  [some words]\nMethod  src/flask/sansio/scaffold.py:444  Scaffold.endpoint  r:g8  [some words]\nMethod  src/flask/sansio/app.py:606  App.add_url_rule  r:ef  [some words]\nMethod  src/flask/sansio/scaffold.py:344  Scaffold.route  r:g6  [some words]\nSection  docs/blueprints.rst:123  Nesting Blueprints  r:1km  [some words]\nMethod  src/flask/sansio/scaffold.py:376  Scaffold.add_url_rule  r:g7  [some words]\nSection  docs/blueprints.rst:16  Why Blueprints?  r:1ki  [some words]\nMethod  src/flask/sansio/app.py:571  App.register_blueprint  r:ed  [some words]\nnext  explain atom=r:11a",
+   "after": "status candidate · 10 items · 338 tok · index 94ce803.2 (clean)\nas  locate any=where does the app register url rule for blueprints · chosen: no answer holds every word · u:2fb7ed4d\nMethod  src/flask/sansio/blueprints.py:413  Blueprint.add_url_rule  r:11a  [some words]\nMethod  src/flask/sansio/blueprints.py:87  BlueprintSetupState.add_url_rule  r:110  [some words]\nSection  docs/blueprints.rst:84  Registering Blueprints  r:1kl  [some words]\nMethod  src/flask/sansio/scaffold.py:444  Scaffold.endpoint  r:g8  [some words]\nMethod  src/flask/sansio/app.py:606  App.add_url_rule  r:ef  [some words]\nMethod  src/flask/sansio/scaffold.py:344  Scaffold.route  r:g6  [some words]\nSection  docs/blueprints.rst:123  Nesting Blueprints  r:1km  [some words]\nMethod  src/flask/sansio/scaffold.py:376  Scaffold.add_url_rule  r:g7  [some words]\nSection  docs/blueprints.rst:16  Why Blueprints?  r:1ki  [some words]\nMethod  src/flask/sansio/app.py:571  App.register_blueprint  r:ed  [some words]\nnext  explain atom=r:11a"
+  },
+  {
+   "call": "locate {\"project\": \"qual-kubernetes\", \"text\": \"volume manager\", \"limit\": 3}",
+   "before": "status candidate · 3 items · 149 tok · index 9403c9d.2 (clean)\nas  locate words=volume manager · pinned 2026-12-09 · u:b108a3d2\nInterface  pkg/kubelet/volumemanager/volume_manager.go:102-176  VolumeManager  r:2arc  [name words]\nStruct  pkg/kubelet/volumemanager/volume_manager.go:289-340  volumeManager  r:2ary  [name words]\nFile  pkg/kubelet/volumemanager/volume_manager.go  volume_manager.go  r:hrs  [name words]\nnext  explain atom=r:2arc",
+   "after": "status candidate · 3 items · 149 tok · index 9403c9d.2 (clean)\nas  locate words=volume manager · pinned 2026-12-09 · u:b108a3d2\nInterface  pkg/kubelet/volumemanager/volume_manager.go:102-176  VolumeManager  r:2arc  [name words]\nStruct  pkg/kubelet/volumemanager/volume_manager.go:289-340  volumeManager  r:2ary  [name words]\nFile  pkg/kubelet/volumemanager/volume_manager.go  volume_manager.go  r:hrs  [name words]\nnext  explain atom=r:2arc"
+  },
+  {
+   "call": "locate {\"project\": \"qual-kubernetes\", \"text\": \"volume manager\", \"mean\": \"name=volumemanager\", \"limit\": 3}",
+   "before": "status exact · 3 items · 173 tok · index 9403c9d.2 (clean)\nas  locate name=volumemanager · whole · u:8abc78b6\nField  pkg/kubelet/kubelet.go:1418-1418  Kubelet.volumeManager -> volumemanager.VolumeManager  r:15x6  [name]\nField  pkg/kubelet/nodeshutdown/nodeshutdown_manager.go:52-52  Config.VolumeManager -> volumemanager.VolumeManager  r:244g  [name]\nField  pkg/kubelet/nodeshutdown/nodeshutdown_manager.go:98-98  podManager.volumeManager -> volumemanager.VolumeManager  r:244x  [name]\nnext  explain atom=r:15x6",
+   "after": "status exact · 3 items · 173 tok · index 9403c9d.2 (clean)\nas  locate name=volumemanager · whole · u:8abc78b6\nField  pkg/kubelet/kubelet.go:1418-1418  Kubelet.volumeManager -> volumemanager.VolumeManager  r:15x6  [name]\nField  pkg/kubelet/nodeshutdown/nodeshutdown_manager.go:52-52  Config.VolumeManager -> volumemanager.VolumeManager  r:244g  [name]\nField  pkg/kubelet/nodeshutdown/nodeshutdown_manager.go:98-98  podManager.volumeManager -> volumemanager.VolumeManager  r:244x  [name]\nnext  explain atom=r:15x6"
+  },
+  {
+   "call": "locate {\"project\": \"qual-tokio\", \"text\": \"spawn_blocking\", \"limit\": 2}",
+   "before": "status exact · 2 items · 101 tok · index 07ecb22.1 (clean)\nFunction  tokio/src/fs/mocks.rs:132-145  spawn_blocking(f: F) -> JoinHandle<R>  r:1pr  [name]\nMethod  tokio/src/runtime/local_runtime/runtime.rs:194-200  LocalRuntime.spawn_blocking(&self, func: F)  r:3or  [name]\nnext  explain atom=r:1pr",
+   "after": "status exact · 2 items · 101 tok · index 07ecb22.1 (clean)\nFunction  tokio/src/fs/mocks.rs:132-145  spawn_blocking(f: F) -> JoinHandle<R>  r:1pr  [name]\nMethod  tokio/src/runtime/local_runtime/runtime.rs:194-200  LocalRuntime.spawn_blocking(&self, func: F)  r:3or  [name]\nnext  explain atom=r:1pr"
+  }
+ ],
+ "probe_understand": [
+  {
+   "run": 1,
+   "met": 24,
+   "of": 24
+  },
+  {
+   "run": 2,
+   "met": 24,
+   "of": 24
+  }
+ ],
+ "probe_understand_checks": [
+  {
+   "check": "a receipt, a unique name and a name found as written get no `as` line",
+   "measured": [
+    "status exact · 1 items · 44 tok · index f19df94.1 (clean)",
+    "status exact · 1 items · 44 tok · index f19df94.1 (clean)",
+    "Function  app.py:16-17  handler(x)  r:c  [name]"
+   ],
+   "threshold": "no as line in any",
+   "verdict": "met"
+  },
+  {
+   "check": "words joined into a name are read as names, said to be a choice, with the word reading offered",
+   "measured": [
+    "as  locate name=volumemanager + name=volume_manager · chosen · u:0da9f7a8",
+    "alt  locate mean=\"words=volume manager\""
+   ],
+   "threshold": "as locate name=... · chosen · u:<8 hex>; alt locate mean=\"words=volume manager\"",
+   "verdict": "met"
+  },
+  {
+   "check": "the `as` reading run back as `mean` gives the same id and the same receipts",
+   "measured": [
+    "u:0da9f7a8",
+    [
+     "r:8",
+     "r:a"
+    ]
+   ],
+   "threshold": [
+    "u:0da9f7a8",
+    [
+     "r:8",
+     "r:a"
+    ]
+   ],
+   "verdict": "met"
+  },
+  {
+   "check": "the `alt` reading runs as offered and says so",
+   "measured": "as  locate words=volume manager · whole · u:b108a3d2",
+   "threshold": "as locate words=volume manager",
+   "verdict": "met"
+  },
+  {
+   "check": "a word no answer used is named, with the reason",
+   "measured": "as  locate lead=volumemanager + lead=volume_manager · partial: zzqxv (in no answer) · u:43a9febe",
+   "threshold": "partial: zzqxv (in no answer)",
+   "verdict": "met"
+  },
+  {
+   "check": "answers holding only some of the words are said to be a choice",
+   "measured": [
+    "status candidate · 2 items · 91 tok · index f19df94.1 (clean)",
+    "as  locate any=mounted notes · chosen: no answer holds every word · u:6b54f290"
+   ],
+   "threshold": "candidate; as locate any=... · chosen: no answer holds every word",
+   "verdict": "met"
+  },
+  {
+   "check": "the JSON form carries the reading and the alternates",
+   "measured": [
+    "locate name=volumemanager + name=volume_manager · chosen · u:0da9f7a8",
+    [
+     "locate mean=\"words=volume manager\""
+    ]
+   ],
+   "threshold": "as: locate name=..., alt: one entry",
+   "verdict": "met"
+  },
+  {
+   "check": "`Type.method` whose type shares its name with a doc section answers from the type above",
+   "measured": [
+    "status exact · 1 items · 135 tok · index f19df94.1 (clean)",
+    "as  explain fsv-understand-23172.app.VolumeManager.mount r:9 · chosen: defined on a type above the one named · u:75384a08",
+    "`Disk` has no method `mount` of its own in the index; the nearest type above it that defines one is VolumeManager (Disk -> VolumeManager)"
+   ],
+   "threshold": "exact; nearest type above ... VolumeManager; as ... defined on a type above",
+   "verdict": "met"
+  },
+  {
+   "check": "a test atom set aside for a name is said to be set aside, and offered",
+   "measured": [
+    "as  explain fsv-understand-23172.app.route r:b · chosen: 1 test atom set aside · u:5dedde03",
+    "alt  explain atom=r:t  (tests/test_app.py:1)"
+   ],
+   "threshold": "chosen: 1 test atom set aside; alt explain atom=r:...",
+   "verdict": "met"
+  },
+  {
+   "check": "the corrected call answers the reading meant and confirms it is kept",
+   "measured": [
+    "kept  u:0da9f7a8 was a misreading; `volume manager` reads as name=VolumeManager from now on  n:1",
+    [
+     "r:8"
+    ],
+    "kept  u:5dedde03 was a misreading; `route` reads as fsv-understand-23172.tests.test_app.route from now on  n:2"
+   ],
+   "threshold": "kept ... was a misreading; one receipt",
+   "verdict": "met"
+  },
+  {
+   "check": "the corrections are rows in the notes file, read through SQLite",
+   "measured": [
+    [
+     "misread",
+     "locate:volume manager",
+     "name=VolumeManager\nwas u:0da9f7a8 name=volumemanager + name=volume_manager"
+    ],
+    [
+     "misread",
+     "atom:route",
+     "fsv-understand-23172.tests.test_app.route\nwas u:5dedde03 fsv-understand-23172.app.route r:b"
+    ],
+    [
+     "misread",
+     "atom:mount",
+     "fsv-understand-23172.app.handler\nwas u:75384a08 fsv-understand-23172.app.VolumeManager.mount r:9"
+    ]
+   ],
+   "threshold": "misread rows: locate:volume manager -> name=VolumeManager; atom:route; atom:mount",
+   "verdict": "met"
+  },
+  {
+   "check": "a pin to an atom with another name decides it in a new session, in another tool",
+   "measured": [
+    "as  history fsv-understand-23172.app.handler r:c · pinned 2026-12-09 · u:f8abf33c",
+    "r:c"
+   ],
+   "threshold": [
+    "as history ...handler · pinned <day>",
+    "r:c"
+   ],
+   "verdict": "met"
+  },
+  {
+   "check": "the name as written still answers itself, unpinned",
+   "measured": [
+    "status exact · 1 items · 47 tok · index f19df94.1 (clean)",
+    "Method  app.py:4  VolumeManager.mount  r:9"
+   ],
+   "threshold": "no as line; the mount method",
+   "verdict": "met"
+  },
+  {
+   "check": "a new session reads the same text the corrected way, and says it is pinned",
+   "measured": [
+    "as  locate name=VolumeManager · pinned 2026-12-09 · u:43df985e",
+    [
+     "r:8"
+    ]
+   ],
+   "threshold": [
+    "as locate name=VolumeManager · pinned <day>",
+    [
+     "r:8"
+    ]
+   ],
+   "verdict": "met"
+  },
+  {
+   "check": "a new session resolves the corrected name to the atom meant",
+   "measured": [
+    "as  explain fsv-understand-23172.tests.test_app.route r:t · pinned 2026-12-09 · u:74648104",
+    [
+     "r:t"
+    ]
+   ],
+   "threshold": [
+    "pinned",
+    "r:t"
+   ],
+   "verdict": "met"
+  },
+  {
+   "check": "`mean` overrides a pin",
+   "measured": "as  locate words=volume manager · whole · u:b108a3d2",
+   "threshold": "as locate words=volume manager, not pinned",
+   "verdict": "met"
+  },
+  {
+   "check": "with nothing shown, leads are not called exact",
+   "measured": [
+    "80: status candidate · 0 items · 58 tok · index f19df94.1 (clean)",
+    "85: status candidate · 0 items · 58 tok · index f19df94.1 (clean)"
+   ],
+   "threshold": "at least one 0-item packet; every one candidate",
+   "verdict": "met"
+  },
+  {
+   "check": "an empty `mean` is refused",
+   "measured": "status error · 0 items · code bad_args",
+   "threshold": "status error · code bad_args",
+   "verdict": "met"
+  },
+  {
+   "check": "a `mean` that is not a reading is refused with the forms listed",
+   "measured": [
+    "status error · 0 items · code bad_args",
+    "message  `mean` part `colour=blue` is not a reading",
+    "fix  copy a reading from an `as` or `alt` line: frame=<file>:<line>, name=<name>, lead=<name>, words=<w w>, any=<w w>, joined by ` + `"
+   ],
+   "threshold": "status error, the reading forms in the fix line",
+   "verdict": "met"
+  },
+  {
+   "check": "a `mean` naming nothing is not_in_index, with the reading stated",
+   "measured": [
+    "status not_in_index · 0 items · 65 tok · index f19df94.1 (clean)",
+    "as  locate name=NoSuchThingAnywhere · whole · u:e31c4747"
+   ],
+   "threshold": "not_in_index; as locate name=NoSuchThingAnywhere",
+   "verdict": "met"
+  },
+  {
+   "check": "a malformed reading id is refused",
+   "measured": "status error · 0 items · code bad_args",
+   "threshold": "status error · code bad_args",
+   "verdict": "met"
+  },
+  {
+   "check": "an id this session was never told is still kept, without a pin",
+   "measured": "kept  u:00000000 marked as a misreading (no pin: pass the original input with a receipt or `mean`)  n:4",
+   "threshold": "kept ... (no pin ...)",
+   "verdict": "met"
+  },
+  {
+   "check": "at a tight budget the `as` line is kept and the packet stays within it",
+   "measured": [
+    "status candidate · 0 items · 72 tok · index f19df94.1 (clean)",
+    "as  locate lead=volumemanager + lead=volume_manager · partial: zzqxv (in no answer) · u:43a9febe"
+   ],
+   "threshold": "as line present; tok <= 80",
+   "verdict": "met"
+  },
+  {
+   "check": "probe project and its notes are removed",
+   "measured": true,
+   "threshold": true,
+   "verdict": "met"
+  }
+ ],
+ "probe_manifest": [
+  {
+   "check": "tool count",
+   "measured": 12,
+   "threshold": "1..=12",
+   "verdict": "met"
+  },
+  {
+   "check": "manifest tokens (bytes / 3, rounded up)",
+   "measured": 2482,
+   "threshold": 2500,
+   "verdict": "met"
+  }
+ ],
+ "cleanup": "the two notes files written by the live test (qual-kubernetes, qual-flask; created by it, 3 rows, all listed before removal) were deleted by exact path; the live server then answered `volume manager` unpinned"
+}
