@@ -4,11 +4,13 @@
   python3 score.py arms  <pick26.json> <message.json> <verdict.json> <blind.json>
   python3 score.py nothink <pick26.json> <message.json> <verdict.json> <blind.json>   (reasoning off)
   python3 score.py hint <hint.json> <blind2.json> <blind.json> <message.json>     (reasoning off)
+  python3 score.py multi <pick200.json> <message.json> <blind.json>                (reasoning off, 12 papers)
 
 The probabilities are those of FORECASTS.md and FORECASTS-arms.md, above their lines. Run where the
 picked file's paths exist (the recall check reads each original proof from the paper's source).
 """
 import json
+import math
 import sys
 
 FIRST = [0.55, 0.75, 0.40, 0.45, 0.70]
@@ -122,7 +124,52 @@ def hint(h_p, b2_p, b1_p, m_p):
             "forecasts": rows, "mean_brier": brier}
 
 
+MULTI = [0.70, 0.45, 0.30, 0.15, 0.15, 0.60, 0.90, 0.85]  # FORECASTS-multi.md
+
+
+def sign_test(a, b):
+    """Exact two-sided sign test (McNemar) on a and b discordant pairs."""
+    n, k = a + b, min(a, b)
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+
+
+def multi(pick_p, m_p, b_p):
+    """Message against blind on the 200 lemmas of 12 papers, reasoning off (FORECASTS-multi.md)."""
+    pick = load(pick_p)["rows"]
+    c = {k: counts(load(p)["runs"]) for k, p in (("message", m_p), ("blind", b_p))}
+    names = [r["name"] for r in pick]
+    if set(c["message"]["accepted_at"]) != set(names) or set(c["blind"]["accepted_at"]) != set(names):
+        sys.exit("the arms did not run exactly the picked lemmas: not comparable")
+    ma, ba = c["message"]["accepted_at"], c["blind"]["accepted_at"]
+    m_only = sum(bool(ma[n]) and not ba[n] for n in names)
+    b_only = sum(bool(ba[n]) and not ma[n] for n in names)
+    p = sign_test(m_only, b_only)
+    M, B = c["message"]["within"], c["blind"]["within"]
+    band = {"2-3": lambda x: x <= 3, "4-7": lambda x: 4 <= x <= 7, "8-12": lambda x: x >= 8}
+    by_len = {k: [sum(bool(ma[r["name"]]) + bool(ba[r["name"]]) for r in pick if f(r["proof_lines"])), 2 * sum(f(r["proof_lines"]) for r in pick)] for k, f in band.items()}
+    by_paper = {}
+    for r in pick:
+        k = r["file"].split("Papers/")[-1].split("/")[0]
+        by_paper.setdefault(k, [0, 0, 0])
+        by_paper[k][0] += bool(ma[r["name"]])
+        by_paper[k][1] += bool(ba[r["name"]])
+        by_paper[k][2] += 1
+    replies = c["message"]["replies"] + c["blind"]["replies"]
+    bad = c["message"]["replies_cut_off_or_without_proof"] + c["blind"]["replies_cut_off_or_without_proof"]
+    verdict = "underpowered" if p >= 0.05 else ("message ahead" if m_only > b_only else "blind ahead")
+    s23, s812 = by_len["2-3"], by_len["8-12"]
+    outcomes = [10 <= c["message"]["one_shot"] <= 40, M > B, p < 0.05, verdict == "blind ahead", verdict == "message ahead",
+                B - c["blind"]["one_shot"] >= 10, s23[0] * s812[1] > s812[0] * s23[1], bad * 20 < replies]
+    rows, brier = scored(MULTI, outcomes)
+    return {"suite": "LeanLoop-multi", "lemmas": len(names), "counts": c, "within_rounds": {"message": M, "blind": B},
+            "one_shot": {k: c[k]["one_shot"] for k in c}, "message_only": m_only, "blind_only": b_only, "sign_test_p": round(p, 4), "verdict": verdict,
+            "proved_by_original_length": by_len, "by_paper_message_blind_lemmas": by_paper, "replies": replies, "replies_cut_off_or_without_proof": bad,
+            "later_rounds_same_first_line": {k: (c[k]["later_rounds_same_first_line"], c[k]["later_rounds"]) for k in c}, "forecasts": rows, "mean_brier": brier}
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
-    modes = {"arms": arms, "nothink": nothink, "hint": hint}
+    modes = {"arms": arms, "nothink": nothink, "hint": hint, "multi": lambda a, b, c, *_: multi(a, b, c)}
     print(json.dumps(first(*sys.argv[2:4]) if mode == "first" else modes[mode](*sys.argv[2:6]), indent=1))
