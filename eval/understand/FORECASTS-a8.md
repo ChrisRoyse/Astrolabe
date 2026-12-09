@@ -49,3 +49,33 @@ way it points. Shares are read against their threshold with Clopper-Pearson 95% 
 - 120 tasks cannot show a small difference in solved rate.
 
 ---
+
+## Results (9 December 2026, appended after the run)
+
+**Run.**
+- Run file: `evidence/understand-a8.json`, sha256 `d7698014…4ab615`.
+- 240 runs (120 tasks × 2 arms).
+- Binary: c0ec3f8.
+- The endpoint failed twice with HTTP 500 (once per arm), and one off-arm run submitted no answer. All three count as unsolved.
+- No pin was kept, so none was dropped.
+
+**Verdicts.** The table is printed by `a8_as.py report` from the stored run file. Totals: 3 met, 2 missed, 2 underpowered.
+
+| # | Measured | Verdict |
+|---|---|---|
+| 1 | tasks with a correction: 0/120, 95% [0.000, 0.030] | missed |
+| 2 | right corrections: 0/0 | underpowered |
+| 3 | solved: on 100, off 97 of 120 | met |
+| 4 | sign test: on only 6, off only 3, p 0.5078 | missed |
+| 5 | tokens per solved: on 38960.7, off 40936.1; paired tokens per task on - off -622.725, 95% [-1883.075, 639.1417] | underpowered |
+| 6 | off-arm calls passing mean or corrects: 2 (status error code bad_args; status error code bad_args) | met |
+| 7 | on-arm calls with an `as` line: 212/866, 95% [0.216, 0.275] | met |
+
+**What this says.**
+- **The model did not act on the line.** Forecast 1 is false, which is the stated outcome against the line being used. Qwen4 saw 212 `as` lines in 866 calls (202 of them `unmeasured`) and never passed `mean` or `corrects`. No on-arm packet carried an `alt` line, so the model was never handed a ready alternative.
+- **No measurable effect.** Solved 100 vs 97 is inside the noise (6 tasks only on, 3 only off, p 0.51). Tokens per task differ by -623, with a 95% interval across zero. The line neither helped nor cost anything this run could see.
+- **Only the off arm used `mean`, and wrongly.** The model passed prose ("definition of is_urllib3_1 flag in compat module") as `mean`, and both calls were refused `bad_args`. Without an `as` line to copy from, the argument's name invites a guess. That is a defect of the manifest: `mean` has no description.
+- **What would have to change** for a model to use the line, none of it tested here:
+  - an `alt` line on the misreads the bank found;
+  - a description for `mean`;
+  - a model that reads the grade. Phase 2 shows the grade carries the signal: 17.4% of the uncertainty about right/misread.

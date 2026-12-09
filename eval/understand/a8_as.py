@@ -227,5 +227,39 @@ def main(out, n_tasks, projects):
     print(json.dumps({k: report[k] for k in ("arms", "on_minus_off", "on_arm", "off_arm_calls_with_mean_or_corrects")}, indent=1))
 
 
+def report(run_file):
+    """The verdicts of FORECASTS-a8.md, from the stored run file (no typed numbers)."""
+    d = json.load(open(run_file, encoding="utf-8"))
+    on = [r for r in d["runs"] if r["arm"] == "on"]
+    off = [r for r in d["runs"] if r["arm"] == "off"]
+    on_calls = [c for r in on for c in r["calls_log"]]
+    corr = [c for r in on for c in r["corrections"]]
+    off_args = [c for r in off for c in r["calls_log"] if "mean" in c["args"] or "corrects" in c["args"]]
+    t_corr = sum(1 for r in on if r["corrections"])
+    lo1, hi1 = clopper_pearson(t_corr, len(on))
+    right = sum(1 for c in corr if c["right"])
+    lo2, hi2 = clopper_pearson(right, len(corr))
+    a, o, st = d["arms"]["on"], d["arms"]["off"], d["on_minus_off"]["sign_test"]
+    tk = d["on_minus_off"]["tokens"]
+    k7 = sum(1 for c in on_calls if c["as"])
+    lo7, hi7 = clopper_pearson(k7, len(on_calls))
+    rows = [
+        (1, f"tasks with a correction: {t_corr}/{len(on)}, 95% [{lo1:.3f}, {hi1:.3f}]", "met" if lo1 >= 0.1 else "missed" if hi1 < 0.1 else "underpowered"),
+        (2, f"right corrections: {right}/{len(corr)}" + (f", 95% [{lo2:.3f}, {hi2:.3f}]" if corr else ""), "underpowered" if len(corr) < 10 else "met" if lo2 >= 0.5 else "missed" if hi2 < 0.5 else "underpowered"),
+        (3, f"solved: on {a['solved']}, off {o['solved']} of {a['tasks']}", "met" if a["solved"] >= o["solved"] else "missed"),
+        (4, f"sign test: on only {st['on_only']}, off only {st['off_only']}, p {st['p']}", "met" if st["p"] < 0.05 else "missed"),
+        (5, f"tokens per solved: on {a['tokens_per_solved']}, off {o['tokens_per_solved']}; paired tokens per task on - off {tk['mean']}, 95% {tk['ci95']}",
+         "underpowered" if tk["ci95"][0] <= 0 <= tk["ci95"][1] else "met" if a["tokens_per_solved"] <= o["tokens_per_solved"] else "missed"),
+        (6, f"off-arm calls passing mean or corrects: {len(off_args)} (" + "; ".join(c["head"].split(" · ")[0] + " " + c["head"].split(" · ")[-1] for c in off_args) + ")", "met" if off_args else "missed"),
+        (7, f"on-arm calls with an `as` line: {k7}/{len(on_calls)}, 95% [{lo7:.3f}, {hi7:.3f}]", "met" if lo7 >= 0.2 else "missed" if hi7 < 0.2 else "underpowered"),
+    ]
+    print("| # | Measured | Verdict |\n|---|---|---|")
+    for n, m, v in rows:
+        print(f"| {n} | {m} | {v} |")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]), sys.argv[3:])
+    if sys.argv[1] == "report":
+        report(sys.argv[2])
+    else:
+        main(sys.argv[1], int(sys.argv[2]), sys.argv[3:])
