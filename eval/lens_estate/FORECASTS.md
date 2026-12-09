@@ -76,3 +76,31 @@ verdict; no task threshold below had been read when it was run.
 - Exact views are strong. A lens that does not beat them on held-out data is refused.
 - Astrolabe has **zero** admitted lenses today. A meaning needs >= 5 admitted lenses (five-sense
   rule D4). This estate is a step toward that count, not a meaning by itself.
+---
+
+## Results (appended after the run, 2026-12-09 — the forecast above is unchanged)
+
+Source of truth: `evidence/m5-lens-estate-provenance.json`. Every number below is read from
+that file; none is typed by hand.
+
+**Verdict: met.** Gate pre-registered above: admit if the 5-seed mean AUC
+95% CI lower bound > 0.65 AND the CI of (lens - best control) > 0 AND
+seed dispersion < 0.05.
+
+| system | mean AUC | dispersion |
+|---|---|---|
+| lens | 0.8135 | 0.0006 |
+| kind_only | 0.7376 | 0.0009 |
+| untrained | 0.7256 | 0.0116 |
+| shuffled | 0.6651 | 0.0037 |
+
+- lens mean-AUC 95% CI [0.8081, 0.8188]; lower bound 0.8081 > 0.65: **met**
+- lens - kind_only (best control) 95% CI [+0.0711, +0.0807]; above 0: **met**
+- lens - untrained 95% CI [+0.0833, +0.0926]; lens - shuffled 95% CI [+0.1436, +0.1533]
+- lens seed dispersion 0.0006 < 0.05: **met**
+
+Split: 26,543 train / 4,681 held-out valid over 159 folders (held_digest `8aa998b303de...`).
+
+**Additional (not pre-registered) baselines, recorded for honesty:** bags raw 0.7146, bags centred 0.8048, lens centred 0.8280. The raw who-field bags already carry folder signal (0.7146) that any distance-preserving projection inherits, and centring removes the anisotropy that masks it. The centred lens (0.8280) is +0.0232 over the centred bags — the learned encoder's contribution over a simple centred bag similarity is real but modest. The forecast's "chance 0.5" was optimistic; the measured floor (untrained) is 0.7256.
+
+Config: 40 epochs, 5 seeds, 10,000 bootstrap resamples, tau 0.1, dim 64. Weight BLAKE2b digests are in the evidence file for the drift gate.
