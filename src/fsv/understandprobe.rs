@@ -10,7 +10,8 @@ use crate::fail::{io, Fail, Res};
 use crate::paths;
 use serde_json::{json, Value};
 
-const APP: &str = "class VolumeManager:\n    \"\"\"Keeps volumes mounted.\"\"\"\n\n    def mount(self, name):\n        return name\n\n\ndef volume_manager():\n    return VolumeManager()\n\n\ndef route(rule):\n    return rule\n\n\ndef handler(x):\n    return route(x)\n\n\nclass Disk(VolumeManager):\n    pass\n";
+const APP: &str = "class VolumeManager:\n    \"\"\"Keeps volumes mounted.\"\"\"\n\n    def mount(self, name):\n        return name\n\n\ndef volume_manager():\n    return VolumeManager()\n\n\ndef route(rule):\n    return rule\n\n\ndef handler(x):\n    return route(x)\n\n\nclass Disk(VolumeManager):\n    pass\n\n\ndef tidy():\n    return 0\n";
+const MORE: &str = "def tidy():\n    return 1\n";
 const README: &str = "# Disk\n\nNotes on disks.\n";
 const TESTS: &str = "def route():\n    return 1\n\n\ndef test_handler():\n    assert True\n";
 
@@ -44,6 +45,7 @@ pub fn run() -> Res<Value> {
     scratch.write("repo/app.py", APP)?;
     scratch.write("repo/tests/test_app.py", TESTS)?;
     scratch.write("repo/README.md", README)?;
+    scratch.write("repo/more.py", MORE)?;
     let repo = scratch.dir.join("repo").to_string_lossy().to_string();
     let name = format!("fsv-understand-{}", std::process::id());
     let (code, _, err) = run_self(&["index", &repo, "--name", &name], &[])?;
@@ -65,6 +67,11 @@ pub fn run() -> Res<Value> {
     let by_rcpt = s.call("explain", pj(json!({"atom": rcpt, "detail": 0})))?;
     let exact_name = s.call("locate", pj(json!({"text": "handler"})))?;
     checks.push(check("a receipt, a unique name and a name found as written get no `as` line", !rcpt.is_empty() && line(&unique, "as  ").is_none() && line(&by_rcpt, "as  ").is_none() && line(&exact_name, "as  ").is_none(), json!([unique.lines().next(), by_rcpt.lines().next(), exact_name.lines().nth(1)]), json!("no as line in any")));
+    // What a name's lookup leaves out is said: atoms past the limit, test atoms set aside.
+    let cut = s.call("locate", pj(json!({"text": "tidy", "limit": 1})))?;
+    let room = s.call("locate", pj(json!({"text": "tidy", "limit": 10})))?;
+    let tests = s.call("locate", pj(json!({"text": "route"})))?;
+    checks.push(check("a name's lookup says what it left out (past the limit, tests set aside), and nothing when it left nothing out", cut.contains("left out 1 more named `tidy`: 1 past the first 1 found") && !room.contains("more named") && receipts(&room).len() == 2 && tests.contains("left out 1 more named `route`: 1 test atom set aside") && receipts(&tests).len() == 1, json!([line(&cut, "left out"), room.lines().next(), line(&tests, "left out")]), json!(["left out 1 more named `tidy`: 1 past the first 1 found", "2 items, no line", "left out 1 more named `route`: 1 test atom set aside"])));
     let vm = s.call("locate", pj(json!({"text": "volume manager"})))?;
     let (vm_uid, vm_plan) = (uid_of(&vm), plan_of(&vm));
     audits.push(json!({"step": "a name written as two words", "action": "locate `volume manager`", "after": vm}));

@@ -367,6 +367,32 @@ pub fn call(args: &Value) -> Res<String> {
     if shown < hits.len() {
         body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
     }
+    // A name found as written gets no `as` line, so what its lookup left out is said here: atoms
+    // past the limit (the first by index order are shown, not a choice) and test atoms set aside
+    // because code has the same name.
+    let as_name = format!("name={text}");
+    if mean.is_none() && hits.iter().all(|h| h.part == as_name) {
+        let (total, tests): (i64, i64) = p
+            .con
+            .prepare_cached(
+                "select count(*), coalesce(sum(coalesce(json_extract(properties,'$.is_test'),0) = 1), 0) from nodes \
+                 where project = ?1 and name = ?2 and label not in ('File','Folder','Module','Project','Branch')",
+            )
+            .and_then(|mut st| st.query_row(params![p.name, text], |r| Ok((r.get(0)?, r.get(1)?))))
+            .map_err(|e| sql("count atoms by name", e))?;
+        let set_aside = if tests > 0 && total > tests && total > 1 { tests } else { 0 };
+        let by_limit = (total - set_aside - hits.len() as i64).max(0);
+        let mut why: Vec<String> = Vec::new();
+        if by_limit > 0 {
+            why.push(format!("{by_limit} past the first {} found", hits.len()));
+        }
+        if set_aside > 0 {
+            why.push(format!("{set_aside} test atom{} set aside", if set_aside == 1 { "" } else { "s" }));
+        }
+        if !why.is_empty() {
+            body.push_str(&format!("left out {} more named `{text}`: {}; a qualified name such as `Type.{text}` narrows it\n", by_limit + set_aside, why.join(", ")));
+        }
+    }
     // Judged over what is shown; with nothing shown, over what was found (an empty set is not
     // proof that every hit was sure).
     let all_sure = hits.iter().take(if shown == 0 { hits.len() } else { shown }).all(|h| h.sure);
