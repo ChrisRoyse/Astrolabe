@@ -3,6 +3,7 @@
   python3 score.py first <picked.json> <out.json>
   python3 score.py arms  <pick26.json> <message.json> <verdict.json> <blind.json>
   python3 score.py nothink <pick26.json> <message.json> <verdict.json> <blind.json>   (reasoning off)
+  python3 score.py hint <hint.json> <blind2.json> <blind.json> <message.json>     (reasoning off)
 
 The probabilities are those of FORECASTS.md and FORECASTS-arms.md, above their lines. Run where the
 picked file's paths exist (the recall check reads each original proof from the paper's source).
@@ -100,6 +101,28 @@ def nothink(pick_p, m_p, v_p, b_p):
     return dict(d, suite="LeanLoop-nothink", discordant_lemmas=only, replies_cut_off_or_without_proof=bad, proved_by_some_arm=union, forecasts=rows, mean_brier=brier)
 
 
+HINT = [0.45, 0.65, 0.50, 0.40, 0.75, 0.20]  # FORECASTS-hint.md
+
+
+def hint(h_p, b2_p, b1_p, m_p):
+    """The hint arm against a second blind draw (B2), the first blind draw (B1) and message (M), reasoning off."""
+    c = {k: counts(load(p)["runs"]) for k, p in (("hint", h_p), ("blind2", b2_p), ("blind1", b1_p), ("message", m_p))}
+    if len({frozenset(x["accepted_at"]) for x in c.values()}) != 1:
+        sys.exit("the arms did not run the same lemmas: not comparable")
+    H, B2, B1, M = (c[k]["within"] for k in ("hint", "blind2", "blind1", "message"))
+    share = {k: (c[k]["later_rounds_same_first_line"], c[k]["later_rounds"]) for k in c}
+    passes = H - B2 > max(abs(B1 - B2), 1)
+    outcomes = [H > B2, H > M, abs(B1 - B2) >= 2, H >= 6, share["hint"][0] * share["message"][1] < share["message"][0] * share["hint"][1], passes]
+    rows, brier = scored(HINT, outcomes)
+    only = {"hint_not_blind2": sum(bool(c["hint"]["accepted_at"][n]) and not c["blind2"]["accepted_at"][n] for n in c["hint"]["accepted_at"]),
+            "blind2_not_hint": sum(bool(c["blind2"]["accepted_at"][n]) and not c["hint"]["accepted_at"][n] for n in c["hint"]["accepted_at"])}
+    return {"suite": "LeanLoop-hint", "counts": c, "within_rounds": {"hint": H, "blind2": B2, "blind1": B1, "message": M},
+            "one_shot": {k: c[k]["one_shot"] for k in c}, "later_rounds_same_first_line": share, "discordant_lemmas": only,
+            "hint_vs_blind2": ("hint ahead" if passes else ("underpowered" if H - B2 > -max(abs(B1 - B2), 1) else "blind2 ahead")),
+            "forecasts": rows, "mean_brier": brier}
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
-    print(json.dumps(first(*sys.argv[2:4]) if mode == "first" else (nothink if mode == "nothink" else arms)(*sys.argv[2:6]), indent=1))
+    modes = {"arms": arms, "nothink": nothink, "hint": hint}
+    print(json.dumps(first(*sys.argv[2:4]) if mode == "first" else modes[mode](*sys.argv[2:6]), indent=1))
