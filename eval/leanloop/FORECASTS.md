@@ -64,3 +64,38 @@ a kernel message; with 2 cases and no arm without the message this does not show
 them. `FORECASTS-arms.md` is the run that asks that.
 
 Not shown: that the model cannot prove the other 6. Five of them were mostly never put to the kernel.
+
+Run 8 December 2026 on the second machine, `evidence/m5-leanloop.json`. Qwen4-35B-A3B served locally
+there (all experts in system RAM, 19 GB VRAM free). 12 lemmas, up to 4 rounds, kernel refusals fed
+back. Controls held (measured before the run): 12 of 12 original proofs accepted, 12 of 12 empty
+proofs refused by the compiler.
+
+**Measured: one-shot 4 of 12; with the kernel in the loop, 6 of 12.** The loop added two proofs
+one-shot could not get:
+- `techS_pos`, `techS_le_one`, `quadForm_disjOp_nonneg`, `techT_pos` — accepted at round 1 (one-shot).
+- `techT_lt_techS` — accepted at round 2; `descFactorial_mul_sub_factorial_nat` — at round 4, after
+  three kernel refusals. These two are the loop's gain.
+
+Not recall: 0 of the 6 accepted proofs match the paper's original proof character-for-character (or
+as a substring); the model wrote different proofs the kernel accepted. The six failures were the
+longer lemmas — every accepted proof had an original of 2 to 6 lines; all four lemmas with 8 to 12
+original lines failed in 4 rounds. Depth, not the kernel, is the limiter.
+
+| # | Forecast | Prob. | Came true | Brier |
+|---|---|---|---|---|
+| 1 | One shot: at least 3 of 12 accepted | 55% | yes (4) | 0.2025 |
+| 2 | Within 4 rounds: strictly more than one-shot | 75% | yes (6 > 4) | 0.0625 |
+| 3 | Within 4 rounds: at least 6 of 12 | 40% | yes (6) | 0.3600 |
+| 4 | The loop adds at least 3 over one-shot | 45% | no (added 2) | 0.2025 |
+| 5 | No accepted proof is the original, char-for-char | 70% | yes (0 of 6) | 0.0900 |
+
+Mean Brier 0.184 (five forecasts). My worst call was forecast 3 (40% that 6+ would be proved; it was
+exactly 6) — I underrated the one-shot rate.
+
+What it means. The Lean kernel is the outside "no" done right: unlike the LoopBench numeric ground
+(which gave a false "yes" because the model optimised into its blind spot), the kernel has no blind
+spot — it accepts a proof term or it does not, and 0 of 6 accepted proofs were memorised. The loop
+raised the proof rate (4 → 6) by feeding the kernel's own refusals back. The ceiling was depth: the
+long lemmas failed. That is the direct argument for the next build the owner described — a verified
+lemma store: prove the short lemmas, persist each kernel-accepted fact, and give it back as a
+hypothesis so the long proofs become short ones. Depth becomes a library, not a context.
