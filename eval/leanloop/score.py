@@ -5,6 +5,7 @@
   python3 score.py nothink <pick26.json> <message.json> <verdict.json> <blind.json>   (reasoning off)
   python3 score.py hint <hint.json> <blind2.json> <blind.json> <message.json>     (reasoning off)
   python3 score.py multi <pick200.json> <message.json> <blind.json>                (reasoning off, 12 papers)
+  python3 score.py budget <pick100.json> <message.json> <blind.json> <reasoning-off message.json>
 
 The probabilities are those of FORECASTS.md and FORECASTS-arms.md, above their lines. Run where the
 picked file's paths exist (the recall check reads each original proof from the paper's source).
@@ -169,7 +170,27 @@ def multi(pick_p, m_p, b_p):
             "later_rounds_same_first_line": {k: (c[k]["later_rounds_same_first_line"], c[k]["later_rounds"]) for k in c}, "forecasts": rows, "mean_brier": brier}
 
 
+BUDGET = [0.75, 0.50, 0.25, 0.15, 0.08, 0.70, 0.75, 0.40]  # FORECASTS-budget.md
+
+
+def budget(pick_p, m_p, b_p, nothink_m_p):
+    """Message against blind with reasoning capped (FORECASTS-budget.md), on the 100-lemma subset; the reasoning-off
+    message run of FORECASTS-multi.md is read back on the same lemmas for forecasts 1 and 7."""
+    d = multi(pick_p, m_p, b_p)
+    names = {r["name"] for r in load(pick_p)["rows"]}
+    off = counts([r for r in load(nothink_m_p)["runs"] if r["name"] in names])
+    if set(off["accepted_at"]) != names:
+        sys.exit("the reasoning-off run does not cover the subset")
+    c = d["counts"]
+    M, B = d["within_rounds"]["message"], d["within_rounds"]["blind"]
+    long_ = d["proved_by_original_length"]["8-12"][0]
+    outcomes = [c["message"]["one_shot"] > off["one_shot"], M > B, d["sign_test_p"] < 0.05, d["verdict"] == "message ahead", d["verdict"] == "blind ahead",
+                d["replies_cut_off_or_without_proof"] * 20 < d["replies"], M > off["within"], long_ >= 5]
+    rows, brier = scored(BUDGET, outcomes)
+    return dict(d, suite="LeanLoop-budget", reasoning_off_message_same_lemmas={"one_shot": off["one_shot"], "within": off["within"]}, forecasts=rows, mean_brier=brier)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
-    modes = {"arms": arms, "nothink": nothink, "hint": hint, "multi": lambda a, b, c, *_: multi(a, b, c)}
+    modes = {"arms": arms, "nothink": nothink, "hint": hint, "multi": lambda a, b, c, *_: multi(a, b, c), "budget": budget}
     print(json.dumps(first(*sys.argv[2:4]) if mode == "first" else modes[mode](*sys.argv[2:6]), indent=1))

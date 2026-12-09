@@ -16,7 +16,8 @@ compiler itself (known zero).
   python3 run.py solve <project dir> <picked.json> <out.json>
       env: LEAN_MODEL_BASE (http://127.0.0.1:9931/v1), LEAN_MODEL (qwen4-35b-a3b), LEAN_ROUNDS (4),
            LEAN_N (12), LEAN_MAX_PROOF_LINES (12), LEAN_MAXTOK (8000),
-           LEAN_THINK (on; off asks the chat template for no reasoning: enable_thinking false)
+           LEAN_THINK (on; off asks the chat template for no reasoning: enable_thinking false),
+           LEAN_THINK_BUDGET (none; N caps the reasoning at N tokens per reply: thinking_budget_tokens)
 """
 import glob
 import json
@@ -33,6 +34,7 @@ MAXL = int(os.environ.get("LEAN_MAX_PROOF_LINES", "12"))
 BASE = os.environ.get("LEAN_MODEL_BASE", "http://127.0.0.1:9931/v1")
 MODEL = os.environ.get("LEAN_MODEL", "qwen4-35b-a3b")
 THINK = os.environ.get("LEAN_THINK", "on")
+BUDGET = int(os.environ.get("LEAN_THINK_BUDGET", "0"))
 BANNED = re.compile(r"\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b")
 DECL = re.compile(r"^(?:private |protected )?(?:theorem|lemma) (\S+)")
 TOP = re.compile(r"^(?:\S)")  # any line starting at column 0 ends the proof body
@@ -116,7 +118,8 @@ def pick(project, out):
 
 def ask(messages):
     body = json.dumps({"model": MODEL, "messages": messages, "max_tokens": int(os.environ.get("LEAN_MAXTOK", "8000")), "temperature": 0.6,
-                       **({"chat_template_kwargs": {"enable_thinking": False}} if THINK == "off" else {})}).encode()
+                       **({"chat_template_kwargs": {"enable_thinking": False}} if THINK == "off" else {}),
+                       **({"thinking_budget_tokens": BUDGET} if BUDGET > 0 else {})}).encode()
     req = urllib.request.Request(BASE + "/chat/completions", body, {"Content-Type": "application/json"})
     r = json.load(urllib.request.urlopen(req, timeout=1800))
     c = r["choices"][0]
@@ -162,7 +165,7 @@ def solve(project, picked, out):
         json.dump(state, open(out + ".partial", "w", encoding="utf-8"), indent=1)
     runs = state["runs"]
     summary = {"lemmas": len(runs), "one_shot": sum(r["accepted_at"] == 1 for r in runs), "within_rounds": sum(r["accepted_at"] is not None for r in runs), "rounds": ROUNDS}
-    json.dump(dict(state, suite="LeanLoop", model=MODEL, think=THINK, summary=summary), open(out, "w", encoding="utf-8"), indent=1)
+    json.dump(dict(state, suite="LeanLoop", model=MODEL, think=THINK, think_budget=BUDGET, summary=summary), open(out, "w", encoding="utf-8"), indent=1)
     print(json.dumps(summary))
 
 
