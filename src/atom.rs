@@ -208,14 +208,19 @@ fn resolve(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<
         }
         choice.set_aside = tests;
     }
-    // A correction kept for this reference decides among what it could mean, tests included.
-    if pins && (hits.len() > 1 || !why.is_empty()) {
+    // A correction kept for this reference decides what it means: one of the atoms it names
+    // (tests included), or the atom the correction named, which may carry another name. A
+    // reference that names exactly one atom as written is never overridden.
+    if pins && (hits.len() != 1 || !why.is_empty()) {
         if let Some((qn, day)) = crate::understand::pin(&p.name, &format!("atom:{}", crate::understand::norm(reference)))? {
             let is = |a: &Atom| a.full() == qn || a.qn == qn;
             let chosen = if let Some(i) = hits.iter().position(is) {
                 Some(hits.remove(i))
+            } else if let Some(i) = choice.set_aside.iter().position(is) {
+                Some(choice.set_aside.remove(i))
             } else {
-                choice.set_aside.iter().position(is).map(|i| choice.set_aside.remove(i))
+                let name = qn.rsplit('.').next().unwrap_or(&qn);
+                by_name(p, name)?.into_iter().find(|a| is(a))
             };
             if let Some(c) = chosen {
                 choice.set_aside.splice(0..0, hits);

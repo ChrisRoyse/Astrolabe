@@ -50,7 +50,7 @@ impl Reading {
         }
         if let Some(c) = &self.chose {
             g.push(format!("chosen: {c}"));
-        } else if !self.alts.is_empty() {
+        } else if !self.alts.is_empty() && self.pinned.is_none() {
             g.push("chosen".into());
         }
         if !self.unused.is_empty() {

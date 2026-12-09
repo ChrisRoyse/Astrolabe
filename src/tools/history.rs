@@ -135,11 +135,11 @@ pub fn call(args: &Value) -> Res<String> {
     let window: i64 = side.meta("history_commits")?.parse().unwrap_or(0);
     if window == 0 {
         body.push_str("this repository has no git history to read\n");
-        return Ok(Packet::new(Status::Underpowered, 0, &ctx.p.generation, body).emit(args, budget));
+        return Ok(Packet::new(Status::Underpowered, 0, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget));
     }
     let Some(fid) = side.file_id(&a.file) else {
         body.push_str(&format!("no commit among the newest {window} touched {}\n", a.file));
-        return Ok(Packet::new(Status::Exact, 0, &ctx.p.generation, body).emit(args, budget));
+        return Ok(Packet::new(Status::Exact, 0, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget));
     };
     let total = side.file_commits(fid);
     let mut rows = side.commits_for(fid, READ)?;
