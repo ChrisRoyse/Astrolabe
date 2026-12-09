@@ -39,7 +39,12 @@ impl Packet {
     }
 
     /// Attaches how the request was read. `None` means the input needed no reading.
+    /// `ASTROLABE_AS=off` leaves the lines out: the off arm of the #1183 phase 4 comparison.
     pub fn reading(mut self, r: Option<&crate::understand::Reading>) -> Packet {
+        static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *OFF.get_or_init(|| std::env::var("ASTROLABE_AS").is_ok_and(|v| v == "off")) {
+            return self;
+        }
         if let Some(r) = r {
             self.read_as = r.as_line();
             self.alts = r.alt_lines();
