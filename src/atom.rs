@@ -148,9 +148,28 @@ fn by_name_any_case(p: &Project, name: &str) -> Res<Vec<Atom>> {
 /// Resolves a reference: a receipt (`r:1x9k`), a qualified name or suffix (`Kubelet.syncPod`,
 /// `Type::method`), a file path, or a bare name. `file` narrows several matches.
 pub fn find(p: &Project, reference: &str, file: Option<&str>) -> Res<Found> {
+    Ok(resolve(p, reference, file, false)?.0)
+}
+
+/// What resolving a reference chose, when it chose (#1182): the reason, the atoms set aside,
+/// and the day of the correction that decided it.
+#[derive(Default)]
+pub struct Choice {
+    pub chose: Option<String>,
+    pub set_aside: Vec<Atom>,
+    pub pinned: Option<String>,
+}
+
+/// `find` for a reference the model typed: says what it chose, and lets a kept correction decide.
+pub fn find_read(p: &Project, reference: &str, file: Option<&str>) -> Res<(Found, Choice)> {
+    resolve(p, reference, file, true)
+}
+
+fn resolve(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<(Found, Choice)> {
     let reference = reference.trim();
+    let mut choice = Choice::default();
     if let Some(id) = parse_rid(reference) {
-        return Ok(by_id(p, id)?.map(|a| Found::One(Box::new(a))).unwrap_or(Found::None));
+        return Ok((by_id(p, id)?.map(|a| Found::One(Box::new(a))).unwrap_or(Found::None), choice));
     }
     if reference.contains('/') || reference.contains('\\') {
         let rel = reference.replace('\\', "/");
@@ -158,14 +177,18 @@ pub fn find(p: &Project, reference: &str, file: Option<&str>) -> Res<Found> {
         let mut st = p.con.prepare_cached(&q).map_err(|e| sql("find file", e))?;
         let mut rows = st.query_map(params![p.name, rel], row).map_err(|e| sql("find file", e))?;
         if let Some(a) = rows.next().transpose().map_err(|e| sql("find file", e))? {
-            return Ok(Found::One(Box::new(a)));
+            return Ok((Found::One(Box::new(a)), choice));
         }
     }
     let dotted = reference.replace("::", ".").replace('#', ".");
     let last = dotted.rsplit('.').next().unwrap_or(&dotted).trim_end_matches("()");
     let mut hits = by_name(p, last)?;
+    let mut why: Vec<String> = Vec::new();
     if hits.is_empty() {
         hits = by_name_any_case(p, last)?;
+        if !hits.is_empty() {
+            why.push("case differs".into());
+        }
     }
     if dotted.contains('.') {
         let suffix = format!(".{}", dotted.trim_end_matches("()")).to_lowercase();
@@ -178,13 +201,54 @@ pub fn find(p: &Project, reference: &str, file: Option<&str>) -> Res<Found> {
         }
     }
     if hits.len() > 1 && hits.iter().any(|a| !a.is_test()) {
-        hits.retain(|a| !a.is_test());
+        let (keep, tests): (Vec<Atom>, Vec<Atom>) = hits.into_iter().partition(|a| !a.is_test());
+        hits = keep;
+        if hits.len() == 1 {
+            why.push(format!("{} test atom{} set aside", tests.len(), if tests.len() == 1 { "" } else { "s" }));
+        }
+        choice.set_aside = tests;
     }
-    Ok(match hits.len() {
-        0 => Found::None,
-        1 => Found::One(Box::new(hits.remove(0))),
-        _ => Found::Many(hits),
-    })
+    // A correction kept for this reference decides among what it could mean, tests included.
+    if pins && (hits.len() > 1 || !why.is_empty()) {
+        if let Some((qn, day)) = crate::understand::pin(&p.name, &format!("atom:{}", crate::understand::norm(reference)))? {
+            let is = |a: &Atom| a.full() == qn || a.qn == qn;
+            let chosen = if let Some(i) = hits.iter().position(is) {
+                Some(hits.remove(i))
+            } else {
+                choice.set_aside.iter().position(is).map(|i| choice.set_aside.remove(i))
+            };
+            if let Some(c) = chosen {
+                choice.set_aside.splice(0..0, hits);
+                choice.pinned = Some(day);
+                return Ok((Found::One(Box::new(c)), choice));
+            }
+        }
+    }
+    if !why.is_empty() && hits.len() == 1 {
+        choice.chose = Some(why.join(", "));
+    }
+    Ok((
+        match hits.len() {
+            0 => Found::None,
+            1 => Found::One(Box::new(hits.remove(0))),
+            _ => Found::Many(hits),
+        },
+        choice,
+    ))
+}
+
+impl Choice {
+    /// The `as` reading of a resolved reference, or `None` when nothing was chosen.
+    pub fn reading(&self, tool: &'static str, a: &Atom, arg: &str) -> Option<crate::understand::Reading> {
+        if self.chose.is_none() && self.pinned.is_none() {
+            return None;
+        }
+        let mut r = crate::understand::Reading::new(tool, format!("{} {}", a.full(), rid(a.id)));
+        r.chose = self.chose.clone();
+        r.pinned = self.pinned.clone();
+        r.alts = self.set_aside.iter().take(2).map(|x| format!("{arg}={}  ({}:{})", rid(x.id), x.file, x.start)).collect();
+        Some(r)
+    }
 }
 
 /// Neighbours of an atom over the given edge types. `out` follows edges from the atom.

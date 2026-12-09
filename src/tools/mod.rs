@@ -62,12 +62,12 @@ pub fn manifest() -> Vec<Value> {
     let i = || json!({"type": "integer"});
     let b = || json!({"type": "boolean"});
     vec![
-        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now (use when it is not indexed, or after edits made answers `stale`).\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
+        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now (use when it is not indexed, or after edits made answers `stale`).\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. `as`: how your input was read (whole, chosen, partial: unused words, pinned); `alt`: other readings, ready to call. Misread? Call again with a receipt or locate `mean`, plus `corrects: u:<id>`; it is kept. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
             &[], json!({"area": s(), "refresh": b()})),
         tool("locate", "Where is the code for this? `text`: a name, words describing it, an error message or a pasted stack trace. Returns atoms with the reason each matched in brackets.",
-            &["text"], json!({"text": s(), "limit": i()})),
+            &["text"], json!({"text": s(), "limit": i(), "mean": s(), "corrects": s()})),
         tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",
-            &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b()})),
+            &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b(), "corrects": s()})),
         tool("context", "Before starting a task: what to read, in order. `task`: what you are about to do, in words. `focus`: atoms you already know matter. Returns the best-matching code with bodies for the top ones, atoms joined to it by calls, the tests that reach it, files that change with it, and a recipe when past commits made the same kind of change.",
             &[], json!({"task": s(), "focus": {"type": "array", "items": {"type": "string"}}})),
         tool("trace", "Follow edges from an atom. With `to`: the shortest path between two atoms. Without: the tree it reaches (`direction: down`) or that reaches it (`up`). `via`: calls (default), imports, types, deploy. `->` is a resolver-backed edge, `~>` a name-matched one (shown only with `guess: true`).",
@@ -90,6 +90,23 @@ pub fn manifest() -> Vec<Value> {
 }
 
 pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
+    // A correction is kept before the call, so the call itself already reads the corrected way.
+    let kept = match args["corrects"].as_str() {
+        Some(u) => Some(crate::understand::correct(name, args, u.trim(), sess)?),
+        None => None,
+    };
+    let mut out = dispatch(name, args, sess)?;
+    if let Some(k) = kept {
+        out = crate::packet::insert_line(&out, &k);
+    }
+    if let Some((tool, plan, uid)) = crate::understand::parse_as(&out) {
+        sess.tell(uid, crate::session::Told { tool, input: crate::understand::input_of(name, args), plan });
+    }
+    sess.tokens_sent += crate::packet::tokens(out.len());
+    Ok(out)
+}
+
+fn dispatch(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
     let out = match name {
         "orient" => orient::call(args),
         "locate" => locate::call(args),
@@ -109,6 +126,5 @@ pub fn call(name: &str, args: &Value, sess: &mut Session) -> Res<String> {
             format!("use one of: {}", manifest().iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>().join(", ")),
         )),
     }?;
-    sess.tokens_sent += crate::packet::tokens(out.len());
     Ok(out)
 }

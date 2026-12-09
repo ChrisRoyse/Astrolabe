@@ -123,11 +123,14 @@ pub fn call(args: &Value) -> Res<String> {
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let ctx = Ctx::open(args)?;
     let side = ctx.side.as_ref().ok_or_else(|| Fail::new("sidecar_stale", format!("project {} has no current sidecar", ctx.p.name), format!("run `astrolabe enrich {}`", ctx.p.name)))?;
-    let a = match atom::find(&ctx.p, reference, args["file"].as_str())? {
+    let (found, choice) = atom::find_read(&ctx.p, reference, args["file"].as_str())?;
+    let a = match found {
         Found::None => return Ok(missing(&ctx, reference).emit(args, budget)),
         Found::Many(list) => return Ok(ambiguous(&ctx, reference, &list, cap).emit(args, budget)),
         Found::One(a) => a,
     };
+    let read = choice.reading("history", &a, "atom");
+    let cap = cap.saturating_sub(read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
     let mut body = card::brief(&a, 1);
     let window: i64 = side.meta("history_commits")?.parse().unwrap_or(0);
     if window == 0 {
@@ -176,5 +179,5 @@ pub fn call(args: &Value) -> Res<String> {
     for n in notes::about(&ctx.p.name, &a.full(), 5)? {
         body.push_str(&format!("note  {} {} {}  {}  n:{}\n", notes::day(n.at), n.kind, n.outcome, n.text, n.id));
     }
-    Ok(Packet::new(Status::Exact, shown, &ctx.p.generation, body).emit(args, budget))
+    Ok(Packet::new(Status::Exact, shown, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget))
 }

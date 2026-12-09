@@ -7,9 +7,10 @@ use super::{budget_of, Ctx};
 use crate::atom::{self, Atom};
 use crate::base::adapter::Project;
 use crate::card;
-use crate::fail::{sql, Res};
+use crate::fail::{sql, Fail, Res};
 use crate::gate::{self, FileState, Status};
 use crate::packet::{bytes_for, Packet, OVERHEAD};
+use crate::understand::Reading;
 use rusqlite::params;
 use serde_json::Value;
 
@@ -24,7 +25,12 @@ pub struct Hit {
     pub atom: Atom,
     pub why: String,
     pub sure: bool,
+    /// The part of the reading that produced this hit: `frame=`, `name=`, `lead=`, `words=` or `any=` (#1182).
+    pub part: String,
 }
+
+/// Most words of a text that are searched; the rest are reported as past the word limit.
+pub const MAX_WORDS: usize = 12;
 
 fn words(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -33,7 +39,7 @@ fn words(text: &str) -> Vec<String> {
             out.push(w.to_string());
         }
     }
-    out.truncate(12);
+    out.truncate(MAX_WORDS);
     out
 }
 
@@ -78,15 +84,15 @@ fn frame_hits(p: &Project, text: &str, hits: &mut Vec<Hit>) -> Res<()> {
         }
         let id: Option<i64> = node_q.query_map(params![p.name, found[0], line], |r| r.get(0)).map_err(|e| sql("find frame atom", e))?.filter_map(Result::ok).next();
         if let Some(a) = id.map(|id| atom::by_id(p, id)).transpose()?.flatten() {
-            push(hits, a, format!("frame {}:{line}", found[0]), true);
+            push(hits, a, format!("frame {}:{line}", found[0]), true, format!("frame={}:{line}", found[0]));
         }
     }
     Ok(())
 }
 
-fn push(hits: &mut Vec<Hit>, atom: Atom, why: String, sure: bool) {
+fn push(hits: &mut Vec<Hit>, atom: Atom, why: String, sure: bool, part: String) {
     if !hits.iter().any(|h| h.atom.id == atom.id) {
-        hits.push(Hit { atom, why, sure });
+        hits.push(Hit { atom, why, sure, part });
     }
 }
 
@@ -96,8 +102,9 @@ fn name_hits(p: &Project, name: &str, why: &str, sure: bool, hits: &mut Vec<Hit>
         atom::Found::Many(l) => l,
         atom::Found::None => vec![],
     };
+    let part = format!("{}={name}", if sure { "name" } else { "lead" });
     for a in found.into_iter().take(15) {
-        push(hits, a, why.to_string(), sure);
+        push(hits, a, why.to_string(), sure, part.clone());
     }
     Ok(())
 }
@@ -132,7 +139,7 @@ pub fn commonness(p: &Project, term: &str) -> i64 {
     n
 }
 
-pub fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
+pub fn fts_hits(p: &Project, expr: &str, why: &str, part: &str, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
     // FTS5 scores every match before it can order them, so only the first `SCAN` are scored.
     let mut st = p.con.prepare_cached("select f.rowid, f.rank from nodes_fts f where nodes_fts match ?1 limit ?2").map_err(|e| sql("search", e))?;
     let mut scored: Vec<(f64, i64)> = st.query_map(params![expr, SCAN as i64], |r| Ok((r.get::<_, f64>(1)?, r.get::<_, i64>(0)?))).map_err(|e| sql("search", e))?.filter_map(Result::ok).collect();
@@ -144,7 +151,7 @@ pub fn fts_hits(p: &Project, expr: &str, why: &str, limit: usize, hits: &mut Vec
         }
         if let Some(a) = atom::by_id(p, id)? {
             if !matches!(a.label.as_str(), "Folder" | "Project" | "Branch") {
-                push(hits, a, why.to_string(), false);
+                push(hits, a, why.to_string(), false, part.to_string());
                 taken += 1;
             }
         }
@@ -182,26 +189,9 @@ pub fn search(ctx: &Ctx, text: &str, limit: usize, weak: bool) -> Res<(Vec<Hit>,
     // A frame or an exact name already answers; weaker tiers would only add noise. A joined
     // pair of words is only a lead, so the tiers below still run after it.
     if weak && !hits.iter().any(|h| h.sure) && !ws.is_empty() {
-        let rare: Vec<&String> = ws.iter().filter(|w| commonness(p, w) <= COMMON).collect();
-        let quoted: Vec<String> = ws.iter().map(|w| format!("\"{w}\"")).collect();
-        // Words inside names: `volume manager` finds `VolumeManager` and `volume_manager.go`.
-        if let Some(side) = ctx.side.as_ref() {
-            let parts: Vec<String> = crate::pathkind::words(text).into_iter().take(8).map(|w| format!("\"{w}\"")).collect();
-            if parts.len() > 1 || !rare.is_empty() {
-                for id in side.name_ids(&parts.join(" AND "), limit)?.0 {
-                    if let Some(a) = atom::by_id(p, id)? {
-                        push(&mut hits, a, "name words".to_string(), false);
-                    }
-                }
-            }
-        }
-        // An AND of several terms ranks only the intersection; a single term must be uncommon.
-        if ws.len() > 1 || !rare.is_empty() {
-            fts_hits(p, &format!("{{name qualified_name}} : ({})", quoted.join(" AND ")), "words in name", limit, &mut hits)?;
-            if hits.len() < limit {
-                fts_hits(p, &quoted.join(" AND "), "all words", limit, &mut hits)?;
-            }
-        }
+        let rare: Vec<String> = ws.iter().filter(|w| commonness(p, w) <= COMMON).cloned().collect();
+        let all_words = ws.len() > 1 || !rare.is_empty();
+        word_tiers(ctx, text, &ws, all_words, limit, &mut hits)?;
         for w in ws.iter().filter(|w| w.len() >= 3 && !single && ws.len() <= NAME_WORDS) {
             if hits.len() >= limit {
                 break;
@@ -209,16 +199,104 @@ pub fn search(ctx: &Ctx, text: &str, limit: usize, weak: bool) -> Res<(Vec<Hit>,
             name_hits(p, w, "one word is its name", false, &mut hits)?;
         }
         if hits.len() < limit && !rare.is_empty() && ws.len() > 1 {
-            let any: Vec<String> = rare.iter().map(|w| format!("\"{w}\"")).collect();
-            fts_hits(p, &any.join(" OR "), "some words", limit, &mut hits)?;
+            any_tier(p, &rare, limit, &mut hits)?;
         }
         too_common = ws.iter().filter(|w| !rare.contains(w)).cloned().collect();
     }
+    Ok((order(hits, limit), too_common))
+}
 
-    // Sure tiers first, then code before tests, keeping tier order within each group.
+/// Sure tiers first, then code before tests, keeping tier order within each group.
+fn order(mut hits: Vec<Hit>, limit: usize) -> Vec<Hit> {
     hits.sort_by_key(|h| (!h.sure, h.atom.is_test()));
     hits.truncate(limit);
-    Ok((hits, too_common))
+    hits
+}
+
+/// The tiers that need every word: words inside names, then all words anywhere.
+fn word_tiers(ctx: &Ctx, text: &str, ws: &[String], all_words: bool, limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
+    let p = &ctx.p;
+    let part = format!("words={}", ws.join(" "));
+    let quoted: Vec<String> = ws.iter().map(|w| format!("\"{w}\"")).collect();
+    // Words inside names: `volume manager` finds `VolumeManager` and `volume_manager.go`.
+    if let Some(side) = ctx.side.as_ref() {
+        let parts: Vec<String> = crate::pathkind::words(text).into_iter().take(8).map(|w| format!("\"{w}\"")).collect();
+        if parts.len() > 1 || all_words {
+            for id in side.name_ids(&parts.join(" AND "), limit)?.0 {
+                if let Some(a) = atom::by_id(p, id)? {
+                    push(hits, a, "name words".to_string(), false, part.clone());
+                }
+            }
+        }
+    }
+    // An AND of several terms ranks only the intersection; a single term must be uncommon.
+    if all_words {
+        fts_hits(p, &format!("{{name qualified_name}} : ({})", quoted.join(" AND ")), "words in name", &part, limit, hits)?;
+        if hits.len() < limit {
+            fts_hits(p, &quoted.join(" AND "), "all words", &part, limit, hits)?;
+        }
+    }
+    Ok(())
+}
+
+fn any_tier(p: &Project, words: &[String], limit: usize, hits: &mut Vec<Hit>) -> Res<()> {
+    let any: Vec<String> = words.iter().map(|w| format!("\"{w}\"")).collect();
+    fts_hits(p, &any.join(" OR "), "some words", &format!("any={}", words.join(" ")), limit, hits)
+}
+
+/// Runs a reading given as `mean` (copied from an `as` or `alt` line): its parts in the order
+/// written, each with the tier it names and nothing else.
+pub fn run_plan(ctx: &Ctx, mean: &str, limit: usize) -> Res<Vec<Hit>> {
+    let p = &ctx.p;
+    let mut hits = Vec::new();
+    for part in mean.split(" + ").map(str::trim) {
+        let bad = || Fail::new("bad_args", format!("`mean` part `{part}` is not a reading"), "copy a reading from an `as` or `alt` line: frame=<file>:<line>, name=<name>, lead=<name>, words=<w w>, any=<w w>, joined by ` + `");
+        let (k, v) = part.split_once('=').ok_or_else(bad)?;
+        let v = v.trim();
+        if v.is_empty() {
+            return Err(bad());
+        }
+        match k {
+            "frame" => {
+                for f in v.split(',') {
+                    frame_hits(p, f.trim(), &mut hits)?;
+                }
+            }
+            "name" | "lead" => name_hits(p, v, if k == "name" { "name" } else { "lead" }, k == "name", &mut hits)?,
+            "words" => {
+                let ws: Vec<String> = v.split_whitespace().map(str::to_string).collect();
+                word_tiers(ctx, v, &ws, true, limit, &mut hits)?;
+            }
+            "any" => any_tier(p, &v.split_whitespace().map(str::to_string).collect::<Vec<_>>(), limit, &mut hits)?,
+            _ => return Err(bad()),
+        }
+    }
+    Ok(order(hits, limit))
+}
+
+/// The reading of a `locate` text, rendered from the hits that were shown: their parts in tier
+/// order. A single name found as written needs no line. A name built by joining several words
+/// competes with reading them as words, which is offered as an `alt`.
+fn reading(ctx: &Ctx, text: &str, shown: &[Hit], forced: bool) -> Res<Option<Reading>> {
+    let mut parts: Vec<&str> = Vec::new();
+    for h in shown {
+        if !parts.contains(&h.part.as_str()) {
+            parts.push(&h.part);
+        }
+    }
+    let plan = parts.join(" + ");
+    if !forced && parts.len() == 1 && plan == format!("name={}", text.trim()) {
+        return Ok(None);
+    }
+    let mut r = Reading::new("locate", plan);
+    let looked: Vec<String> = parts.iter().filter_map(|x| x.split_once('=')).filter(|(k, _)| matches!(*k, "name" | "lead" | "frame")).map(|(_, v)| v.to_string()).collect();
+    let atoms: Vec<&Atom> = shown.iter().map(|h| &h.atom).collect();
+    r.unused = crate::understand::unused(&ctx.p, text, &looked, &atoms, MAX_WORDS)?;
+    let ws = words(text);
+    if !forced && ws.len() > 1 && parts.iter().all(|x| x.starts_with("name=")) && looked.iter().any(|l| !ws.iter().any(|w| w.eq_ignore_ascii_case(l))) {
+        r.alts.push(format!("mean=\"words={}\"", ws.join(" ")));
+    }
+    Ok(Some(r))
 }
 
 pub fn call(args: &Value) -> Res<String> {
@@ -227,15 +305,33 @@ pub fn call(args: &Value) -> Res<String> {
     let limit = args["limit"].as_u64().unwrap_or(10).clamp(1, 50) as usize;
     let ctx = Ctx::open(args)?;
     let p = &ctx.p;
-    let (hits, too_common) = search(&ctx, text, limit, true)?;
+    // A reading given as `mean` runs as written; otherwise a correction kept for this text decides it.
+    let mean = match args["mean"].as_str() {
+        Some(m) if m.trim().is_empty() => return Err(Fail::new("bad_args", "`mean` is empty", "copy a reading from an `as` or `alt` line, or leave `mean` out")),
+        Some(m) => Some((m.trim().trim_matches('"').to_string(), None)),
+        None => crate::understand::pin(&p.name, &format!("locate:{}", crate::understand::norm(text)))?.map(|(m, day)| (m, Some(day))),
+    };
+    let (hits, too_common) = match &mean {
+        Some((m, _)) => (run_plan(&ctx, m, limit)?, Vec::new()),
+        None => search(&ctx, text, limit, true)?,
+    };
     if hits.is_empty() {
         let mut body = format!("nothing in project {} matches `{}`\n", p.name, text.chars().take(80).collect::<String>());
         if !too_common.is_empty() {
             body.push_str(&format!("too common to rank alone: {}; add a rarer word\n", too_common.join(" ")));
         }
-        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).emit(args, budget));
+        let read = mean.as_ref().map(|(m, day)| {
+            let mut r = Reading::new("locate", m.clone());
+            r.pinned = day.clone();
+            r
+        });
+        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).reading(read.as_ref()).emit(args, budget));
     }
-    let cap = bytes_for(budget).saturating_sub(OVERHEAD);
+    let mut read = reading(&ctx, text, &hits, mean.is_some())?;
+    if let (Some(r), Some((_, Some(day)))) = (read.as_mut(), &mean) {
+        r.pinned = Some(day.clone());
+    }
+    let cap = bytes_for(budget).saturating_sub(OVERHEAD + read.as_ref().map(Reading::bytes).unwrap_or(0));
     let mut body = String::new();
     let mut stale: Vec<String> = Vec::new();
     let mut shown = 0;
@@ -265,7 +361,16 @@ pub fn call(args: &Value) -> Res<String> {
     }
     let all_sure = hits.iter().take(shown).all(|h| h.sure);
     let status = if !stale.is_empty() { Status::Stale } else if all_sure { Status::Exact } else { Status::Candidate };
-    let mut pk = Packet::new(status, shown, &p.generation, body);
+    // The reading is of what is shown: hits left out for the budget did not answer. With none
+    // shown it stays the reading of what was found, so no word is called unused for want of room.
+    if shown > 0 && shown < hits.len() {
+        let pinned = read.as_ref().and_then(|r| r.pinned.clone());
+        read = reading(&ctx, text, &hits[..shown], mean.is_some())?;
+        if let Some(r) = read.as_mut() {
+            r.pinned = pinned;
+        }
+    }
+    let mut pk = Packet::new(status, shown, &p.generation, body).reading(read.as_ref());
     pk.stale_files = stale;
     if let Some(h) = hits.first() {
         pk.next = vec![format!("explain atom={}", atom::rid(h.atom.id))];

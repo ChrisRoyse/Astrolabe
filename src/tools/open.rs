@@ -28,7 +28,7 @@ pub fn call(args: &Value) -> Res<String> {
             let Some(a) = crate::atom::by_id(&p, id)? else {
                 let body = format!("{r}  is not an atom in this index
 ");
-                return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body, saved: 0, next: vec![] }.render());
+                return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body, saved: 0, next: vec![], read_as: String::new(), alts: vec![] }.render());
             };
             let span = if a.start > 0 { Some((a.start as u64, a.end.max(a.start) as u64)) } else { None };
             (a.file, span)
@@ -45,14 +45,14 @@ pub fn call(args: &Value) -> Res<String> {
     let gen = p.generation.clone();
     let Some(row) = p.file(&rel)? else {
         let body = format!("{rel}  is not a file in this index\n");
-        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render());
+        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: gen, stale_files: vec![], body, saved: 0, next: vec![], read_as: String::new(), alts: vec![] }.render());
     };
     let path = p.root.join(&rel);
     let mut f = match std::fs::File::open(&path) {
         Ok(f) => f,
         Err(_) => {
             let body = "the file is gone from the working tree; re-index\n".to_string();
-            return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![] }.render());
+            return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![], read_as: String::new(), alts: vec![] }.render());
         }
     };
     let cap = bytes_for(budget).saturating_sub(120);
@@ -86,7 +86,7 @@ pub fn call(args: &Value) -> Res<String> {
     let sha = hex(&h.finalize());
     if sha != row.sha256 {
         let body = format!("indexed {}  now {}  the file changed after indexing; re-index or read it directly\n", &row.sha256[..8], &sha[..8]);
-        return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![] }.render());
+        return Ok(Packet { status: Status::Stale, items: 0, generation: gen, stale_files: vec![rel], body, saved: 0, next: vec![], read_as: String::new(), alts: vec![] }.render());
     }
     if start > total_lines {
         return Err(Fail::new("span_outside_file", format!("{rel} has {total_lines} lines; start is {start}"), "pass a start line inside the file"));
@@ -110,5 +110,5 @@ pub fn call(args: &Value) -> Res<String> {
     if cut {
         body.push_str(&format!("cut  at line {shown_end}; next open start={}\n", shown_end + 1));
     }
-    Ok(Packet { status: Status::Exact, items: 1, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render())
+    Ok(Packet { status: Status::Exact, items: 1, generation: gen, stale_files: vec![], body, saved: 0, next: vec![], read_as: String::new(), alts: vec![] }.render())
 }

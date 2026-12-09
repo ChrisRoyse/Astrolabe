@@ -35,9 +35,20 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
             matched = "any term";
         }
     }
+    // The reading (#1182): the text is searched as written unless terms were cut or no row held every term.
+    let terms: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '_')).filter(|t| !t.is_empty()).collect();
+    let read = (matched == "any term" || terms.len() > 12).then(|| {
+        let kept: Vec<&str> = terms.iter().take(12).copied().collect();
+        let mut r = crate::understand::Reading::new("query", format!("{}={}", if matched == "any term" { "any" } else { "all" }, kept.join(" ")));
+        if matched == "any term" {
+            r.chose = Some("no row holds every term".into());
+        }
+        r.unused = terms.iter().skip(12).map(|t| (t.to_string(), "past the word limit")).collect();
+        r
+    });
     if hits.is_empty() {
         let body = format!("no atom matches `{text}` in project {}\n", p.name);
-        return Ok(Packet { status: Status::NotInIndex, items: 0, generation: p.generation.clone(), stale_files: vec![], body, saved: 0, next: vec![] }.render());
+        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).reading(read.as_ref()).render());
     }
     let cap = bytes_for(budget).saturating_sub(160);
     let mut body = format!("match {matched} · lexical rank, uncalibrated\n");
@@ -64,7 +75,9 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
         body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
     }
     let status = if !stale.is_empty() { Status::Stale } else if cut { Status::Partial } else { Status::Candidate };
-    Ok(Packet { status, items: shown, generation: p.generation.clone(), stale_files: stale, body, saved: 0, next: vec![] }.render())
+    let mut pk = Packet::new(status, shown, &p.generation, body).reading(read.as_ref());
+    pk.stale_files = stale;
+    Ok(pk.render())
 }
 
 fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
@@ -96,7 +109,7 @@ fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
     if dropped > 0 {
         body.push_str(&format!("left out {dropped} lines for the budget\n"));
     }
-    Ok(Packet { status: Status::Candidate, items, generation: gen, stale_files: vec![], body, saved: 0, next: vec![] }.render())
+    Ok(Packet::new(Status::Candidate, items, &gen, body).render())
 }
 
 pub fn call(args: &Value) -> Res<String> {

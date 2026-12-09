@@ -125,6 +125,8 @@ pub fn call(args: &Value) -> Res<String> {
     let in_names: Vec<i64> = task_words.iter().map(|w| side.map(|sd| sd.name_common(w)).unwrap_or(i64::MAX)).collect();
     let mut seeds: Vec<Seed> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
+    // Names of the task that were taken as code, for the reading (#1182).
+    let mut named_as_code: Vec<String> = Vec::new();
     for f in &focus {
         match atom::find(p, f, None)? {
             Found::One(a) => seeds.push(Seed { atom: *a, why: "focus".to_string(), sure: true }),
@@ -137,8 +139,12 @@ pub fn call(args: &Value) -> Res<String> {
         let mut one_of: Vec<Seed> = Vec::new();
         for n in code_names(task) {
             match atom::find(p, &n, None)? {
-                Found::One(a) if !seeds.iter().any(|s| s.atom.id == a.id) => seeds.push(Seed { atom: *a, why: "named in the task".to_string(), sure: true }),
+                Found::One(a) if !seeds.iter().any(|s| s.atom.id == a.id) => {
+                    named_as_code.push(n.clone());
+                    seeds.push(Seed { atom: *a, why: "named in the task".to_string(), sure: true })
+                }
                 Found::Many(l) if l.len() <= 4 => {
+                    named_as_code.push(n.clone());
                     let k = l.len();
                     one_of.extend(l.into_iter().filter(|a| !a.is_test()).map(|a| Seed { atom: a, why: format!("one of {k} named `{n}`"), sure: false }));
                 }
@@ -184,7 +190,7 @@ pub fn call(args: &Value) -> Res<String> {
         let rare: Vec<String> = task_words.iter().filter(|w| locate::commonness(p, w) <= COMMON).map(|w| format!("{Q}{w}{Q}")).collect();
         if !rare.is_empty() {
             let mut text: Vec<locate::Hit> = Vec::new();
-            locate::fts_hits(p, &rare.join(" OR "), "text has some words", 2 * SEEDS, &mut text)?;
+            locate::fts_hits(p, &rare.join(" OR "), "text has some words", "any", 2 * SEEDS, &mut text)?;
             // Code before prose, keeping the rank order within each.
             text.sort_by_key(|h| !matches!(h.atom.label.as_str(), "Function" | "Method" | "Class" | "Struct" | "Interface" | "Enum" | "Type"));
             leads.extend(text.into_iter().filter(|h| !h.atom.is_test() && !crate::pathkind::is_test(&h.atom.file)).map(|h| Seed { atom: h.atom, why: h.why, sure: false }));
@@ -345,9 +351,27 @@ pub fn call(args: &Value) -> Res<String> {
         }
     }
 
+    // How the task was read: the names taken as code, the uncommon words searched, and the
+    // words no seed used (#1182). Focus atoms are the caller's own and need no reading.
+    let read = if task.is_empty() {
+        None
+    } else {
+        let searched: Vec<String> = task_words.iter().filter(|w| locate::commonness(p, w) <= COMMON).cloned().collect();
+        let mut parts: Vec<String> = Vec::new();
+        if !named_as_code.is_empty() {
+            parts.push(format!("names={}", named_as_code.join(",")));
+        }
+        if !searched.is_empty() {
+            parts.push(format!("words={}", searched.join(" ")));
+        }
+        let mut r = crate::understand::Reading::new("context", if parts.is_empty() { "words=none".into() } else { parts.join(" + ") });
+        let atoms: Vec<&Atom> = seeds.iter().map(|s| &s.atom).collect();
+        r.unused = crate::understand::unused(p, task, &named_as_code, &atoms, usize::MAX)?;
+        Some(r)
+    };
     // Seeds, then bodies with what is left.
     let heads: usize = seeds.iter().map(|s| card::brief(&s.atom, 1).len() + s.why.len() + 6).sum();
-    let mut room = cap.saturating_sub(heads + tail.len() + 60);
+    let mut room = cap.saturating_sub(heads + tail.len() + 60 + read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
     // Bodies go to the seeds that are sure, when any callable one is; otherwise to the first leads.
     let sure_only = seeds.iter().any(|s| s.sure && callable(&s.atom));
     let wants = |s: &Seed| callable(&s.atom) && (s.sure || !sure_only);
@@ -376,7 +400,7 @@ pub fn call(args: &Value) -> Res<String> {
     }
     body.push_str(&tail);
     let status = if !stale.is_empty() { Status::Stale } else if seeds.iter().all(|s| s.sure) { Status::Exact } else { Status::Candidate };
-    let mut pk = Packet::new(status, seeds.len() + joined.len(), &p.generation, body);
+    let mut pk = Packet::new(status, seeds.len() + joined.len(), &p.generation, body).reading(read.as_ref());
     pk.stale_files = stale;
     pk.next = vec![format!("impact atoms=[{}]", rid(seeds[0].atom.id)), format!("explain atom={}", rid(seeds[0].atom.id))];
     Ok(pk.emit(args, budget))

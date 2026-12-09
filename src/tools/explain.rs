@@ -96,7 +96,9 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     let ctx = Ctx::open(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let mut lead = String::new();
-    let mut a = match atom::find(&ctx.p, reference, args["file"].as_str())? {
+    let (found, choice) = atom::find_read(&ctx.p, reference, args["file"].as_str())?;
+    let mut above_type = false;
+    let mut a = match found {
         // A symbol added since the full index is in the overlay of changed files, if one was built.
         Found::None if crate::live::find_new(&ctx.p, reference)?.is_some() => {
             lead = "not in the full index yet: added since it was built; from the overlay of changed files (no callers or tests are known for it yet)\n".to_string();
@@ -105,6 +107,7 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
         Found::None => match above(&ctx, reference)? {
             Above::Defined(m, said) => {
                 lead = said;
+                above_type = true;
                 m
             }
             Above::Nowhere(said) => return Ok(Packet::new(Status::NotInIndex, 0, &ctx.p.generation, said).emit(args, budget)),
@@ -113,7 +116,13 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
         Found::Many(list) => return Ok(ambiguous(&ctx, reference, &list, cap).emit(args, budget)),
         Found::One(a) => a,
     };
-    let cap = cap.saturating_sub(lead.len());
+    let mut read = choice.reading("explain", &a, "atom");
+    if above_type {
+        let mut r = crate::understand::Reading::new("explain", format!("{} {}", a.full(), rid(a.id)));
+        r.chose = Some("defined on a type above the one named".into());
+        read = Some(r);
+    }
+    let cap = cap.saturating_sub(lead.len() + read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
     let mut state = if a.file.is_empty() || a.id < 0 { FileState::Clean } else { gate::file_state(&ctx.p, &a.file)? };
     // The file changed since the full index: take the symbol's place and signature from the overlay.
     if state == FileState::Stale && crate::live::freshen(&ctx.p, &mut a)? {
@@ -150,7 +159,7 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     if level >= 3 {
         text = card::card(&ctx.p, ctx.side.as_ref(), &a, 3, cap - text.len())?;
     }
-    let mut pk = Packet::new(if state == FileState::Stale { Status::Stale } else { Status::Exact }, 1, &ctx.p.generation, String::new());
+    let mut pk = Packet::new(if state == FileState::Stale { Status::Stale } else { Status::Exact }, 1, &ctx.p.generation, String::new()).reading(read.as_ref());
     if state == FileState::Stale {
         pk.stale_files.push(a.file.clone());
     }

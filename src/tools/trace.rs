@@ -35,12 +35,34 @@ struct Step {
     depth: u32,
 }
 
-fn one(ctx: &Ctx, reference: &str, args: &Value, cap: usize, budget: usize) -> Res<Result<Box<Atom>, String>> {
-    Ok(match atom::find(&ctx.p, reference, None)? {
-        Found::One(a) => Ok(a),
+fn one(ctx: &Ctx, reference: &str, args: &Value, cap: usize, budget: usize) -> Res<Result<(Box<Atom>, atom::Choice), String>> {
+    let (found, choice) = atom::find_read(&ctx.p, reference, None)?;
+    Ok(match found {
+        Found::One(a) => Ok((a, choice)),
         Found::None => Err(missing(ctx, reference).emit(args, budget)),
         Found::Many(list) => Err(ambiguous(ctx, reference, &list, cap).emit(args, budget)),
     })
+}
+
+/// The reading of the two ends, when resolving either one chose (#1182).
+fn reading(start: &Atom, from: &atom::Choice, goal: Option<&(Box<Atom>, atom::Choice)>) -> Option<crate::understand::Reading> {
+    let to = goal.and_then(|(g, c)| c.reading("trace", g, "to").map(|r| (g, r)));
+    let mut r = match from.reading("trace", start, "from") {
+        Some(r) => r,
+        None if to.is_some() => crate::understand::Reading::new("trace", String::new()),
+        None => return None,
+    };
+    r.plan = format!("from={} {}", start.full(), rid(start.id));
+    r.chose = r.chose.map(|c| format!("from: {c}"));
+    if let Some((g, t)) = to {
+        r.plan.push_str(&format!(" to={} {}", g.full(), rid(g.id)));
+        r.chose = [r.chose.take(), t.chose.map(|c| format!("to: {c}"))].into_iter().flatten().reduce(|a, b| format!("{a}, {b}"));
+        r.pinned = r.pinned.or(t.pinned);
+        r.alts.extend(t.alts);
+    } else if let Some((g, _)) = goal {
+        r.plan.push_str(&format!(" to={} {}", g.full(), rid(g.id)));
+    }
+    Some(r)
 }
 
 pub fn call(args: &Value) -> Res<String> {
@@ -58,17 +80,20 @@ pub fn call(args: &Value) -> Res<String> {
     let to = args["to"].as_str().filter(|s| !s.trim().is_empty());
     let depth = args["depth"].as_u64().unwrap_or(if to.is_some() { 6 } else { 2 }).clamp(1, 8) as u32;
     let ctx = Ctx::open(args)?;
-    let start = match one(&ctx, from, args, cap, budget)? {
+    let (start, from_choice) = match one(&ctx, from, args, cap, budget)? {
         Ok(a) => a,
         Err(packet) => return Ok(packet),
     };
-    let goal = match to {
+    let goal_read = match to {
         Some(t) => match one(&ctx, t, args, cap, budget)? {
             Ok(a) => Some(a),
             Err(packet) => return Ok(packet),
         },
         None => None,
     };
+    let read = reading(&start, &from_choice, goal_read.as_ref());
+    let cap = cap.saturating_sub(read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
+    let goal = goal_read.map(|(g, _)| g);
 
     // A tree is printed to a budget, so it is not expanded far past what can be shown.
     let visit_cap = if goal.is_some() { VISIT_CAP } else { (cap / 30).max(120) };
@@ -119,7 +144,7 @@ pub fn call(args: &Value) -> Res<String> {
             };
             body.push_str(&why);
             body.push('\n');
-            let mut pk = Packet::new(status, 0, &ctx.p.generation, body);
+            let mut pk = Packet::new(status, 0, &ctx.p.generation, body).reading(read.as_ref());
             if !guess && via == "calls" {
                 pk.next = vec![format!("trace from={} to={} guess=true", rid(start.id), rid(g.id))];
             }
@@ -140,7 +165,7 @@ pub fn call(args: &Value) -> Res<String> {
         }
         body.push_str(&format!("shortest path, {} hops · {scope}\n", chain.len()));
         let status = if any_soft { Status::Candidate } else { Status::Exact };
-        return Ok(Packet::new(status, chain.len(), &ctx.p.generation, body).emit(args, budget));
+        return Ok(Packet::new(status, chain.len(), &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget));
     }
 
     // Tree mode: children grouped under their parent, depth-first print of the breadth-first tree.
@@ -175,5 +200,5 @@ pub fn call(args: &Value) -> Res<String> {
         body.push_str(&format!("stopped expanding at {visit_cap} atoms; lower `depth` or start nearer\n"));
     }
     let status = if any_soft { Status::Candidate } else { Status::Exact };
-    Ok(Packet::new(status, shown, &ctx.p.generation, body).emit(args, budget))
+    Ok(Packet::new(status, shown, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget))
 }

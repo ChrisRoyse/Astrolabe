@@ -33,6 +33,7 @@ mod session;
 mod sidecar;
 mod tools;
 mod readings;
+mod understand;
 mod track;
 mod verdict;
 
