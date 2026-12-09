@@ -71,12 +71,13 @@ def check(project, lemma, body):
     lines = open(lemma["file"], encoding="utf-8").read().split("\n")
     text = "\n".join(lines[:lemma["by"] + 1]) + "\n" + body.rstrip() + "\n"
     opened = [l.split()[1] for l in lines[:lemma["by"]] if re.match(r"^(namespace|section) \S", l)]
-    tmp = os.path.join(project, "LeanLoopTry.lean")
+    name = f"LeanLoopTry_{os.getpid()}.lean"  # one file per process: two runs in one project once swapped verdicts
+    tmp = os.path.join(project, name)
     open(tmp, "w", encoding="utf-8").write(text)
     t = time.time()
     try:
-        r = subprocess.run(["lake", "env", "lean", "-DautoImplicit=false", "LeanLoopTry.lean"], cwd=project, capture_output=True, text=True, timeout=600)
-        out = (r.stdout + r.stderr).strip()
+        r = subprocess.run(["lake", "env", "lean", "-DautoImplicit=false", name], cwd=project, capture_output=True, text=True, timeout=600)
+        out = (r.stdout + r.stderr).strip().replace(name, "LeanLoopTry.lean")
         ok = r.returncode == 0 and "error" not in out and "sorry" not in out
     except subprocess.TimeoutExpired:
         ok, out = False, "the check ran over 600 seconds"
