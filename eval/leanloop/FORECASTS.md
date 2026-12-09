@@ -44,8 +44,8 @@ numbers measured, one run, 12 lemmas.
 Failures first. 19 of the 34 replies were cut off by the 8,000 token limit while the model was still
 reasoning, and 1 more ended with no proof in it: on 20 of 34 replies the kernel was never asked. The
 kernel itself refused 8 proofs and accepted 6. So the run measures the token limit at least as much as
-the loop. Of the 6 lemmas not proved, 1 never reached the kernel in any round, 2 reached it once in
-four rounds, and none reached it more than twice.
+the loop. Of the 6 lemmas not proved, 2 never reached the kernel in any round, 3 reached it once in
+four rounds and 1 reached it twice.
 
 | # | Forecast | Prob. | Outcome | Brier |
 |---|---|---|---|---|
