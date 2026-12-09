@@ -11,6 +11,7 @@ mod liveprobe;
 mod manifest;
 mod observeprobe;
 mod openprobe;
+mod understandprobe;
 
 use crate::fail::{io, Fail, Res};
 use serde_json::{json, Value};
@@ -44,7 +45,8 @@ pub fn run(args: &[String]) -> i32 {
         "observe" => observeprobe::run(rest),
         "checks" => checksprobe::run(),
         "live" => liveprobe::run(),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live")),
+        "understand" => understandprobe::run(),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand")),
     };
     match result {
         Ok(record) => {

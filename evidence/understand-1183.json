@@ -1,0 +1,249 @@
+{
+ "issue": 1183,
+ "decision": 1182,
+ "probe": {
+  "checks": [
+   {
+    "check": "a receipt, a unique name and a name found as written get no `as` line",
+    "verdict": "met"
+   },
+   {
+    "check": "words joined into a name are read as names, said to be a choice, with the word reading offered",
+    "verdict": "met"
+   },
+   {
+    "check": "the `as` reading run back as `mean` gives the same id and the same receipts",
+    "verdict": "met"
+   },
+   {
+    "check": "the `alt` reading runs as offered and says so",
+    "verdict": "met"
+   },
+   {
+    "check": "a word no answer used is named, with the reason",
+    "verdict": "met"
+   },
+   {
+    "check": "the JSON form carries the reading and the alternates",
+    "verdict": "met"
+   },
+   {
+    "check": "a test atom set aside for a name is said to be set aside, and offered",
+    "verdict": "met"
+   },
+   {
+    "check": "the corrected call answers the reading meant and confirms it is kept",
+    "verdict": "met"
+   },
+   {
+    "check": "both corrections are rows in the notes file, read through SQLite",
+    "verdict": "met"
+   },
+   {
+    "check": "a new session reads the same text the corrected way, and says it is pinned",
+    "verdict": "met"
+   },
+   {
+    "check": "a new session resolves the corrected name to the atom meant",
+    "verdict": "met"
+   },
+   {
+    "check": "`mean` overrides a pin",
+    "verdict": "met"
+   },
+   {
+    "check": "an empty `mean` is refused",
+    "verdict": "met"
+   },
+   {
+    "check": "a `mean` that is not a reading is refused with the forms listed",
+    "verdict": "met"
+   },
+   {
+    "check": "a `mean` naming nothing is not_in_index, with the reading stated",
+    "verdict": "met"
+   },
+   {
+    "check": "a malformed reading id is refused",
+    "verdict": "met"
+   },
+   {
+    "check": "an id this session was never told is still kept, without a pin",
+    "verdict": "met"
+   },
+   {
+    "check": "at a tight budget the `as` line is kept and the packet stays within it",
+    "verdict": "met"
+   },
+   {
+    "check": "probe project and its notes are removed",
+    "verdict": "met"
+   }
+  ],
+  "reading_lines_tokens": 144,
+  "packet_tokens": 363
+ },
+ "manifest_tokens": {
+  "before": 2386,
+  "after": 2482,
+  "cap": 2500
+ },
+ "packet_cost_fixed_call_set": [
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-flask",
+    "text": "send_file"
+   },
+   "tok_before": 82,
+   "tok_after": 82,
+   "as": []
+  },
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-flask",
+    "text": "send static file"
+   },
+   "tok_before": 107,
+   "tok_after": 140,
+   "as": [
+    "as  locate name=send_static_file · chosen · u:84af9649",
+    "alt  locate mean=\"words=send static file\""
+   ]
+  },
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-flask",
+    "text": "url for build"
+   },
+   "tok_before": 360,
+   "tok_after": 394,
+   "as": [
+    "as  locate lead=url_for + words=url for build + lead=build + any=url for build · whole · u:5d8461b2"
+   ]
+  },
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-flask",
+    "text": "the app context teardown handler zzqxv"
+   },
+   "tok_before": 410,
+   "tok_after": 443,
+   "as": [
+    "as  locate any=the app context teardown handler zzqxv · partial: zzqxv (in no answer) · u:68eb2d7f"
+   ]
+  },
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-kubernetes",
+    "text": "volume manager"
+   },
+   "tok_before": 229,
+   "tok_after": 260,
+   "as": [
+    "as  locate name=volumemanager · chosen · u:8abc78b6",
+    "alt  locate mean=\"words=volume manager\""
+   ]
+  },
+  {
+   "tool": "locate",
+   "args": {
+    "project": "qual-tokio",
+    "text": "spawn blocking task on the runtime"
+   },
+   "tok_before": 437,
+   "tok_after": 462,
+   "as": [
+    "as  locate words=spawn blocking task on the runtime · whole · u:e4206098"
+   ]
+  },
+  {
+   "tool": "explain",
+   "args": {
+    "project": "qual-flask",
+    "atom": "route"
+   },
+   "tok_before": 136,
+   "tok_after": 136,
+   "as": []
+  },
+  {
+   "tool": "explain",
+   "args": {
+    "project": "qual-flask",
+    "atom": "Flask.run"
+   },
+   "tok_before": 190,
+   "tok_after": 190,
+   "as": []
+  },
+  {
+   "tool": "explain",
+   "args": {
+    "project": "qual-flask",
+    "atom": "make_response",
+    "detail": 1
+   },
+   "tok_before": 112,
+   "tok_after": 112,
+   "as": []
+  },
+  {
+   "tool": "explain",
+   "args": {
+    "project": "qual-tokio",
+    "atom": "spawn_blocking",
+    "detail": 1
+   },
+   "tok_before": 441,
+   "tok_after": 441,
+   "as": []
+  },
+  {
+   "tool": "context",
+   "args": {
+    "project": "qual-flask",
+    "task": "change how the app handles 404 errors"
+   },
+   "tok_before": 853,
+   "tok_after": 874,
+   "as": [
+    "as  context words=app handles 404 errors · whole · u:0103ddad"
+   ]
+  },
+  {
+   "tool": "query",
+   "args": {
+    "project": "qual-flask",
+    "text": "session cookie"
+   },
+   "tok_before": 416,
+   "tok_after": 416,
+   "as": []
+  },
+  {
+   "tool": "trace",
+   "args": {
+    "project": "qual-flask",
+    "from": "url_for"
+   },
+   "tok_before": 143,
+   "tok_after": 143,
+   "as": []
+  },
+  {
+   "tool": "history",
+   "args": {
+    "project": "qual-flask",
+    "atom": "send_file"
+   },
+   "tok_before": 1468,
+   "tok_after": 1468,
+   "as": []
+  }
+ ]
+}
