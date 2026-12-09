@@ -1,0 +1,387 @@
+{
+ "suite": "LeanLoop-budget",
+ "lemmas": 100,
+ "counts": {
+  "message": {
+   "lemmas": 100,
+   "one_shot": 23,
+   "within": 38,
+   "accepted_at": {
+    "strictMono_linearCompressibility": null,
+    "mem_bajnokBeamConfig_iff": null,
+    "elasticLoss_nonneg": null,
+    "groupLaplacian_add": 4,
+    "cliqueBlowup_adj": null,
+    "isP2P3GemFree_bot": null,
+    "summable_choose_mul_pow": null,
+    "choose_sub_antitone_one": null,
+    "specialUnitaryGroup_conjTranspose_mem": null,
+    "edgeFinset_bot": 1,
+    "permPairing_revPerm_le": null,
+    "irrSepGenSeries_ones_eq_X_add_half": null,
+    "prefChoice_mem": null,
+    "mem_setZ_zero_of_adj": null,
+    "expectedWithinFamilyGirlShare_def": 1,
+    "qBinom_step_eq_real": null,
+    "fejer_theorem": null,
+    "benchmarkPipeGeometry_isPhysical_and_total_length": null,
+    "prod_nonResidueShiftedSetInt_eq_natCast": 1,
+    "nonnegProj_eq_max_zero": null,
+    "subVectorCodebook_nonempty": 2,
+    "chromaticNumber_induce_eq_cliqueNum_of_isClique_f1m": null,
+    "summable_bruteForceS1": 2,
+    "continuous_layerActivation_of_continuous": null,
+    "integral_sub_of_signedMeasure_eq": null,
+    "compressibilitySlopeFromPoint_linear": 1,
+    "bajnok_touch_x_z": null,
+    "gradBlock_adjoint_apply": null,
+    "groupLaplacian_rowSum": null,
+    "memPair_mkPair": 2,
+    "succ_mul_descFactorial_succ": null,
+    "continuous_evalPrefix_of_continuous_activation": null,
+    "pauliY_apply": 1,
+    "testNet_initFlow_complementary_and_balanced": 3,
+    "prime_ne_two_of_odd": 1,
+    "dualToBlock_symm_natAdd": 1,
+    "greedyUpdate_other": 1,
+    "cliqueNum_induce_pair_of_adj": null,
+    "IsBirthProcess.shammaiAggregateGirlShare_eq": null,
+    "finrank_inclSubspace_eq": null,
+    "continuous_projUnitDisk": 4,
+    "singlePipeInletDensity_zero": 1,
+    "hasLaw_inducedCompoundPayoff_map_gammaMeasure": null,
+    "statTupleGenSeries_eq_of_areEquidistributedOn": 4,
+    "mem_capacityCore_extend_extendProbDist_iff": null,
+    "diamond_three_mem_diamondPartOne": 4,
+    "interiorResidualLoss_le_two_mul_add": null,
+    "ctrlFlipList_length_le": 4,
+    "density_conversion_tfae": 3,
+    "two_ne_four_zmod": null,
+    "groupL21Norm_eq_block": null,
+    "self_le_greedyUpdate": null,
+    "f2SetS_comp_cycleFiveReflect": null,
+    "stoppingTimePmf_eq_zero_of_lt": 1,
+    "sum_range_two_add_zero": null,
+    "sum_fin15_eq": null,
+    "interior_box": null,
+    "gradMag_diffOp2_one": 2,
+    "sum_norm_sq_admittanceSisoChannel_eq_mul_blockSumChannelGain": null,
+    "areComplete_bigVerts_setZ_setR": null,
+    "pow_sub_eq_inv_mul_pow": null,
+    "minDegreeAt_starFamily_one_eq_zero": null,
+    "testNetWithdrawalN5Base_eq_min_max": 1,
+    "eval_interpolatingPoly": null,
+    "totalVariation_weightedComp_eq_weightedTV": null,
+    "ex2_not_menuHomogeneous": 1,
+    "chromaticNumber_le_six_of_isP2P3GemFree_cliqueFree_four_of_diamond": 1,
+    "continuous_finAppend": null,
+    "isTopLeftBlock_matProd": 1,
+    "not_int_of_mem_Ioo_unit": 1,
+    "norm_le_groupL21Norm": null,
+    "self_le_foldl_greedyUpdate": null,
+    "mem_setZ_iff_neighborSet_inter": 1,
+    "dispJacobianMat_add": null,
+    "isTopLeftBlock_apply_00": null,
+    "mem_axisBeams_iff": 2,
+    "vecL1Norm_gradMag_sub_le_grad2DOpNormL1": null,
+    "sisoOfdmFreqChannel_tapBlockCirculant_eq_diagonal": null,
+    "isP2P3GemFree_diamondGraph": null,
+    "integral_surfaceMeasure_split_frontier_sdiff": null,
+    "idealMixturePressure_pos": null,
+    "areEnchanted_firstSolutionTuple_iff": null,
+    "coeff_C_mul_series_mul": null,
+    "baseNonNbrVec_unique_adj": 1,
+    "fderiv_evalWithField_affine": null,
+    "rotZ_add": null,
+    "volume_triangleOO1O2_optimalArcPoint": null,
+    "gradMag_eq_norm_gradBlock": 2,
+    "self_le_greedySweep": 1,
+    "gStarAdj_symm": 4,
+    "rescale_qPochhammer": null,
+    "sum_nodalPostMixMassFraction_eq_one": 1,
+    "sum_canonicalBalancedVec_sq": null,
+    "widebandForestAdmittance_re_eq_zero": 1,
+    "gStarAdj_irrefl": null,
+    "fall_ratio_step_diff": null,
+    "continuous_singlePipeBlendRamp": 1,
+    "totalVariation_add_le": 1,
+    "isSymm_ofReal_smul_of_isSymm": 3,
+    "fderiv_evalWithField_sub_detachedSpatialFDeriv_affine": 1
+   },
+   "replies": 316,
+   "replies_cut_off": 5,
+   "replies_without_proof": 4,
+   "replies_cut_off_or_without_proof": 9,
+   "later_rounds": 216,
+   "later_rounds_same_first_line": 96
+  },
+  "blind": {
+   "lemmas": 100,
+   "one_shot": 23,
+   "within": 37,
+   "accepted_at": {
+    "strictMono_linearCompressibility": null,
+    "mem_bajnokBeamConfig_iff": null,
+    "elasticLoss_nonneg": 4,
+    "groupLaplacian_add": null,
+    "cliqueBlowup_adj": null,
+    "isP2P3GemFree_bot": null,
+    "summable_choose_mul_pow": null,
+    "choose_sub_antitone_one": null,
+    "specialUnitaryGroup_conjTranspose_mem": null,
+    "edgeFinset_bot": 1,
+    "permPairing_revPerm_le": null,
+    "irrSepGenSeries_ones_eq_X_add_half": null,
+    "prefChoice_mem": 2,
+    "mem_setZ_zero_of_adj": null,
+    "expectedWithinFamilyGirlShare_def": 1,
+    "qBinom_step_eq_real": null,
+    "fejer_theorem": null,
+    "benchmarkPipeGeometry_isPhysical_and_total_length": null,
+    "prod_nonResidueShiftedSetInt_eq_natCast": 3,
+    "nonnegProj_eq_max_zero": null,
+    "subVectorCodebook_nonempty": 1,
+    "chromaticNumber_induce_eq_cliqueNum_of_isClique_f1m": null,
+    "summable_bruteForceS1": null,
+    "continuous_layerActivation_of_continuous": null,
+    "integral_sub_of_signedMeasure_eq": null,
+    "compressibilitySlopeFromPoint_linear": 1,
+    "bajnok_touch_x_z": null,
+    "gradBlock_adjoint_apply": null,
+    "groupLaplacian_rowSum": null,
+    "memPair_mkPair": 2,
+    "succ_mul_descFactorial_succ": null,
+    "continuous_evalPrefix_of_continuous_activation": null,
+    "pauliY_apply": 1,
+    "testNet_initFlow_complementary_and_balanced": 2,
+    "prime_ne_two_of_odd": 1,
+    "dualToBlock_symm_natAdd": 1,
+    "greedyUpdate_other": null,
+    "cliqueNum_induce_pair_of_adj": null,
+    "IsBirthProcess.shammaiAggregateGirlShare_eq": null,
+    "finrank_inclSubspace_eq": null,
+    "continuous_projUnitDisk": null,
+    "singlePipeInletDensity_zero": 1,
+    "hasLaw_inducedCompoundPayoff_map_gammaMeasure": null,
+    "statTupleGenSeries_eq_of_areEquidistributedOn": 3,
+    "mem_capacityCore_extend_extendProbDist_iff": null,
+    "diamond_three_mem_diamondPartOne": null,
+    "interiorResidualLoss_le_two_mul_add": null,
+    "ctrlFlipList_length_le": 1,
+    "density_conversion_tfae": 1,
+    "two_ne_four_zmod": null,
+    "groupL21Norm_eq_block": 2,
+    "self_le_greedyUpdate": null,
+    "f2SetS_comp_cycleFiveReflect": null,
+    "stoppingTimePmf_eq_zero_of_lt": 1,
+    "sum_range_two_add_zero": null,
+    "sum_fin15_eq": 1,
+    "interior_box": null,
+    "gradMag_diffOp2_one": 1,
+    "sum_norm_sq_admittanceSisoChannel_eq_mul_blockSumChannelGain": null,
+    "areComplete_bigVerts_setZ_setR": null,
+    "pow_sub_eq_inv_mul_pow": null,
+    "minDegreeAt_starFamily_one_eq_zero": null,
+    "testNetWithdrawalN5Base_eq_min_max": 1,
+    "eval_interpolatingPoly": null,
+    "totalVariation_weightedComp_eq_weightedTV": null,
+    "ex2_not_menuHomogeneous": 2,
+    "chromaticNumber_le_six_of_isP2P3GemFree_cliqueFree_four_of_diamond": 1,
+    "continuous_finAppend": null,
+    "isTopLeftBlock_matProd": 3,
+    "not_int_of_mem_Ioo_unit": null,
+    "norm_le_groupL21Norm": null,
+    "self_le_foldl_greedyUpdate": 4,
+    "mem_setZ_iff_neighborSet_inter": 2,
+    "dispJacobianMat_add": null,
+    "isTopLeftBlock_apply_00": null,
+    "mem_axisBeams_iff": 2,
+    "vecL1Norm_gradMag_sub_le_grad2DOpNormL1": null,
+    "sisoOfdmFreqChannel_tapBlockCirculant_eq_diagonal": 2,
+    "isP2P3GemFree_diamondGraph": null,
+    "integral_surfaceMeasure_split_frontier_sdiff": null,
+    "idealMixturePressure_pos": 1,
+    "areEnchanted_firstSolutionTuple_iff": null,
+    "coeff_C_mul_series_mul": null,
+    "baseNonNbrVec_unique_adj": 1,
+    "fderiv_evalWithField_affine": null,
+    "rotZ_add": null,
+    "volume_triangleOO1O2_optimalArcPoint": null,
+    "gradMag_eq_norm_gradBlock": 3,
+    "self_le_greedySweep": 1,
+    "gStarAdj_symm": 1,
+    "rescale_qPochhammer": null,
+    "sum_nodalPostMixMassFraction_eq_one": null,
+    "sum_canonicalBalancedVec_sq": null,
+    "widebandForestAdmittance_re_eq_zero": 1,
+    "gStarAdj_irrefl": null,
+    "fall_ratio_step_diff": null,
+    "continuous_singlePipeBlendRamp": 1,
+    "totalVariation_add_le": 1,
+    "isSymm_ofReal_smul_of_isSymm": null,
+    "fderiv_evalWithField_sub_detachedSpatialFDeriv_affine": 1
+   },
+   "replies": 311,
+   "replies_cut_off": 12,
+   "replies_without_proof": 0,
+   "replies_cut_off_or_without_proof": 12,
+   "later_rounds": 211,
+   "later_rounds_same_first_line": 47
+  }
+ },
+ "within_rounds": {
+  "message": 38,
+  "blind": 37
+ },
+ "one_shot": {
+  "message": 23,
+  "blind": 23
+ },
+ "message_only": 8,
+ "blind_only": 7,
+ "sign_test_p": 1.0,
+ "verdict": "underpowered",
+ "proved_by_original_length": {
+  "2-3": [
+   38,
+   76
+  ],
+  "4-7": [
+   28,
+   84
+  ],
+  "8-12": [
+   9,
+   40
+  ]
+ },
+ "by_paper_message_blind_lemmas": {
+  "arxiv_2404_04451": [
+   8,
+   9,
+   12
+  ],
+  "arxiv_2404_11639": [
+   4,
+   3,
+   13
+  ],
+  "arxiv_2404_16900": [
+   4,
+   6,
+   11
+  ],
+  "arxiv_2405_07297": [
+   6,
+   5,
+   11
+  ],
+  "arxiv_2405_17819": [
+   6,
+   5,
+   15
+  ],
+  "arxiv_2408_09387": [
+   3,
+   2,
+   7
+  ],
+  "arxiv_2411_17985": [
+   0,
+   0,
+   7
+  ],
+  "arxiv_2411_19152": [
+   4,
+   3,
+   9
+  ],
+  "arxiv_2404_18517": [
+   1,
+   1,
+   3
+  ],
+  "arxiv_2405_09500": [
+   1,
+   2,
+   3
+  ],
+  "arxiv_2410_02819": [
+   1,
+   1,
+   8
+  ],
+  "arxiv_2404_13371": [
+   0,
+   0,
+   1
+  ]
+ },
+ "replies": 627,
+ "replies_cut_off_or_without_proof": 21,
+ "later_rounds_same_first_line": {
+  "message": [
+   96,
+   216
+  ],
+  "blind": [
+   47,
+   211
+  ]
+ },
+ "forecasts": [
+  {
+   "forecast": 1,
+   "prob": 0.75,
+   "came_true": true,
+   "brier": 0.0625
+  },
+  {
+   "forecast": 2,
+   "prob": 0.5,
+   "came_true": true,
+   "brier": 0.25
+  },
+  {
+   "forecast": 3,
+   "prob": 0.25,
+   "came_true": false,
+   "brier": 0.0625
+  },
+  {
+   "forecast": 4,
+   "prob": 0.15,
+   "came_true": false,
+   "brier": 0.0225
+  },
+  {
+   "forecast": 5,
+   "prob": 0.08,
+   "came_true": false,
+   "brier": 0.0064
+  },
+  {
+   "forecast": 6,
+   "prob": 0.7,
+   "came_true": true,
+   "brier": 0.09
+  },
+  {
+   "forecast": 7,
+   "prob": 0.75,
+   "came_true": true,
+   "brier": 0.0625
+  },
+  {
+   "forecast": 8,
+   "prob": 0.4,
+   "came_true": true,
+   "brier": 0.36
+  }
+ ],
+ "mean_brier": 0.1145,
+ "reasoning_off_message_same_lemmas": {
+  "one_shot": 17,
+  "within": 29
+ }
+}
