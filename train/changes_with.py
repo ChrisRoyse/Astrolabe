@@ -261,9 +261,29 @@ def rank_eval(table, ids, pairs, names):
     return {"pairs": n, "hit_at_10": round(hit / max(n, 1), 4), "mrr": round(rr / max(n, 1), 4)}
 
 
+def fit_cutoff(true_cos, false_cos, target=0.90):
+    """The most permissive cosine threshold at which pair precision is still >= target.
+    Returns (cutoff, recall_at_cutoff, calibratable). calibratable is False when the
+    target is never reached, or only at a degenerate recall (< 0.05). The earlier
+    break-at-first-dip version collapsed to 1.0 whenever the single highest-cosine
+    pair was false; this scans every threshold instead."""
+    all_cos = np.concatenate([true_cos, false_cos])
+    all_lab = np.concatenate([np.ones(len(true_cos)), np.zeros(len(false_cos))])
+    order = np.argsort(-all_cos)
+    cos_s, lab_s = all_cos[order], all_lab[order]
+    prec = np.cumsum(lab_s) / np.arange(1, len(lab_s) + 1)
+    recall = np.cumsum(lab_s) / max(len(true_cos), 1)
+    hits = np.where(prec >= target)[0]
+    if len(hits) == 0:
+        return 1.0, 0.0, False
+    i = int(hits.max())
+    r = float(recall[i])
+    return float(cos_s[i]), r, r >= 0.05
+
+
 def calibration(table, ids, val_pairs, names, rng):
-    """Pair-cosine of true and random pairs on validation. The cutoff is the most
-    permissive cosine at which pair precision is still >= 0.90."""
+    """Pair-cosine of true and random pairs on validation. Returns (info, true, false)
+    so the caller can also fit a pooled cutoff across repositories."""
     docs = docs_of(table, ids, names)
     where = {n: i for i, n in enumerate(names)}
     true_cos, false_cos = [], []
@@ -277,21 +297,13 @@ def calibration(table, ids, val_pairs, names, rng):
             false_cos.append(float(row[where[rand]]))
     true_cos = np.array(true_cos)
     false_cos = np.array(false_cos)
-    all_cos = np.concatenate([true_cos, false_cos])
-    all_lab = np.concatenate([np.ones(len(true_cos)), np.zeros(len(false_cos))])
-    order = np.argsort(-all_cos)
-    cos_s, lab_s = all_cos[order], all_lab[order]
-    prec = np.cumsum(lab_s) / np.arange(1, len(lab_s) + 1)
-    cutoff = 1.0
-    for i in range(len(prec)):
-        if prec[i] >= 0.90:
-            cutoff = float(cos_s[i])
-        else:
-            break
-    return {"cutoff": round(cutoff, 4),
+    cutoff, recall, calibratable = fit_cutoff(true_cos, false_cos)
+    info = {"cutoff": round(cutoff, 4), "recall_at_cutoff": round(recall, 4),
+            "calibratable": calibratable,
             "true_cos_mean": round(float(true_cos.mean()), 4),
             "false_cos_mean": round(float(false_cos.mean()), 4),
             "n_true": int(len(true_cos)), "n_false": int(len(false_cos))}
+    return info, true_cos, false_cos
 
 
 def git_head(path):
@@ -365,8 +377,21 @@ def main(out_dir):
 
     table0 = np.frombuffer(open(os.path.join(out_dir, "changes_with_s0.i8"), "rb").read(),
                            dtype=np.int8).reshape(BUCKETS, DIM).astype(np.float32)
-    report["calibration"] = {p: calibration(table0, data[p]["ids"], data[p]["val"], data[p]["syms"],
-                                            np.random.default_rng(SEED + 7)) for p in data}
+    per_repo, all_true, all_false = {}, [], []
+    for p in data:
+        info, tc, fc = calibration(table0, data[p]["ids"], data[p]["val"], data[p]["syms"],
+                                   np.random.default_rng(SEED + 7))
+        per_repo[p] = info
+        all_true.append(tc)
+        all_false.append(fc)
+    # the lens is one jointly-trained table, so its calibration is one pooled curve
+    pooled_cut, pooled_rec, pooled_cal = fit_cutoff(np.concatenate(all_true), np.concatenate(all_false))
+    report["calibration"] = {"per_repo": per_repo,
+                             "pooled": {"cutoff": round(pooled_cut, 4),
+                                        "recall_at_cutoff": round(pooled_rec, 4),
+                                        "calibratable": pooled_cal,
+                                        "n_true": int(sum(len(t) for t in all_true)),
+                                        "n_false": int(sum(len(f) for f in all_false))}}
 
     report["seconds"] = round(time.time() - t0, 1)
     json.dump(report, open(os.path.join(out_dir, "changes_with.json"), "w"), indent=1)

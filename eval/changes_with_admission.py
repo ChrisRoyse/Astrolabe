@@ -282,9 +282,10 @@ def main(out_path):
     out["per_seed_scarce_hit"] = per_seed_hit
     out["seed_dispersion"] = round(max(per_seed_hit.values()) - min(per_seed_hit.values()), 4)
 
-    # calibration on the scarce stratum: median of the training-repo cutoffs
-    cuts = sorted(report["calibration"][p]["cutoff"] for p in report["calibration"])
-    cut = cuts[len(cuts) // 2]
+    # calibration on the scarce stratum: the pooled cutoff — one jointly-trained table,
+    # so one calibration curve. Per-repo calibratability is reported as a finding.
+    cal = report["calibration"]
+    cut = cal["pooled"]["cutoff"]
     ans_hits = ans_tot = silent = 0
     for q in queries:
         if q["recorded"]:
@@ -299,7 +300,8 @@ def main(out_path):
             continue
         ans_tot += len(above)
         ans_hits += sum(1 for n in above if n in q["partners"])
-    out["calibration"] = {"cutoffs_training": cuts, "cutoff_used": cut,
+    out["calibration"] = {"cutoff_used": cut, "pooled_training": cal["pooled"],
+                          "per_repo_calibratable": {p: c["calibratable"] for p, c in cal["per_repo"].items()},
                           "answered_precision": round(ans_hits / max(ans_tot, 1), 4),
                           "answered_total": ans_tot, "silent_queries": silent,
                           "scarce_queries": n_scarce}
