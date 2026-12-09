@@ -1,0 +1,156 @@
+{
+ "lens": "changes-with",
+ "issue": 1179,
+ "repo": "qual-tokio",
+ "forecast_sha256": "88bd7c7689809c3575be2c0629ce12cc4d7707a3602721039d6134c071025b11",
+ "token_digest": "d813b3aa0c3cfb681802b8febf04e972f0bd590c224409aa7cc8a58fee5efd31",
+ "n_queries": 600,
+ "n_scarce": 123,
+ "n_recorded": 477,
+ "weights": {
+  "s0": "523c01b9cbd3e38fea4825e40cca23539008c9c4ed90dd1489ecbf9d8420e3c1",
+  "s1": "2902d8b7de0f771f74e1e5340ebb4f16fc78902da55c215eab7c9767f4c642d0",
+  "s2": "fe0ffb05608e194cd32932c0b582b2ff159da790861976e0859f0e18dcb74f2c",
+  "s3": "f168f3b7110a57f22c00e0ec77b24c520a878aae32c9ea2c0746e4ea9cce9873",
+  "s4": "a6113933bfb9da5b69c13748ced16aa3c48d628174db91789dc3eb32310e6279"
+ },
+ "systems": {
+  "lens/scarce": {
+   "n": 123,
+   "hit_at_10": 0.0813,
+   "precision_at_10": 0.0187,
+   "mrr": 0.0436
+  },
+  "lens/recorded": {
+   "n": 477,
+   "hit_at_10": 0.1887,
+   "precision_at_10": 0.0738,
+   "mrr": 0.1148
+  },
+  "untrained/scarce": {
+   "n": 123,
+   "hit_at_10": 0.0894,
+   "precision_at_10": 0.0179,
+   "mrr": 0.0619
+  },
+  "untrained/recorded": {
+   "n": 477,
+   "hit_at_10": 0.195,
+   "precision_at_10": 0.0627,
+   "mrr": 0.1129
+  },
+  "shuffled/scarce": {
+   "n": 123,
+   "hit_at_10": 0.065,
+   "precision_at_10": 0.0106,
+   "mrr": 0.0416
+  },
+  "shuffled/recorded": {
+   "n": 477,
+   "hit_at_10": 0.1908,
+   "precision_at_10": 0.0849,
+   "mrr": 0.1236
+  },
+  "exact/scarce": {
+   "n": 123,
+   "hit_at_10": 0.0,
+   "precision_at_10": 0.0,
+   "mrr": 0.0
+  },
+  "exact/recorded": {
+   "n": 477,
+   "hit_at_10": 1.0,
+   "precision_at_10": 0.9201,
+   "mrr": 1.0
+  },
+  "folder/scarce": {
+   "n": 123,
+   "hit_at_10": 0.0244,
+   "precision_at_10": 0.0057,
+   "mrr": 0.0085
+  },
+  "folder/recorded": {
+   "n": 477,
+   "hit_at_10": 0.0943,
+   "precision_at_10": 0.0692,
+   "mrr": 0.0699
+  },
+  "trigram/scarce": {
+   "n": 123,
+   "hit_at_10": 0.1463,
+   "precision_at_10": 0.0431,
+   "mrr": 0.0805
+  },
+  "trigram/recorded": {
+   "n": 477,
+   "hit_at_10": 0.3669,
+   "precision_at_10": 0.1583,
+   "mrr": 0.2495
+  }
+ },
+ "bootstrap_scarce_hit": {
+  "lens_minus_folder": [
+   0.0163,
+   0.1057
+  ],
+  "lens_minus_trigram": [
+   -0.1301,
+   0.0
+  ],
+  "lens_minus_untrained": [
+   -0.0569,
+   0.0407
+  ],
+  "lens_minus_shuffled": [
+   0.0,
+   0.0407
+  ],
+  "lens_minus_exact": [
+   0.0407,
+   0.1301
+  ]
+ },
+ "per_seed_scarce_hit": {
+  "20261209": 0.1057,
+  "20261210": 0.0732,
+  "20261211": 0.0569,
+  "20261212": 0.0894,
+  "20261213": 0.065
+ },
+ "seed_dispersion": 0.0488,
+ "calibration": {
+  "cutoff_used": 0.9139,
+  "pooled_training": {
+   "cutoff": 0.9139,
+   "recall_at_cutoff": 0.1675,
+   "calibratable": true,
+   "n_true": 25821,
+   "n_false": 25821
+  },
+  "per_repo_calibratable": {
+   "corpus-serde": false,
+   "corpus-hyper": false,
+   "corpus-clap": true,
+   "corpus-gin": false,
+   "corpus-django": true
+  },
+  "answered_precision": 0.0075,
+  "answered_total": 4505,
+  "silent_queries": 41,
+  "scarce_queries": 123
+ },
+ "fusion_recorded": {
+  "n": 477,
+  "exact_hit": 1.0,
+  "rrf_hit": 1.0
+ },
+ "verdict": "refused",
+ "verdict_reasons": [
+  "lens does not beat trigram with CI lower > 0",
+  "lens does not beat untrained with CI lower > 0",
+  "lens does not beat shuffled with CI lower > 0",
+  "calibration precision 0.0075 < 0.85",
+  "calibration precision 0.0075 < 0.70"
+ ],
+ "seconds": 56.5
+}

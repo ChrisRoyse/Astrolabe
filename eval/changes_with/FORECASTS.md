@@ -74,4 +74,57 @@ admission contract (§12.1 step 2), whatever the bootstrap says.
 
 ## Results
 
-(to be filled after the run, below this line only)
+Measured 9 December 2026. Training commit d146b08, admission evidence
+`evidence/m5-changes-with-pilot.json`. Run: 5 seeds x 3 epochs over 147,357 pairs from
+five corpus repos (297 s); admission on qual-tokio over 600 recent eligible commits
+(56.5 s). Every number below is measured, read back from the evidence file.
+
+**Stratum-size correction.** This forecast estimated 249 scarce commits from a sizing
+script that counted co-change only within the recent-600 window. Admission counts prior
+co-change across the full history — what the exact baseline actually sees. The measured
+scarce stratum is **123** commits (477 recorded). Thresholds are unchanged; the power
+statement above is superseded: at 123 queries and p ≈ 0.08 the 95% CI half-width is
+≈ ±0.048, so no comparison here resolves the pre-registered 0.10 minimum margin.
+
+**Scarce stratum (123 queries), hit@10:**
+
+| system | hit@10 | precision@10 | mrr |
+|---|---|---|---|
+| trigram (lexical control) | 0.1463 | 0.0431 | 0.0805 |
+| untrained table | 0.0894 | 0.0179 | 0.0619 |
+| **changes-with lens (5-seed ensemble)** | **0.0813** | 0.0187 | 0.0436 |
+| shuffled-pairs control | 0.0650 | 0.0106 | 0.0416 |
+| folder baseline | 0.0244 | 0.0057 | 0.0085 |
+| recorded co-change (exact) | 0.0 (empty by construction) | 0.0 | 0.0 |
+
+Paired bootstrap on scarce hit@10, 10,000 resamples, seed 20261209:
+lens − folder [0.0163, 0.1057]; lens − trigram [−0.1301, 0.0];
+lens − untrained [−0.0569, 0.0407]; lens − shuffled [0.0, 0.0407];
+lens − exact [0.0407, 0.1301].
+Per-seed scarce hit@10: 0.1057, 0.0732, 0.0569, 0.0894, 0.0650 — dispersion 0.0488,
+below the 0.10 margin, so seed reliability is not the blocker.
+
+**Calibration.** Pooled training cutoff 0.9139 (recall 0.1675, calibratable in-domain).
+On tokio at that cutoff: 4,505 answered entries across 82 of 123 scarce queries,
+**answered precision 0.0075**. The same cosine value means ≈0.90 precision on the
+training repos and 0.0075 on tokio — the calibration does not transfer across
+repositories. Per-repo calibratable: clap and django yes; serde, hyper, gin no.
+
+**Recorded stratum (477 queries).** exact hit@10 = 1.0; RRF(exact, lens) = 1.0. The
+fusion adds nothing where the exact view already works.
+
+**Verdict: refused.** Pre-registered reasons: the lens does not beat trigram, untrained
+or shuffled with CI lower > 0; calibration precision 0.0075 < 0.70. The one resolved
+win — over folder, [0.0163, 0.1057] — is 0.057, under the 0.10 margin.
+
+**What this says.** Expectation 1 above ("the lens beats untrained and shuffled") was
+wrong, and the cost is named here: the trained ensemble is statistically indistinguishable
+from the untrained table on held-out novel pairs. The untrained table is not pure noise —
+averaging random rows over shared folder/kind/class tokens already encodes token overlap,
+which is a strong baseline on this stratum. The lens learned in-domain associations
+(validation hit@10 0.25 on serde, 0.13 on gin) that do not transfer to tokio's scarce
+couplings. The tokens measure form — folder, kind, commit class, sparse resolver edges —
+and form does not carry the co-change relation beyond lexical name matching. That is the
+measured warrant for the next lens: this relation needs behaviour-derived anchors
+(execution calls, tests), not form tokens. The protocol did its job: it refused a lens
+that carries no bits, and said why.
