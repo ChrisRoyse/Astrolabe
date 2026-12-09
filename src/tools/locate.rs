@@ -296,6 +296,10 @@ fn reading(ctx: &Ctx, text: &str, shown: &[Hit], forced: bool) -> Res<Option<Rea
     if !forced && ws.len() > 1 && parts.iter().all(|x| x.starts_with("name=")) && looked.iter().any(|l| !ws.iter().any(|w| w.eq_ignore_ascii_case(l))) {
         r.alts.push(format!("mean=\"words={}\"", ws.join(" ")));
     }
+    // Fell back to answers holding some of the words: a choice, said as `query` says it.
+    if !forced && parts.iter().all(|x| x.starts_with("any=")) {
+        r.chose = Some("no answer holds every word".into());
+    }
     Ok(Some(r))
 }
 
@@ -359,7 +363,9 @@ pub fn call(args: &Value) -> Res<String> {
     if shown < hits.len() {
         body.push_str(&format!("left out {} for the budget\n", hits.len() - shown));
     }
-    let all_sure = hits.iter().take(shown).all(|h| h.sure);
+    // Judged over what is shown; with nothing shown, over what was found (an empty set is not
+    // proof that every hit was sure).
+    let all_sure = hits.iter().take(if shown == 0 { hits.len() } else { shown }).all(|h| h.sure);
     let status = if !stale.is_empty() { Status::Stale } else if all_sure { Status::Exact } else { Status::Candidate };
     // The reading is of what is shown: hits left out for the budget did not answer. With none
     // shown it stays the reading of what was found, so no word is called unused for want of room.
