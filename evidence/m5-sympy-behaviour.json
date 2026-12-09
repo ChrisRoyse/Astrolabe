@@ -1,0 +1,76 @@
+{
+ "project": "sympy-observed",
+ "systems": {
+  "behaviour": {
+   "hit@10": 0.0594,
+   "precision@10": 0.0059,
+   "mrr": 0.013
+  },
+  "form": {
+   "hit@10": 0.0563,
+   "precision@10": 0.0056,
+   "mrr": 0.0188
+  },
+  "untrained": {
+   "hit@10": 0.0306,
+   "precision@10": 0.0031,
+   "mrr": 0.007
+  },
+  "shuffled": {
+   "hit@10": 0.0551,
+   "precision@10": 0.0055,
+   "mrr": 0.0142
+  },
+  "trigram": {
+   "hit@10": 0.049,
+   "precision@10": 0.0049,
+   "mrr": 0.0074
+  },
+  "exact-calls": {
+   "hit@10": 0.0116,
+   "precision@10": 0.0012,
+   "mrr": 0.0034
+  }
+ },
+ "ci": {
+  "behaviour_minus_form": {
+   "lo": -0.0129,
+   "hi": 0.019,
+   "mean": 0.0031
+  },
+  "behaviour_minus_untrained": {
+   "lo": 0.0184,
+   "hi": 0.0398,
+   "mean": 0.0288
+  },
+  "behaviour_minus_shuffled": {
+   "lo": -0.0037,
+   "hi": 0.0122,
+   "mean": 0.0043
+  },
+  "behaviour_minus_trigram": {
+   "lo": -0.0018,
+   "hi": 0.0227,
+   "mean": 0.0104
+  },
+  "behaviour_minus_exact-calls": {
+   "lo": 0.0361,
+   "hi": 0.06,
+   "mean": 0.0478
+  }
+ },
+ "calibration": {
+  "cutoff": 0.6267,
+  "in_domain_recall": 0.6496,
+  "calibratable": true,
+  "val_precision_at_cutoff": 0.0206,
+  "val_coverage": 1.0,
+  "val_answered_queries": 189
+ },
+ "n_val_pairs": 1633,
+ "n_train_pairs": 9076,
+ "n_candidates": 3708,
+ "seeds": 5,
+ "exact_calls_edges": 3748,
+ "trigram_vocab": 3965
+}

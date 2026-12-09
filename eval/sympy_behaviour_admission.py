@@ -239,21 +239,36 @@ def main():
 
 
 def verdict(evidence):
+    """The three verdicts the forecast pre-registered: admitted, refused, underpowered.
+
+    A deciding comparison whose interval includes 0 cannot confirm behaviour is better, and a
+    comparison whose upper bound is below 0 shows it is worse. Only the latter is a clean refusal;
+    an interval spanning 0 is underpowered, never a pass and never a refusal dressed as a result.
+    """
     ci = evidence["ci"]
     res = evidence["systems"]
-    primary = {o: ci["behaviour_minus_" + o]["lo"] > 0 for o in ("form", "untrained", "shuffled")}
+    primary = ("form", "untrained", "shuffled")
+    beats = {o: ci["behaviour_minus_" + o]["lo"] > 0 for o in primary}
     beats_calls = ci["behaviour_minus_exact-calls"]["lo"] > 0
-    if not all(primary.values()):
-        v = "refused: no signal beyond form/controls"
-    elif not beats_calls:
-        v = "refused: redundant with the exact call graph"
-    else:
+    clearly_worse = any(ci["behaviour_minus_" + o]["hi"] < 0 for o in primary)
+    spans_zero = any(ci["behaviour_minus_" + o]["lo"] <= 0 <= ci["behaviour_minus_" + o]["hi"] for o in primary)
+    if all(beats.values()) and beats_calls:
         v = "admitted"
+    elif all(beats.values()):
+        v = "refused: redundant with the exact call graph"
+    elif clearly_worse:
+        v = "refused: no signal beyond form/controls"
+    elif spans_zero:
+        v = "underpowered: deciding intervals span 0"
+    else:
+        v = "refused: no signal beyond form/controls"
     print("\nVERDICT:", v)
-    print("  primary beats form/untrained/shuffled (CI lo > 0):", primary)
+    print("  primary beats form/untrained/shuffled (CI lo > 0):", beats)
     print("  distinct from exact-calls (CI lo > 0):", beats_calls)
     print("  behaviour hit@10", res["behaviour"]["hit@10"], "| form", res["form"]["hit@10"],
-          "| exact-calls", res["exact-calls"]["hit@10"], "| trigram", res["trigram"]["hit@10"])
+          "| shuffled", res["shuffled"]["hit@10"], "| exact-calls", res["exact-calls"]["hit@10"],
+          "| trigram", res["trigram"]["hit@10"], "| untrained", res["untrained"]["hit@10"])
+    print("  calibration:", evidence["calibration"])
 
 
 if __name__ == "__main__":
