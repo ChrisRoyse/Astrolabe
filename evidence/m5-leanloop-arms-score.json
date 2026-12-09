@@ -1,0 +1,185 @@
+{
+ "suite": "LeanLoop-arms",
+ "controls": {
+  "lemmas_picked": 26,
+  "original_accepted": 26,
+  "empty_refused": 26
+ },
+ "counts": {
+  "message": {
+   "lemmas": 26,
+   "one_shot": 7,
+   "within": 9,
+   "accepted_at": {
+    "descFactorial_mul_sub_factorial_nat": 4,
+    "descFactorial_mul_sub_factorial": null,
+    "techS_pos": 1,
+    "choose_nk_pred_eq": null,
+    "descFactorial_lt_descFactorial": null,
+    "techS_le_one": 1,
+    "coeffA_one_eq": null,
+    "quadForm_disjOp_nonneg": 1,
+    "techT_pos": 1,
+    "coeffA_one_neg": null,
+    "spectral_minDegree_ineq": null,
+    "techT_lt_techS": 2,
+    "coeffB_one_neg": null,
+    "techS_succ_div_techS_le_one": null,
+    "coeffB_zero_pos": null,
+    "tech_expr_rewrite": 1,
+    "exists_starAt_card_le_choose_of_sized_intersecting": null,
+    "techS_succ_i": null,
+    "minDegreeAt_le_choose_of_sized_intersecting_fin": 1,
+    "descFactorial_split_two": null,
+    "exists_tight_dDegree_ekr_family": null,
+    "tech_expr_antitone_i": null,
+    "minDegreeEkrConjectureFor_zero": null,
+    "technical_falling_factorial_ineq": null,
+    "minDegreeEkrConjectureFor_two": 1,
+    "technical_falling_factorial_ineq_witness": null
+   },
+   "replies": 81,
+   "replies_cut_off": 45,
+   "replies_without_proof": 45
+  },
+  "verdict": {
+   "lemmas": 26,
+   "one_shot": 6,
+   "within": 8,
+   "accepted_at": {
+    "descFactorial_mul_sub_factorial_nat": null,
+    "descFactorial_mul_sub_factorial": null,
+    "techS_pos": 1,
+    "choose_nk_pred_eq": null,
+    "descFactorial_lt_descFactorial": null,
+    "techS_le_one": null,
+    "coeffA_one_eq": null,
+    "quadForm_disjOp_nonneg": 2,
+    "techT_pos": 1,
+    "coeffA_one_neg": null,
+    "spectral_minDegree_ineq": null,
+    "techT_lt_techS": 2,
+    "coeffB_one_neg": 1,
+    "techS_succ_div_techS_le_one": null,
+    "coeffB_zero_pos": 1,
+    "tech_expr_rewrite": 1,
+    "exists_starAt_card_le_choose_of_sized_intersecting": null,
+    "techS_succ_i": null,
+    "minDegreeAt_le_choose_of_sized_intersecting_fin": null,
+    "descFactorial_split_two": null,
+    "exists_tight_dDegree_ekr_family": null,
+    "tech_expr_antitone_i": null,
+    "minDegreeEkrConjectureFor_zero": null,
+    "technical_falling_factorial_ineq": null,
+    "minDegreeEkrConjectureFor_two": 1,
+    "technical_falling_factorial_ineq_witness": null
+   },
+   "replies": 82,
+   "replies_cut_off": 58,
+   "replies_without_proof": 58
+  },
+  "blind": {
+   "lemmas": 26,
+   "one_shot": 5,
+   "within": 9,
+   "accepted_at": {
+    "descFactorial_mul_sub_factorial_nat": null,
+    "descFactorial_mul_sub_factorial": null,
+    "techS_pos": 1,
+    "choose_nk_pred_eq": null,
+    "descFactorial_lt_descFactorial": null,
+    "techS_le_one": 4,
+    "coeffA_one_eq": null,
+    "quadForm_disjOp_nonneg": 2,
+    "techT_pos": 1,
+    "coeffA_one_neg": null,
+    "spectral_minDegree_ineq": null,
+    "techT_lt_techS": null,
+    "coeffB_one_neg": 1,
+    "techS_succ_div_techS_le_one": null,
+    "coeffB_zero_pos": 2,
+    "tech_expr_rewrite": 1,
+    "exists_starAt_card_le_choose_of_sized_intersecting": null,
+    "techS_succ_i": null,
+    "minDegreeAt_le_choose_of_sized_intersecting_fin": 2,
+    "descFactorial_split_two": null,
+    "exists_tight_dDegree_ekr_family": null,
+    "tech_expr_antitone_i": null,
+    "minDegreeEkrConjectureFor_zero": null,
+    "technical_falling_factorial_ineq": null,
+    "minDegreeEkrConjectureFor_two": 1,
+    "technical_falling_factorial_ineq_witness": null
+   },
+   "replies": 83,
+   "replies_cut_off": 53,
+   "replies_without_proof": 51
+  }
+ },
+ "within_rounds": {
+  "message": 9,
+  "verdict": 8,
+  "blind": 9
+ },
+ "one_shot_draws": [
+  7,
+  6,
+  5
+ ],
+ "noise": 2,
+ "replies": 246,
+ "replies_cut_off": 156,
+ "message_vs_blind": "underpowered",
+ "message_vs_verdict": "underpowered",
+ "verdict_vs_blind": "underpowered",
+ "forecasts": [
+  {
+   "forecast": 1,
+   "prob": 0.55,
+   "came_true": false,
+   "brier": 0.3025
+  },
+  {
+   "forecast": 2,
+   "prob": 0.3,
+   "came_true": false,
+   "brier": 0.09
+  },
+  {
+   "forecast": 3,
+   "prob": 0.55,
+   "came_true": true,
+   "brier": 0.2025
+  },
+  {
+   "forecast": 4,
+   "prob": 0.6,
+   "came_true": false,
+   "brier": 0.36
+  },
+  {
+   "forecast": 5,
+   "prob": 0.8,
+   "came_true": true,
+   "brier": 0.04
+  },
+  {
+   "forecast": 6,
+   "prob": 0.65,
+   "came_true": true,
+   "brier": 0.1225
+  },
+  {
+   "forecast": 7,
+   "prob": 0.3,
+   "came_true": true,
+   "brier": 0.49
+  },
+  {
+   "forecast": 8,
+   "prob": 0.25,
+   "came_true": false,
+   "brier": 0.0625
+  }
+ ],
+ "mean_brier": 0.2087
+}
