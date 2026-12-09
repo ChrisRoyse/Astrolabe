@@ -1,0 +1,149 @@
+{
+ "candidates": 26,
+ "rows": [
+  {
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "name": "descFactorial_mul_sub_factorial_nat",
+   "start": 110,
+   "by": 111,
+   "end": 114,
+   "proof_lines": 2,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "name": "descFactorial_mul_sub_factorial",
+   "start": 83,
+   "by": 84,
+   "end": 87,
+   "proof_lines": 2,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:85:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "name": "techS_pos",
+   "start": 111,
+   "by": 112,
+   "end": 115,
+   "proof_lines": 2,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:113:23: error: unsolved goals\nk i n : \u2115\nhi : 1 \u2264 i\nhik : i \u2264 k\nhn : 2 * k \u2264 n\n\u22a2 0 < techS k i n\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "name": "choose_nk_pred_eq",
+   "start": 159,
+   "by": 160,
+   "end": 173,
+   "proof_lines": 12,
+   "original_accepted": true,
+   "original_output": "\n[2s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:161:91: error: unsolved goals\nn k : \u2115\nhk : 1 \u2264 k\nh2k : 2 * k \u2264 n\n\u22a2 \u2191((n - k - 1).choose (k - 1)) = \u2191k / (\u2191n - \u2191k) * \u2191((n - k).choose k)\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "name": "descFactorial_lt_descFactorial",
+   "start": 88,
+   "by": 89,
+   "end": 100,
+   "proof_lines": 10,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:90:45: error: unsolved goals\na b r : \u2115\nhr : 1 \u2264 r\nhra : r \u2264 a\nhab : a < b\n\u22a2 a.descFactorial r < b.descFactorial r\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "name": "techS_le_one",
+   "start": 117,
+   "by": 118,
+   "end": 121,
+   "proof_lines": 2,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:119:23: error: unsolved goals\nk i n : \u2115\nhi : 1 \u2264 i\nhik : i \u2264 k\nhn : 2 * k \u2264 n\n\u22a2 techS k i n \u2264 1\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "name": "coeffA_one_eq",
+   "start": 174,
+   "by": 175,
+   "end": 178,
+   "proof_lines": 2,
+   "original_accepted": true,
+   "original_output": "\n[2s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:176:76: error: unsolved goals\nn k d : \u2115\nhk : 1 \u2264 k\nh2k : 2 * k \u2264 n\n\u22a2 coeffA n k d 1 = -(\u2191d / (\u2191n - \u2191k) * \u2191((n - k).choose k))\n[2s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "name": "quadForm_disjOp_nonneg",
+   "start": 553,
+   "by": 555,
+   "end": 560,
+   "proof_lines": 4,
+   "original_accepted": true,
+   "original_output": "\n[2s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:556:37: error: unsolved goals\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\nd : \u2115\nu : Johnson.Space \u03b1 d\nhu : \u2200 (S : Johnson.Slice \u03b1 d), 0 \u2264 u.ofLp S\n\u22a2 0 \u2264 \u27eau, (Johnson.disjOp d d) u\u27eb\n[3s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "name": "techT_pos",
+   "start": 141,
+   "by": 142,
+   "end": 147,
+   "proof_lines": 4,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:143:25: error: unsolved goals\nk d i n : \u2115\nhi : 1 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\n\u22a2 0 < techT k d i n\n[1s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "name": "coeffA_one_neg",
+   "start": 179,
+   "by": 180,
+   "end": 189,
+   "proof_lines": 8,
+   "original_accepted": true,
+   "original_output": "\n[2s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:181:26: error: unsolved goals\nn k d : \u2115\nhd : 1 \u2264 d\nhdk : d < k\nh2k : 2 * k + 1 \u2264 n\n\u22a2 coeffA n k d 1 < 0\n[2s, namespaces open: 1]"
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "name": "spectral_minDegree_ineq",
+   "start": 564,
+   "by": 577,
+   "end": 583,
+   "proof_lines": 5,
+   "original_accepted": true,
+   "original_output": "\n[2s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:578:83: error: unsolved goals\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\n\u2131 : Finset (Finset \u03b1)\nk d : \u2115\nhdk : d < k\nh2k : 2 * k \u2264 Fintype.card \u03b1\nhsz : Set.Sized k \u2191\u2131\nhdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2264 \u2131.minDegreeAt d\n\u22a2 0 \u2264\n    \u2211 j \u2208 range (d + 1),\n       "
+  },
+  {
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "name": "techT_lt_techS",
+   "start": 149,
+   "by": 150,
+   "end": 157,
+   "proof_lines": 6,
+   "original_accepted": true,
+   "original_output": "\n[1s, namespaces open: 1]",
+   "sorry_refused": true,
+   "empty_proof_output": "LeanLoopTry.lean:151:35: error: unsolved goals\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\n\u22a2 techT k d i n < techS k i n\n[1s, namespaces open: 1]"
+  }
+ ]
+}

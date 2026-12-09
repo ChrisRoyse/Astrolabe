@@ -1,0 +1,414 @@
+{
+ "runs": [
+  {
+   "name": "descFactorial_mul_sub_factorial_nat",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": 4,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  exact Nat.descFactorial_mul_factorial hrm",
+     "kernel": "LeanLoopTry.lean:113:8: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_mul_factorial`\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 372,
+     "seconds": 13
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose hrm, Nat.choose_mul_factorial_mul_factorial hrm]",
+     "kernel": "LeanLoopTry.lean:113:48: error: Application type mismatch: The argument\n  hrm\nhas type\n  r \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_eq_factorial_mul_choose hrm\nLeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 1520,
+     "seconds": 29
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 151
+    },
+    {
+     "round": 4,
+     "accepted": true,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm (r.factorial) (m.choose r)]\n  exact Nat.choose_mul_factorial_mul_factorial hrm",
+     "kernel": "\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 1455,
+     "seconds": 30
+    }
+   ]
+  },
+  {
+   "name": "descFactorial_mul_sub_factorial",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  exact Nat.descFactorial_mul_factorial hrm",
+     "kernel": "LeanLoopTry.lean:86:8: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_mul_factorial`\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 660,
+     "seconds": 16
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 152
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 146
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 136
+    }
+   ]
+  },
+  {
+   "name": "techS_pos",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 2,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  rw [techS_def]\n  apply div_pos\n  \u00b7 exact descFactorial_pos_real (by omega)\n  \u00b7 exact descFactorial_pos_real (by omega)",
+     "kernel": "\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 463,
+     "seconds": 12
+    }
+   ]
+  },
+  {
+   "name": "choose_nk_pred_eq",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 12,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 127
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 125
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 135
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have h1 : (n - k : \u211d) \u2260 0 := by exact_mod_cast Nat.ne_of_gt hpos\n  have h2 := Nat.succ_mul_choose_eq (n - k - 1) (k - 1)\n  have e1 : (n - k - 1).succ = n - k := by omega\n  have e2 : (k - 1).succ = k := by omega\n  rw [e1, e2] at h2\n  have h3 : (n - k : \u211d) * ((n - k - 1).choose (k - 1) : \u211d)\n      = ((n - k).choose k : \u211d) * (k : \u211d) := by\n    exact_mod_cast h2\n  field_simp\n  linear_combination h3",
+     "kernel": "LeanLoopTry.lean:162:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:163:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 5459,
+     "seconds": 95
+    }
+   ]
+  },
+  {
+   "name": "descFactorial_lt_descFactorial",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 10,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof",
+     "finish": "stop",
+     "tokens": 6408,
+     "seconds": 108
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 162
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 148
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 158
+    }
+   ]
+  },
+  {
+   "name": "techS_le_one",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 2,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  have mono : \u2200 (a b r : \u2115), r \u2264 a \u2192 a \u2264 b \u2192 a.descFactorial r \u2264 b.descFactorial r := by\n    intro a b r\n    induction r with\n    | zero => intro _ _; simp\n    | succ m ih =>\n      intro hr ha\n      rw [Nat.descFactorial_succ, Nat.descFactorial_succ]\n      exact Nat.mul_le_mul (by omega) (ih (by omega) ha)\n  have h : (k - 1).descFactorial (i - 1) \u2264 (n - k - 1).descFactorial (i - 1) :=\n    mono (k - 1) (n - k - 1) (i - 1) (by omega) (by omega)\n  have hpos : (0 : \u211d) < ((n - k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  rw [techS_def, div_le_one hpos]\n  exact_mod_cast h",
+     "kernel": "\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 3890,
+     "seconds": 80
+    }
+   ]
+  },
+  {
+   "name": "coeffA_one_eq",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 168
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 161
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    have h : (k : \u211d) < (n : \u211d) := by exact_mod_cast (by omega : k < n)\n    exact sub_ne_zero.mpr (ne_of_gt h)\n  have h := choose_nk_pred_eq hk h2k\n  simp only [coeffA, coeffC]\n  rw [h]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:178:4: error: Type mismatch\n  sub_ne_zero.mpr (ne_of_gt h)\nhas type\n  \u2191n - \u2191k \u2260 0\nbut is expected to have type\n  coeffA n k d 1 = -(\u2191d / (\u2191n - \u2191k) * \u2191((n - k).choose k))\nLeanLoopTry.lean:179:2: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 6751,
+     "seconds": 140
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "      have h : (k : \u211d) < (n : \u211d) := by exact_mod_cast (by omega : k < n)\n      linarith\n    simp only [coeffA, coeffC, pow_one]\n    rw [choose_nk_pred_eq hk h2k]\n    field_simp\n    ring",
+     "kernel": "LeanLoopTry.lean:178:6: error: linarith failed to find a contradiction\ncase h1\nn k d : \u2115\nhk : 1 \u2264 k\nh2k : 2 * k \u2264 n\nh : \u2191k < \u2191n\na\u271d : coeffA n k d 1 < -(\u2191d / (\u2191n - \u2191k) * \u2191((n - k).choose k))\n\u22a2 False\nfailed\nLeanLoopTry.lean:179:4: error: unexpected identifier; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 2215,
+     "seconds": 57
+    }
+   ]
+  },
+  {
+   "name": "quadForm_disjOp_nonneg",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 4,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  rw [Johnson.inner_space_eq]\n  refine Finset.sum_nonneg fun S _ \u21a6 mul_nonneg (hu S) ?_\n  rw [Johnson.disjOp_apply]\n  refine Finset.sum_nonneg fun T _ \u21a6 ?_\n  split_ifs\n  \u00b7 exact hu T\n  \u00b7 exact le_refl 0",
+     "kernel": "\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 1785,
+     "seconds": 52
+    }
+   ]
+  },
+  {
+   "name": "techT_pos",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 4,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  rw [techT_def]\n  refine div_pos (mul_pos (pow_pos (descFactorial_pos_real (by omega)) 2)\n    (descFactorial_pos_real (by omega)))\n    (mul_pos (pow_pos (descFactorial_pos_real (by omega)) 2)\n    (descFactorial_pos_real (by omega)))",
+     "kernel": "\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 876,
+     "seconds": 21
+    }
+   ]
+  },
+  {
+   "name": "coeffA_one_neg",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 8,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 186
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 193
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 171
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have h2kn : 2 * k \u2264 n := by omega\n  rw [coeffA_one_eq hk h2kn]\n  have hnk : (0 : \u211d) < (n : \u211d) - (k : \u211d) := by\n    have h1 : (k : \u211d) < (n : \u211d) := by exact_mod_cast (by omega : k < n)\n    linarith\n  have hchoose : (0 : \u211d) < ((n - k).choose k : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k \u2264 n - k)\n  have hpos : (0 : \u211d) < ((d : \u211d) / (n - k : \u211d)) * ((n - k).choose k : \u211d) :=\n    mul_pos (div_pos (by exact_mod_cast hd) hnk) hchoose\n  linarith",
+     "kernel": "LeanLoopTry.lean:182:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 -1\n  a \u2265 1\n  a - b \u2264 -1\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191n\nLeanLoopTry.lean:183:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 3884,
+     "seconds": 80
+    }
+   ]
+  },
+  {
+   "name": "spectral_minDegree_ineq",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 5,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 172
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 171
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 178
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  ",
+     "kernel": "the reply held no proof (cut off by the token limit)",
+     "finish": "length",
+     "tokens": 8000,
+     "seconds": 172
+    }
+   ]
+  },
+  {
+   "name": "techT_lt_techS",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 6,
+   "accepted_at": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [techT_eq_sq_div]\n  have h\u03b1 : 0 < techS k i n := techS_pos (by omega) (by omega) hn\n  have h\u03b2 : 0 < techS d i n := techS_pos (by omega) hid (by omega)\n  have hlt : techS d i n < techS k i n := techS_lt_techS hi hid hdk hn\n  rw [div_lt_iff\u2080 h\u03b1]\n  nlinith [hlt, h\u03b2, h\u03b1]",
+     "kernel": "LeanLoopTry.lean:157:3: error: unknown tactic\nLeanLoopTry.lean:151:35: error: unsolved goals\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\nh\u03b1 : 0 < techS k i n\nh\u03b2 : 0 < techS d i n\nhlt : techS d i n < techS k i n\n\u22a2 techS d i n ^ 2 < techS k i n * techS k i n\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 3606,
+     "seconds": 76
+    },
+    {
+     "round": 2,
+     "accepted": true,
+     "proof": "  rw [techT_eq_sq_div]\n  have h\u03b1 : 0 < techS k i n := techS_pos (by omega) (by omega) hn\n  have h\u03b2 : 0 < techS d i n := techS_pos (by omega) hid (by omega)\n  have hlt : techS d i n < techS k i n := techS_lt_techS hi hid hdk hn\n  rw [div_lt_iff\u2080 h\u03b1]\n  nlinarith [hlt, h\u03b2, h\u03b1]",
+     "kernel": "\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 2639,
+     "seconds": 61
+    }
+   ]
+  }
+ ],
+ "suite": "LeanLoop",
+ "model": "qwen4-35b-a3b",
+ "summary": {
+  "lemmas": 12,
+  "one_shot": 4,
+  "within_rounds": 6,
+  "rounds": 4
+ }
+}

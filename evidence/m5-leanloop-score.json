@@ -1,0 +1,66 @@
+{
+ "suite": "LeanLoop",
+ "model": "qwen4-35b-a3b",
+ "controls": {
+  "lemmas_picked": 12,
+  "original_accepted": 12,
+  "empty_refused": 12
+ },
+ "counts": {
+  "lemmas": 12,
+  "one_shot": 4,
+  "within": 6,
+  "accepted_at": {
+   "descFactorial_mul_sub_factorial_nat": 4,
+   "descFactorial_mul_sub_factorial": null,
+   "techS_pos": 1,
+   "choose_nk_pred_eq": null,
+   "descFactorial_lt_descFactorial": null,
+   "techS_le_one": 1,
+   "coeffA_one_eq": null,
+   "quadForm_disjOp_nonneg": 1,
+   "techT_pos": 1,
+   "coeffA_one_neg": null,
+   "spectral_minDegree_ineq": null,
+   "techT_lt_techS": 2
+  },
+  "replies": 34,
+  "replies_cut_off": 19,
+  "replies_without_proof": 20
+ },
+ "accepted_equal_to_original_exact": [],
+ "accepted_equal_to_original_ignoring_whitespace": [],
+ "forecasts": [
+  {
+   "forecast": 1,
+   "prob": 0.55,
+   "came_true": true,
+   "brier": 0.2025
+  },
+  {
+   "forecast": 2,
+   "prob": 0.75,
+   "came_true": true,
+   "brier": 0.0625
+  },
+  {
+   "forecast": 3,
+   "prob": 0.4,
+   "came_true": true,
+   "brier": 0.36
+  },
+  {
+   "forecast": 4,
+   "prob": 0.45,
+   "came_true": false,
+   "brier": 0.2025
+  },
+  {
+   "forecast": 5,
+   "prob": 0.7,
+   "came_true": true,
+   "brier": 0.09
+  }
+ ],
+ "mean_brier": 0.1835
+}
