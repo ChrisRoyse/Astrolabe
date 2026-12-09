@@ -62,7 +62,7 @@ def solve(project, picked, out):
     runs = state["runs"]
     summary = {"arm": ARM, "lemmas": len(runs), "one_shot": sum(r["accepted_at"] == 1 for r in runs), "within_rounds": sum(r["accepted_at"] is not None for r in runs), "rounds": run.ROUNDS,
                "replies_cut_off": sum(x["finish"] == "length" for r in runs for x in r["rounds"])}
-    json.dump(dict(state, suite="LeanLoop-" + ARM, model=run.MODEL, summary=summary), open(out, "w", encoding="utf-8"), indent=1)
+    json.dump(dict(state, suite="LeanLoop-" + ARM, model=run.MODEL, think=run.THINK, summary=summary), open(out, "w", encoding="utf-8"), indent=1)
     print(json.dumps(summary))
 
 
