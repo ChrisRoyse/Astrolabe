@@ -51,8 +51,17 @@ fn above(ctx: &Ctx, reference: &str) -> Res<Above> {
     if owner.is_empty() || method.is_empty() {
         return Ok(Above::NotAsked);
     }
+    // Only a type owns a method: an owner name shared with a doc section or a function is the type.
+    let is_type = |a: &atom::Atom| matches!(a.label.as_str(), "Class" | "Struct" | "Interface" | "Trait" | "Type" | "Enum");
     let class = match atom::find(&ctx.p, owner, None)? {
-        Found::One(a) if matches!(a.label.as_str(), "Class" | "Struct" | "Interface" | "Trait" | "Type" | "Enum") => a,
+        Found::One(a) if is_type(&a) => a,
+        Found::Many(list) => {
+            let mut types: Vec<atom::Atom> = list.into_iter().filter(|a| is_type(a)).collect();
+            if types.len() != 1 {
+                return Ok(Above::NotAsked);
+            }
+            Box::new(types.remove(0))
+        }
         _ => return Ok(Above::NotAsked),
     };
     let mut st = ctx
