@@ -260,6 +260,8 @@ next  explain r:9f2c · impact r:9f2c
 - PK-4. Detail levels: 0 is names only, 1 adds signatures, 2 adds the one-line role and neighbours, 3 adds body spans. The builder fills the budget with the highest level that fits, most important items first, and states how many items it left out.
 - PK-5. A `next` line names at most three follow-up calls. It is omitted when the budget is tight.
 - PK-6. A JSON form of the same packet is available through a `format` argument for programmatic clients. It is not the default.
+- PK-7 (decision #1182). When a tool interpreted its input, the second line is `as  <tool> <reading> · <grade> · u:<id>`, rendered from what ran. Grades: `whole`, `chosen` (an `alt` line follows, ready to run), `partial` (unused words, each with its reason), `pinned` (decided by a kept correction). Input that needed no reading (a receipt, a path, a name found as written) gets no line. `u:<id>` is SHA-256 over the tool and the reading, first 8 hex digits.
+- PK-8 (decision #1182). `corrects: u:<id>` marks a reading as not meant; it is kept as a `misread` note and pins the same input to the reading meant (`mean` for `locate`, a receipt for an atom). `mean` and receipts override a pin. A reading passed back as `mean` gives the same id and receipts (`astrolabe fsv understand`).
 
 ### 5.3 The exact route comes first
 
@@ -410,7 +412,7 @@ The encoder is optional. With it disabled, every tool still works through the le
 
 Freshness is checked on every call for the files in the answer by comparing file size and modification time, then the blob hash only where those differ. This costs microseconds per file and is what makes `exact` trustworthy during an editing session.
 
-Verbatim's sealed test is the reason for the split between `exact` and `ranked`: all receipts verified while one answer in nine was wrong, because a receipt cannot detect a misunderstood question. An `exact` status here promises only that the listed facts are in the indexed bytes. Whether they answer the model's actual need is reported separately, as measured precision per tool.
+Verbatim's sealed test is the reason for the split between `exact` and `ranked`: all receipts verified while one answer in nine was wrong, because a receipt cannot detect a misunderstood question. An `exact` status here promises only that the listed facts are in the indexed bytes. Whether they answer the model's actual need is reported separately, as measured precision per tool, and per call by the `as` line (PK-7): the status grades the facts, the `as` grade grades the reading, and the calling model is the reader who checks it.
 
 ---
 
