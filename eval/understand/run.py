@@ -157,6 +157,35 @@ def admit(run_file, out):
     print(json.dumps(kinds, indent=1))
 
 
+def crosscheck(bank, run_file, adm_file):
+    """Phase 3 judge: every `as` line is marked `unmeasured` exactly when its kind (by `kind()`
+    here, not the server's) is not admitted in the file, and is otherwise the line of the run."""
+    items = [json.loads(l) for l in open(bank, encoding="utf-8")]
+    before = {r["n"]: r["as"] for r in json.load(open(run_file, encoding="utf-8"))["rows"]}
+    ok_kinds = {k for k, v in json.load(open(adm_file, encoding="utf-8"))["kinds"].items() if v["admitted"]}
+    s = Server()
+    lines, marked, wrong_mark, changed = 0, 0, [], []
+    for it in items:
+        line = as_line(s.call(it["tool"], project=it["project"], **it["args"]))
+        if line is None:
+            if before[it["n"]] is not None:
+                changed.append((it["n"], before[it["n"]], None))
+            continue
+        lines += 1
+        k = kind(it["tool"], line)
+        want = not (k.endswith(" literal") or k == "pinned" or k in ok_kinds)
+        has = " · unmeasured · " in line
+        marked += has
+        if has != want:
+            wrong_mark.append((it["n"], k, line))
+        if line.replace(" · unmeasured · ", " · ") != before[it["n"]]:
+            changed.append((it["n"], before[it["n"]], line))
+    s.close()
+    print(json.dumps({"as_lines": lines, "marked_unmeasured": marked, "wrong_mark": len(wrong_mark), "changed_otherwise": len(changed),
+                      "examples_wrong": wrong_mark[:3], "examples_changed": changed[:3]}, indent=1, ensure_ascii=False))
+    return int(bool(wrong_mark or changed))
+
+
 def report(run_file, adm_file):
     """The forecast table's verdicts, from the stored run and admission files (no typed numbers)."""
     rep, adm = json.load(open(run_file, encoding="utf-8")), json.load(open(adm_file, encoding="utf-8"))
@@ -231,4 +260,5 @@ def dry():
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    sys.exit(dry() if cmd == "dry" else run(*sys.argv[2:4]) if cmd == "run" else report(*sys.argv[2:4]) if cmd == "report" else admit(*sys.argv[2:4]))
+    sys.exit(dry() if cmd == "dry" else run(*sys.argv[2:4]) if cmd == "run" else report(*sys.argv[2:4]) if cmd == "report"
+             else crosscheck(*sys.argv[2:5]) if cmd == "crosscheck" else admit(*sys.argv[2:4]))

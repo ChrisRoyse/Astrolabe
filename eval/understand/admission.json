@@ -1,0 +1,108 @@
+{
+ "bank_sha256": "a42f5cdf7975f20fae02dc4336965638aa0a7817215d416ed2df14ca7ca2ce36",
+ "kinds": {
+  "atom:case differs": {
+   "admitted": true,
+   "ci95": [
+    0.0,
+    0.0303
+   ],
+   "misread": 0,
+   "n": 120,
+   "rate": 0.0
+  },
+  "atom:tests set aside": {
+   "admitted": true,
+   "ci95": [
+    0.0,
+    0.0903
+   ],
+   "misread": 0,
+   "n": 39,
+   "rate": 0.0
+  },
+  "atom:type above": {
+   "admitted": true,
+   "ci95": [
+    0.0,
+    0.0578
+   ],
+   "misread": 0,
+   "n": 62,
+   "rate": 0.0
+  },
+  "locate:any": {
+   "admitted": false,
+   "ci95": [
+    0.5611,
+    0.854
+   ],
+   "misread": 29,
+   "n": 40,
+   "rate": 0.725
+  },
+  "locate:frame": {
+   "admitted": true,
+   "ci95": [
+    0.0,
+    0.0451
+   ],
+   "misread": 0,
+   "n": 80,
+   "rate": 0.0
+  },
+  "locate:name": {
+   "admitted": false,
+   "ci95": [
+    0.023,
+    0.1298
+   ],
+   "misread": 6,
+   "n": 97,
+   "rate": 0.0619
+  },
+  "locate:name+lead": {
+   "admitted": false,
+   "ci95": [
+    0.0,
+    0.2849
+   ],
+   "misread": 0,
+   "n": 11,
+   "rate": 0.0
+  },
+  "locate:words+any": {
+   "admitted": true,
+   "ci95": [
+    0.0,
+    0.0284
+   ],
+   "misread": 0,
+   "n": 128,
+   "rate": 0.0
+  },
+  "locate:words+lead": {
+   "admitted": false,
+   "ci95": [
+    0.0,
+    0.8419
+   ],
+   "misread": 0,
+   "n": 2,
+   "rate": 0.0
+  },
+  "locate:words+lead+any": {
+   "admitted": false,
+   "ci95": [
+    0.0,
+    0.8419
+   ],
+   "misread": 0,
+   "n": 2,
+   "rate": 0.0
+  }
+ },
+ "level": 0.1,
+ "rule": "admitted when the upper end of the Clopper-Pearson 95% interval of the held-out misread rate is at or below level",
+ "run_file_sha256": "93fea457e97a212f5776c894934502a92351e247cce8cb80cb32d3fa8cb80e6e"
+}

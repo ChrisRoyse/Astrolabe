@@ -13,6 +13,22 @@ use crate::base::adapter::{hex, Project};
 use crate::fail::{sql, Res};
 use sha2::{Digest, Sha256};
 
+/// The admission file `eval/understand/run.py admit` writes from a stored misread run (#1183
+/// phase 3). Compiled in, so no rate is typed by hand: a kind is admitted only if that file says so.
+const ADMISSION: &str = include_str!("../eval/understand/admission.json");
+
+/// Whether a reading kind's held-out misread rate was shown to be at or below the declared level.
+pub fn admitted(kind: &str) -> bool {
+    static KINDS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    KINDS
+        .get_or_init(|| {
+            let v: serde_json::Value = serde_json::from_str(ADMISSION).unwrap_or_default();
+            v["kinds"].as_object().map(|m| m.iter().filter(|(_, x)| x["admitted"].as_bool() == Some(true)).map(|(k, _)| k.clone()).collect()).unwrap_or_default()
+        })
+        .iter()
+        .any(|k| k == kind)
+}
+
 /// Kind of the notes row that keeps a correction.
 pub const KIND: &str = "misread";
 /// A word in more rows than this was not used to rank (the same bound `locate` uses).
@@ -58,10 +74,36 @@ impl Reading {
             g.push(format!("partial: {}", w.join(", ")));
         }
         if g.is_empty() {
-            "whole".into()
-        } else {
-            g.join(" · ")
+            g.push("whole".into());
         }
+        if self.kind().is_some_and(|k| !admitted(&k)) {
+            g.push("unmeasured".into());
+        }
+        g.join(" · ")
+    }
+
+    /// The reading kind, keyed exactly as `eval/understand/run.py` `kind()` keys a printed line:
+    /// for locate, query and context the keys of the plan's parts in order; for an atom reference
+    /// the reasons chosen. A pinned reading is the model's own and has no kind to admit.
+    pub fn kind(&self) -> Option<String> {
+        if self.pinned.is_some() {
+            return None;
+        }
+        if matches!(self.tool, "locate" | "query" | "context") {
+            let mut keys: Vec<&str> = Vec::new();
+            for part in self.plan.split(" + ") {
+                let k = part.split('=').next().unwrap_or(part);
+                if !keys.contains(&k) {
+                    keys.push(k);
+                }
+            }
+            return Some(format!("{}:{}", self.tool, keys.join("+")));
+        }
+        let reasons: Vec<&str> = match &self.chose {
+            Some(c) => c.split(", ").map(|r| if r.contains("test atom") { "tests set aside" } else if r.contains("type above") { "type above" } else { r }).collect(),
+            None => vec!["chosen"],
+        };
+        Some(format!("atom:{}", reasons.join("+")))
     }
 
     pub fn as_line(&self) -> String {

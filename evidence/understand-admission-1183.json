@@ -1,0 +1,59 @@
+{
+ "issue": 1183,
+ "phase": 3,
+ "admission_file": "eval/understand/admission.json",
+ "admission_sha256": "39fb3b6b1a53fc0c4aac426e53c9f4895c4a27924685dbbec519be3179766058",
+ "judge": "run.py crosscheck: every as line is marked unmeasured exactly when run.py kind() of it is not admitted, and is otherwise the line of the phase 2 run",
+ "before_5972971": {
+  "as_lines": 954,
+  "marked_unmeasured": 0,
+  "wrong_mark": 265,
+  "changed_otherwise": 0,
+  "examples_wrong": [
+   [
+    80,
+    "locate:name+lead",
+    "as  locate name=write_all_vectored + lead=write_all Â· whole Â· u:663f1ed7"
+   ],
+   [
+    81,
+    "locate:name",
+    "as  locate name=poll_fill_buf Â· chosen Â· u:cd4d2355"
+   ],
+   [
+    82,
+    "locate:name+lead",
+    "as  locate name=run_until_cancelled + lead=run_until Â· whole Â· u:db2dc0bc"
+   ]
+  ],
+  "examples_changed": [],
+  "exit": 1
+ },
+ "after": {
+  "as_lines": 954,
+  "marked_unmeasured": 265,
+  "wrong_mark": 0,
+  "changed_otherwise": 0,
+  "examples_wrong": [],
+  "examples_changed": [],
+  "exit": 0
+ },
+ "manifest": [
+  {
+   "check": "tool count",
+   "measured": 12,
+   "threshold": "1..=12",
+   "verdict": "met"
+  },
+  {
+   "check": "manifest tokens (bytes / 3, rounded up)",
+   "measured": 2496,
+   "threshold": 2500,
+   "verdict": "met"
+  }
+ ],
+ "probe_understand": {
+  "met": 25,
+  "of": 25
+ }
+}
