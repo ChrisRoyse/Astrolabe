@@ -1,0 +1,1078 @@
+{
+ "runs": [
+  {
+   "name": "descFactorial_mul_sub_factorial_nat",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [\u2190 Nat.descFactorial_factorial hrm, Nat.descFactorial_succ, Nat.sub_sub,\n    Nat.add_tsub_cancel_right, Nat.factorial_zero, Nat.mul_one]",
+     "kernel": "LeanLoopTry.lean:113:8: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_factorial`\nLeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 47,
+     "seconds": 3
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_succ (by omega : 1 \u2264 m), Nat.sub_sub,\n    Nat.add_tsub_cancel_right, Nat.factorial_zero, Nat.mul_one]",
+     "kernel": "LeanLoopTry.lean:113:29: error: Application type mismatch: The argument\n  ?m.17\nhas type\n  1 \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_succ ?m.17\nLeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 45,
+     "seconds": 2
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  rw [\u2190 Nat.descFactorial_factorial hrm, Nat.descFactorial_succ,\n    Nat.sub_sub, Nat.add_tsub_cancel_right, Nat.factorial_zero, Nat.mul_one]",
+     "kernel": "LeanLoopTry.lean:113:8: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_factorial`\nLeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 47,
+     "seconds": 3
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  rw [\u2190 Nat.descFactorial_factorial hrm, Nat.descFactorial_succ, Nat.sub_add_eq_max,\n    Nat.max_eq_right.2 (by omega : m - r \u2264 m), Nat.factorial_zero, Nat.mul_one]",
+     "kernel": "LeanLoopTry.lean:113:8: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_factorial`\nLeanLoopTry.lean:112:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 58,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "name": "descFactorial_mul_sub_factorial",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose hrm, Nat.mul_comm, Nat.sub_add_cancel hrm,\n    Nat.choose_mul_factorial_mul_factorial (by omega : d \u2264 k)]",
+     "kernel": "LeanLoopTry.lean:86:48: error: Application type mismatch: The argument\n  hrm\nhas type\n  r \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_eq_factorial_mul_choose hrm\nLeanLoopTry.lean:85:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 50,
+     "seconds": 3
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose hrm, Nat.mul_comm, Nat.sub_add_cancel hrm,\n    Nat.choose_mul_factorial_mul_factorial (by omega : d \u2264 k)]",
+     "kernel": "LeanLoopTry.lean:86:48: error: Application type mismatch: The argument\n  hrm\nhas type\n  r \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_eq_factorial_mul_choose hrm\nLeanLoopTry.lean:85:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 50,
+     "seconds": 3
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose hrm, Nat.mul_comm, Nat.sub_add_cancel hrm,\n    Nat.mul_assoc, Nat.choose_mul_factorial_mul_factorial (by omega : d \u2264 k),\n    Nat.mul_comm _ (d.factorial), \u2190 Nat.mul_assoc, Nat.mul_comm, Nat.mul_assoc]",
+     "kernel": "LeanLoopTry.lean:86:48: error: Application type mismatch: The argument\n  hrm\nhas type\n  r \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_eq_factorial_mul_choose hrm\nLeanLoopTry.lean:85:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 78,
+     "seconds": 3
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  rw [Nat.descFactorial_eq_factorial_mul_choose hrm, Nat.mul_comm, Nat.sub_add_cancel hrm,\n    Nat.mul_assoc, Nat.mul_comm _ (d.factorial), \u2190 Nat.mul_assoc,\n    Nat.choose_mul_factorial_mul_factorial (by omega : d \u2264 k), Nat.mul_comm]",
+     "kernel": "LeanLoopTry.lean:86:48: error: Application type mismatch: The argument\n  hrm\nhas type\n  r \u2264 m\nof sort `Prop` but is expected to have type\n  \u2115\nof sort `Type` in the application\n  Nat.descFactorial_eq_factorial_mul_choose hrm\nLeanLoopTry.lean:85:59: error: unsolved goals\nm r : \u2115\nhrm : r \u2264 m\n\u22a2 m.descFactorial r * (m - r).factorial = m.factorial\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 74,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "name": "techS_pos",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 2,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  rw [techS_def]\n  have h1 : (0 : \u211d) < ((k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  have h2 : (0 : \u211d) < ((n - k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  exact div_pos h1 h2",
+     "kernel": "\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 889,
+     "seconds": 16
+    }
+   ]
+  },
+  {
+   "name": "choose_nk_pred_eq",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 12,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": " omega\n  have hn0 : (0 : \u211d) < n - k := by exact_mod_cast (by omega : 0 < n - k)\n  have h1 : (n - k : \u211d) * ((n - k - 1).choose (k - 1) : \u211d) = (k : \u211d) * ((n - k).choose k : \u211d) := by\n    have hnat : (n - k) * (n - k - 1).choose (k - 1) = k * (n - k).choose k := by\n      have h := Nat.succ_mul_choose_eq (n - k) (k - 1)\n      rw [Nat.sub_add_cancel (by omega : 1 \u2264 k)] at h\n      rw [\u2190h, Nat.succ_eq_add_one, add_comm, Nat.add_tsub_cancel_right]\n    exact_mod_cast hnat\n  field_simp\n  linarith",
+     "kernel": "LeanLoopTry.lean:162:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:163:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 221,
+     "seconds": 6
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have hnk : k \u2264 n - k := by omega\n  have hn0 : (0 : \u211d) < n - k := by exact_mod_cast (by omega : 0 < n - k)\n  have h1 : (n - k : \u211d) * ((n - k - 1).choose (k - 1) : \u211d) = (k : \u211d) * ((n - k).choose k : \u211d) := by\n    have hnat : (n - k) * (n - k - 1).choose (k - 1) = k * (n - k).choose k := by\n      have h := Nat.succ_mul_choose_eq (n - k) (k - 1)\n      rw [Nat.sub_add_cancel (by omega : 1 \u2264 k)] at h\n      rw [\u2190h, Nat.succ_eq_add_one, add_comm, Nat.add_tsub_cancel_right]\n    exact_mod_cast hnat\n  field_simp\n  linarith",
+     "kernel": "LeanLoopTry.lean:162:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:163:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 234,
+     "seconds": 6
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n  have hn0 : (0 : \u211d) < n - k := by exact_mod_cast (by omega : 0 < n - k)\n  have h1 : (n - k : \u211d) * ((n - k - 1).choose (k - 1) : \u211d) = (k : \u211d) * ((n - k).choose k : \u211d) := by\n    have hnat : (n - k) * (n - k - 1).choose (k - 1) = k * (n - k).choose k := by\n      have h := Nat.succ_mul_choose_eq (n - k) (k - 1)\n      rw [Nat.sub_add_cancel hk] at h\n      rw [\u2190h, Nat.succ_eq_add_one, add_comm, Nat.add_tsub_cancel_right]\n    exact_mod_cast hnat\n  field_simp\n  linarith",
+     "kernel": "LeanLoopTry.lean:162:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:163:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 225,
+     "seconds": 6
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have hn0 : (0 : \u211d) < n - k := by exact_mod_cast (by omega : 0 < n - k)\n  have h1 : (n - k : \u211d) * ((n - k - 1).choose (k - 1) : \u211d) = (k : \u211d) * ((n - k).choose k : \u211d) := by\n    have hnat : (n - k) * (n - k - 1).choose (k - 1) = k * (n - k).choose k := by\n      have h := Nat.succ_mul_choose_eq (n - k) (k - 1)\n      rw [Nat.sub_add_cancel hk] at h\n      rw [\u2190h, Nat.succ_eq_add_one, add_comm, Nat.add_tsub_cancel_right]\n    exact_mod_cast hnat\n  have h2 : ((n - k - 1).choose (k - 1) : \u211d) = ((n - k : \u211d) / (k : \u211d)) * ((n - k).choose k : \u211d) := by\n    field_simp\n    linarith\n  rw [h2]\n  ring",
+     "kernel": "LeanLoopTry.lean:162:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:163:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 275,
+     "seconds": 7
+    }
+   ]
+  },
+  {
+   "name": "descFactorial_lt_descFactorial",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 10,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  have key : \u2200 (a b r : \u2115), r \u2264 a \u2192 a < b \u2192 0 < r \u2192 a.descFactorial r < b.descFactorial r := by\n    intro a b r\n    induction' r using Nat.strong_induction_on with r ih\n    intro hra hab hr\n    match r with\n    | 0 => exact absurd hr (by omega)\n    | 1 => rw [show a.descFactorial 1 = a from by simp [Nat.descFactorial], show b.descFactorial 1 = b from by simp [Nat.descFactorial]]; exact hab\n    | r + 2 =>\n      have h1 : r + 1 \u2264 a := by omega\n      have h2 : (r + 1) < b := by omega\n      have h3 : 0 < r + 1 := by omega\n      have h4 : (r + 1).descFactorial (a - ???) -- this isn't working\n      sorry\n  exact key a b r hra hab (by omega)",
+     "kernel": "refused before compiling: the proof contains a forbidden word (sorry, admit, axiom, native_decide)",
+     "finish": "length",
+     "tokens": 4000,
+     "seconds": 71
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " simp [Nat.descFactorial]\n  have h2 : b.descFactorial 1 = b := by simp [Nat.descFactorial]\n  rw [h1, h2]\n  exact hab",
+     "kernel": "LeanLoopTry.lean:91:1: error: `simp` made no progress\nLeanLoopTry.lean:92:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 65,
+     "seconds": 4
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    intro a b r\n    induction' r using Nat.strong_induction_on with r ih\n    intro hra hab hr\n    match r with\n    | 0 => exact absurd hr (by omega)\n    | 1 =>\n      have h1 : a.descFactorial 1 = a := by simp [Nat.descFactorial]\n      have h2 : b.descFactorial 1 = b := by simp [Nat.descFactorial]\n      rw [h1, h2]\n      exact hab\n    | (r+2) =>\n      have h1 : r + 1 \u2264 a := by omega\n      have h2 : r + 1 < b := by omega\n      have h3 : 0 < r + 1 := by omega\n      have h4 : (r+1).descFactorial (r+1) < b.descFactorial (r+1) :=\n        ih (r+1) (by omega) h1 h2 h3\n      have h5 : a.descFactorial (r+2) = (a - (r+1)) * a.descFactorial (r+1) := by\n        rw [show r+2 = (r+1)+1 from by ring, Nat.descFactorial_succ]\n      have h6 : b.descFactorial (r+2) = (b - (r+1)) * b.descFactorial (r+1) := by\n        rw [show r+2 = (r+1)+1 from by ring, Nat.descFactorial_succ]\n      rw [h5, h6]\n      have h7 : 0 < a - (r+1) := by omega\n      have h8 : 0 < b - (r+1) := by omega\n      have h9 : a - (r+1) \u2264 b - (r+1) := by omega\n      have h10 : a - (r+1) < b - (r+1) := by omega\n      have h11 : 0 < b.descFactorial (r+1) := Nat.descFactorial_pos (by omega)\n      have h12 : 0 < a.descFactorial (r+1) := Nat.descFactorial_pos (by omega)\n      nlinarith\n  exact key a b r hra hab (by omega)",
+     "kernel": "LeanLoopTry.lean:92:5: error: unknown tactic\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 553,
+     "seconds": 10
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    intro a b r\n    induction' r using Nat.strong_induction_on with r ih\n    intro hra hab hr\n    match r with\n    | 0 => exact absurd hr (by omega)\n    | 1 =>\n      have h1 : a.descFactorial 1 = a := by simp [Nat.descFactorial]\n      have h2 : b.descFactorial 1 = b := by simp [Nat.descFactorial]\n      rw [h1, h2]\n      exact hab\n    | (r+2) =>\n      have h1 : r + 1 \u2264 a := by omega\n      have h2 : r + 1 < b := by omega\n      have h3 : 0 < r + 1 := by omega\n      have h4 : (r+1).descFactorial (r+1) < b.descFactorial (r+1) :=\n        ih (r+1) (by omega) h1 h2 h3\n      have h5 : a.descFactorial (r+2) = (a - (r+1)) * a.descFactorial (r+1) := by\n        rw [show r+2 = (r+1)+1 from by ring, Nat.descFactorial_succ]\n      have h6 : b.descFactorial (r+2) = (b - (r+1)) * b.descFactorial (r+1) := by\n        rw [show r+2 = (r+1)+1 from by ring, Nat.descFactorial_succ]\n      rw [h5, h6]\n      have h7 : 0 < a - (r+1) := by omega\n      have h8 : 0 < b - (r+1) := by omega\n      have h9 : a - (r+1) \u2264 b - (r+1) := by omega\n      have h10 : a - (r+1) < b - (r+1) := by omega\n      have h11 : 0 < b.descFactorial (r+1) := Nat.descFactorial_pos (by omega)\n      have h12 : 0 < a.descFactorial (r+1) := Nat.descFactorial_pos (by omega)\n      nlinarith\n  exact key a b r hra hab (by omega)",
+     "kernel": "LeanLoopTry.lean:92:5: error: unknown tactic\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 553,
+     "seconds": 11
+    }
+   ]
+  },
+  {
+   "name": "techS_le_one",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [techS_def]\n  apply div_le_one_of_le\u2080\n  \u00b7 exact_mod_cast Nat.zero_le _\n  \u00b7 exact_mod_cast Nat.descFactorial_le_descFactorial (by omega)",
+     "kernel": "LeanLoopTry.lean:122:4: error: mod_cast has type\n  0 \u2264 ?m.35\nbut is expected to have type\n  (k - 1).descFactorial (i - 1) \u2264 (n - k - 1).descFactorial (i - 1)\nLeanLoopTry.lean:123:19: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_le_descFactorial`\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 50,
+     "seconds": 3
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    exact_mod_cast Nat.descFactorial_le_descFactorial (by omega)\n  have h2 : 0 < ((n - k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  exact div_le_one_of_le\u2080 h1 (le_of_lt h2)",
+     "kernel": "LeanLoopTry.lean:120:19: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_le_descFactorial`\nLeanLoopTry.lean:121:2: error: unexpected token 'have'; expected command\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 136,
+     "seconds": 4
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    exact_mod_cast Nat.descFactorial_le_descFactorial (by omega)\n  have h2 : 0 < ((n - k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  rw [techS_def]\n  exact div_le_one_of_le\u2080 h1 (le_of_lt h2)",
+     "kernel": "LeanLoopTry.lean:120:19: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_le_descFactorial`\nLeanLoopTry.lean:121:2: error: unexpected token 'have'; expected command\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 136,
+     "seconds": 4
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  rw [techS_def]\n  apply div_le_one_of_le\u2080\n  \u00b7 exact le_of_lt (descFactorial_pos_real (by omega))\n  \u00b7 exact_mod_cast Nat.descFactorial_le_descFactorial (by omega)",
+     "kernel": "LeanLoopTry.lean:122:19: error: Application type mismatch: The argument\n  descFactorial_pos_real ?m.39\nhas type\n  0 < \u2191(Nat.descFactorial ?m.37 ?m.38)\nbut is expected to have type\n  \u2191((k - 1).descFactorial (i - 1)) < \u2191((n - k - 1).descFactorial (i - 1))\nin the application\n  le_of_lt (descFactorial_pos_real ?m.39)\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 4\nLeanLoopTry.lean:123:19: error(lean.unknownIdentifier): Unknown constant `Nat.descFactorial_le_descFactorial`\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 57,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "name": "coeffA_one_eq",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": " omega\n  have h2k : 2 * k \u2264 n := by omega\n  have hnk_ne : (n - k : \u211d) \u2260 0 := by\n    have : (0 : \u211d) < ((n - k : \u2115) : \u211d) := by exact_mod_cast (by omega : 0 < n - k)\n    linarith [show ((n - k : \u2115) : \u211d) = (n : \u211d) - (k : \u211d) by rw [Nat.cast_sub (by omega)]]\n  have hchoose := choose_nk_pred_eq hk' h2k\n  simp only [coeffA, coeffC, pow_one]\n  rw [hchoose]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:177:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:178:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 370,
+     "seconds": 11
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have h2k : 2 * k \u2264 n := by omega\n  have hnk_ne : (n - k : \u211d) \u2260 0 := by\n    have : (0 : \u211d) < ((n - k : \u2115) : \u211d) := by exact_mod_cast (by omega : 0 < n - k)\n    linarith [show ((n - k : \u2115) : \u211d) = (n : \u211d) - (k : \u211d) by rw [Nat.cast_sub (by omega)]]\n  have hchoose := choose_nk_pred_eq hk' h2k\n  simp only [coeffA, coeffC, pow_one]\n  rw [hchoose]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:177:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:178:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 173,
+     "seconds": 5
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n  have h2k : 2 * k \u2264 n := by omega\n  have hnk_ne : (n - k : \u211d) \u2260 0 := by\n    have : (0 : \u211d) < ((n - k : \u2115) : \u211d) := by exact_mod_cast (by omega : 0 < n - k)\n    linarith [show ((n - k : \u2115) : \u211d) = (n : \u211d) - (k : \u211d) by rw [Nat.cast_sub (by omega)]]\n  have hchoose := choose_nk_pred_eq hk' h2k\n  simp only [coeffA, coeffC, pow_one]\n  rw [hchoose]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:177:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:178:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 173,
+     "seconds": 6
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have h2k : 2 * k \u2264 n := by omega\n  have hnk_ne : (n - k : \u211d) \u2260 0 := by\n    have : (0 : \u211d) < ((n - k : \u2115) : \u211d) := by exact_mod_cast (by omega : 0 < n - k)\n    linarith [show ((n - k : \u2115) : \u211d) = (n : \u211d) - (k : \u211d) by rw [Nat.cast_sub (by omega)]]\n  have hchoose := choose_nk_pred_eq hk' h2k\n  simp only [coeffA, coeffC, pow_one]\n  rw [hchoose]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:177:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b \u2265 0\n  a \u2265 1\n  2*a - b \u2264 0\nwhere\n a := \u2191k\n b := \u2191n\nLeanLoopTry.lean:178:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 173,
+     "seconds": 5
+    }
+   ]
+  },
+  {
+   "name": "quadForm_disjOp_nonneg",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 4,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  have hterm : \u2200 i \u2208 Finset.Icc j d,\n      (-1 : \u211d) ^ i * ((k - i).choose (d - i) : \u211d) ^ 2 *\n          ((k - j).choose (k - i) : \u211d) * ((n - i - j).choose (k - i) : \u211d) =\n        (-1 : \u211d) ^ j * ((k - j).choose (d - j) : \u211d) * ((n - d - j).choose (k - d) : \u211d) *\n          ((-1 : \u211d) ^ (i - j) * ((n - i - j).choose (d - i) : \u211d) *\n            ((d - j).choose (i - j) : \u211d)) := fun i hi \u21a6 by\n    obtain \u27e8hji, hid\u27e9 := Finset.mem_Icc.mp hi\n    have hnat :\n        (((k - i).choose (d - i) ^ 2 * (k - j).choose (k - i) *\n            (n - i - j).choose (k - i) : \u2115) : \u211d) =\n          (((k - j).choose (d - j) * (n - d - j).choose (k - d) *\n              (n - i - j).choose (d - i) * (d - j).choose (i - j) : \u2115) : \u211d) := by\n      exact_mod_cast alt_binomial_term_nat hji hid hdk h2k\n    push_cast at hnat\n    have hpow : (-1 : \u211d) ^ i = (-1 : \u211d) ^ j * (-1 : \u211d) ^ (i - j) := by\n      rw [\u2190 pow_add, Nat.add_sub_cancel' hji]\n    calc\n      (-1 : \u211d) ^ i * ((k - i).choose (d - i) : \u211d) ^ 2 *\n            ((k - j).choose (k - i) : \u211d) * ((n - i - j).choose (k - i) : \u211d)\n          = (-1 : \u211d) ^ i * (((k - i).choose (d - i) : \u211d) ^ 2 *\n              ((k - j).choose (k - i) : \u211d) * ((n - i - j).choose (k - i) : \u211d)) := by ring\n      _ = (-1 : \u211d) ^ j * (-1 : \u211d) ^ (i - j) *\n            (((k - j).choose (d - j) : \u211d) * ((n - d - j).choose (k - d) : \u211d) *\n              ((n - i - j).choose (d - i) : \u211d) * ((d - j).choose (i - j) : \u211d)) := by\n          rw [hpow, hnat]\n      _ = (-1 : \u211d) ^ j * ((k - j).choose (d - j) : \u211d) * ((n - d - j).choose (k - d) : \u211d) *\n            ((-1 : \u211d) ^ (i - j) * ((n - i - j).choose (d - i) : \u211d) *\n              ((d - j).choose (i - j) : \u211d)) := by ring\n  rw [Finset.sum_congr rfl hterm, \u2190 Finset.mul_sum]\n  have hreindex :\n      \u2211 i \u2208 Finset.Icc j d,\n          (-1 : \u211d) ^ (i - j) * ((n - i - j).choose (d - i) : \u211d) *\n            ((d - j).choose (i - j) : \u211d) =\n        (Johnson.altVandermonde (n - d - j) (d - j) (d - j) : \u211d) := by\n    rw [show Finset.Icc j d = Finset.Ico j (d + 1) by\n      ext i; simp only [Finset.mem_Icc, Finset.mem_Ico]; omega,\n      Finset.sum_Ico_eq_sum_range, Johnson.altVandermonde_def]\n    push_cast\n    rw [show d + 1 - j = d - j + 1 by omega]\n    refine Finset.sum_congr rfl fun u hu \u21a6 ?_\n    have hu_le : u \u2264 d - j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hu)\n    rw [Nat.add_sub_cancel_left j u,\n      show n - (j + u) - j = n - d - j + (d - j) - u by omega,\n      show d - (j + u) = d - j - u by omega]\n  rw [hreindex, Johnson.altVandermonde_eval]\n  have hnotlt : \u00ac (n - d - j < d - j) := by omega\n  simp only [hnotlt, \u2193reduceIte, show n - d - j - (d - j) + (d - j) = n - d - j by omega]\n  push_cast\n  ring\n\n/-- Exact spectral expansion of the disjointness quadratic form\n`\u27eainclOp d k (sliceIndicator k \u2131), disjOp d d (inclOp d k (sliceIndicator k \u2131))\u27eb`\nin terms of the harmonic projections `harmonicProj k j (sliceIndicator k \u2131)`. -/\ntheorem disjOp_inclOp_sliceIndicator_eq {\u03b1 : Type*} [Fintype \u03b1] [DecidableEq \u03b1]\n    {\u2131 : Finset (Finset \u03b1)} {k d : \u2115} (hdk : d < k) (h2k : 2 * k \u2264 Fintype.card \u03b1) :\n    \u27eaJohnson.inclOp d k (Johnson.sliceIndicator k \u2131),\n        Johnson.disjOp d d (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131))\u27eb =\n      \u2211 j \u2208 Finset.range (d + 1),\n        (-1 : \u211d) ^ j * ((k - j).choose (d - j) : \u211d) *\n          ((Fintype.card \u03b1 - d - j).choose (d - j) : \u211d) *\n          ((Fintype.card \u03b1 - d - j).choose (k - d) : \u211d) *\n          \u2016Johnson.harmonicProj k j (Johnson.sliceIndicator k \u2131)\u2016 ^ 2 := by\n  set v := Johnson.sliceIndicator k \u2131\n  rw [Johnson.inner_disjOp_self_eq_sum_norm_sq_inclOp]\n  have hterm : \u2200 i \u2208 Finset.range (d + 1),\n      (-1 : \u211d) ^ i * \u2016Johnson.inclOp i d (Johnson.inclOp d k v)\u2016 ^ 2 =\n        \u2211 j \u2208 Finset.range (d + 1),\n          if j \u2264 i then\n            (-1 : \u211d) ^ i * ((k - i).choose (d - i) : \u211d) ^ 2 *\n              ((k - j).choose (k - i) : \u211d) * ((Fintype.card \u03b1 - i - j).choose (k - i) : \u211d) *\n              \u2016Johnson.harmonicProj k j v\u2016 ^ 2\n          else 0 := fun i hi \u21a6 by\n    have hid : i \u2264 d := Nat.lt_succ_iff.mp (Finset.",
+     "kernel": "LeanLoopTry.lean:557:32: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:558:23: error(lean.unknownIdentifier): Unknown identifier `k`\nLeanLoopTry.lean:559:43: error(lean.unknownIdentifier): Unknown identifier `n`\nLeanLoopTry.lean:559:51: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:559:62: error(lean.unknownIdentifier): Unknown identifier `k`\nLeanLoopTry.lean:560:19: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:560:56: error(lean.unknownIdentifier): Unknown identifier `n`\nLeanLoopTry.lean:560:64: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:560:75: error(lean.unknownIdentifier): Unknown identifier `k`\nLeanLoopTry.lean:561:27: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:561:34: error(lean.unknownIdentifier): Unknown identifier `n`\nLeanLoopTry.lean:561:42: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:562:18: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:562:33: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:559:12: error(lean.unknownIdentifier): Unknown identifier `k`\nLeanLoopTry.lean:559:16: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:560:25: error(lean.unknownIdentifier): Unknown identifier `k`\nLeanLoopTry.lean:560:29: error(lean.unknownIdentifier): Unknown identifier `j`\nLeanLoopTry.lean:565:11: error(lean.unknownIdentifier): Unknown identifier `k`",
+     "finish": "stop",
+     "tokens": 3747,
+     "seconds": 77
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    intro S\n    rw [Johnson.disjOp_apply]\n    apply Finset.sum_nonneg\n    intro T _\n    split_ifs\n    \u00b7 exact hu T\n    \u00b7 exact le_refl 0\n  rw [Johnson.inner_space_eq]\n  apply Finset.sum_nonneg\n  intro S _\n  exact mul_nonneg (hu S) (hpos S)",
+     "kernel": "LeanLoopTry.lean:557:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\nd : \u2115\nu : Johnson.Space \u03b1 d\nhu : \u2200 (S : Johnson.Slice \u03b1 d), 0 \u2264 u.ofLp S\n\u22a2 0 \u2264 \u27eau, (Johnson.disjOp d d) u\u27eb\nLeanLoopTry.lean:564:2: error: unexpected identifier; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 115,
+     "seconds": 10
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    intro S\n    rw [Johnson.disjOp_apply]\n    apply Finset.sum_nonneg\n    intro T _\n    split_ifs\n    \u00b7 exact hu T\n    \u00b7 exact le_refl 0\n  rw [Johnson.inner_space_eq]\n  apply Finset.sum_nonneg\n  intro S _\n  exact mul_nonneg (hu S) (hpos S)",
+     "kernel": "LeanLoopTry.lean:557:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\nd : \u2115\nu : Johnson.Space \u03b1 d\nhu : \u2200 (S : Johnson.Slice \u03b1 d), 0 \u2264 u.ofLp S\n\u22a2 0 \u2264 \u27eau, (Johnson.disjOp d d) u\u27eb\nLeanLoopTry.lean:564:2: error: unexpected identifier; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 115,
+     "seconds": 5
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    intro S\n    apply Finset.sum_nonneg\n    intro T _\n    split_ifs\n    \u00b7 exact hu T\n    \u00b7 exact le_refl 0\n  rw [Johnson.inner_space_eq]\n  apply Finset.sum_nonneg\n  intro S _\n  exact mul_nonneg (hu S) (hpos S)",
+     "kernel": "LeanLoopTry.lean:557:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\nd : \u2115\nu : Johnson.Space \u03b1 d\nhu : \u2200 (S : Johnson.Slice \u03b1 d), 0 \u2264 u.ofLp S\n\u22a2 0 \u2264 \u27eau, (Johnson.disjOp d d) u\u27eb\nLeanLoopTry.lean:563:2: error: unexpected identifier; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 125,
+     "seconds": 5
+    }
+   ]
+  },
+  {
+   "name": "techT_pos",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 4,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  rw [techT_def]\n  have hd1 : (0 : \u211d) < ((d - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  have hnkd1 : (0 : \u211d) < ((n - k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  have hnd1 : (0 : \u211d) < ((n - d - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  have hk1 : (0 : \u211d) < ((k - 1).descFactorial (i - 1) : \u211d) :=\n    descFactorial_pos_real (by omega)\n  positivity",
+     "kernel": "\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 190,
+     "seconds": 7
+    }
+   ]
+  },
+  {
+   "name": "coeffA_one_neg",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 8,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "    rw [show (n - k - 1 : \u211d) = ((n - k - 1 : \u2115) : \u211d) by\n          rw [Nat.cast_sub (by omega : 1 \u2264 n - k)]]\n    rw [Nat.cast_sub (by omega : 1 \u2264 n - k)]\n  have h\u2082 : (0 : \u211d) < (n - k : \u211d) - 1 := by\n    rw [h\u2081]\n    exact_mod_cast (by omega : 1 < n - k)\n  have h\u2083 : (0 : \u211d) < (d : \u211d) := by exact_mod_cast (by omega : 0 < d)\n  have h\u2084 : (0 : \u211d) < ((n - k).choose k : \u211d) := by\n    exact_mod_cast (Nat.choose_pos (by omega : k \u2264 n - k))\n  have h\u2085 : (0 : \u211d) < (n - k : \u211d) := by linarith\n  rw [coeffA_one_eq (by omega) (by omega)]\n  have h\u2086 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) := div_pos h\u2083 h\u2085\n  have h\u2087 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) * ((n - k).choose k : \u211d) := mul_pos h\u2086 h\u2084\n  linarith",
+     "kernel": "LeanLoopTry.lean:182:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  \u2191n - \u2191k - 1\nin the target expression\n  coeffA n k d 1 < 0\n\nn k d : \u2115\nhd : 1 \u2264 d\nhdk : d < k\nh2k : 2 * k + 1 \u2264 n\n\u22a2 coeffA n k d 1 < 0\nLeanLoopTry.lean:185:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 349,
+     "seconds": 8
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    have hdn : 0 < (d : \u211d) := by exact_mod_cast (by omega : 0 < d)\n    have hnkn : (0 : \u211d) < (n - k : \u211d) := by\n      have : (n - k : \u2115) \u2265 1 := by omega\n      exact_mod_cast this\n    have hchoose : (0 : \u211d) < ((n - k).choose k : \u211d) := by\n      exact_mod_cast (Nat.choose_pos (by omega : k \u2264 n - k))\n    exact div_pos hdn hnkn |>.mul_pos hchoose\n  linarith",
+     "kernel": "LeanLoopTry.lean:185:6: error: mod_cast has type\n  n - k \u2265 1\nbut is expected to have type\n  0 < Int.subNatNat n k\nLeanLoopTry.lean:188:10: error(lean.invalidField): Invalid field notation: Field projection operates on types of the form `C ...` where C is a constant. The expression\n  div_pos hdn hnkn\nhas type\n  Real.partialOrder.toLT.1 0 (\u2191d / (\u2191n - \u2191k))\nwhich does not have the necessary form.\nLeanLoopTry.lean:189:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 193,
+     "seconds": 5
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " exact_mod_cast (by omega : 0 < d)\n  have h3 : (0 : \u211d) < (n - k : \u211d) := by\n    have : (1 : \u2115) \u2264 n - k := by omega\n    exact_mod_cast this\n  have h4 : (0 : \u211d) < ((n - k).choose k : \u211d) := by\n    exact_mod_cast (Nat.choose_pos (by omega : k \u2264 n - k))\n  have h5 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) := div_pos h2 h3\n  have h6 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) * ((n - k).choose k : \u211d) := mul_pos h5 h4\n  linarith",
+     "kernel": "LeanLoopTry.lean:182:1: error: mod_cast has type\n  0 < d\nbut is expected to have type\n  coeffA n k d 1 < 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:183:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 262,
+     "seconds": 6
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " exact_mod_cast (by omega : 0 < d)\n  have h3 : (0 : \u211d) < (n - k : \u211d) := by exact_mod_cast (by omega : 0 < n - k)\n  have h4 : (0 : \u211d) < ((n - k).choose k : \u211d) :=\n    exact_mod_cast (Nat.choose_pos (by omega : k \u2264 n - k))\n  have h5 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) := div_pos h2 h3\n  have h6 : (0 : \u211d) < (d : \u211d) / (n - k : \u211d) * ((n - k).choose k : \u211d) := mul_pos h5 h4\n  rw [h1]\n  linarith",
+     "kernel": "LeanLoopTry.lean:182:1: error: mod_cast has type\n  0 < d\nbut is expected to have type\n  coeffA n k d 1 < 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:183:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 253,
+     "seconds": 6
+    }
+   ]
+  },
+  {
+   "name": "spectral_minDegree_ineq",
+   "file": "Papers/arxiv_2407_14091/SpectralInequalities.lean",
+   "original_proof_lines": 5,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "    intro S\n    have h1 : ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) \u2264\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n      have h2 : (\u2131.minDegreeAt d : \u211d) \u2264 (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n        have h3 : \u2200 T : Finset \u03b1, T \u2208 \u2131 \u2192 (d : \u2115) \u2264 T.card := hsz T (Finset.mem_coe.mpr rfl)\n        simpa using Johnson.le_inclOp_sliceIndicator_apply h3 S\n      exact le_trans (by exact_mod_cast hdeg) h2\n    have h4 : (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S =\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131) -\n          WithLp.toLp 2 (fun _ \u21a6 ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d))) S +\n        ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) := by\n      rw [map_sub]; simp\n    linarith\n  have hmain := quadForm_disjOp_nonneg hfact\n  rw [minDegree_quadForm_eq hdk h2k hsz] at hmain\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:579:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\n\u2131 : Finset (Finset \u03b1)\nk d : \u2115\nhdk : d < k\nh2k : 2 * k \u2264 Fintype.card \u03b1\nhsz : Set.Sized k \u2191\u2131\nhdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2264 \u2131.minDegreeAt d\n\u22a2 0 \u2264\n    \u2211 j \u2208 range (d + 1),\n          (-1) ^ j * \u2191((k - j).choose (d - j)) * \u2191((Fintype.card \u03b1 - d - j).choose (d - j)) *\n              \u2191((Fintype.card \u03b1 - d - j).choose (k - d)) *\n            \u2016(Johnson.harmonicProj k j) (Johnson.sliceIndicator k \u2131)\u2016 ^ 2 -\n        2 * \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) * \u2191((Fintype.card \u03b1 - d).choose d) * \u2191(k.choose d) * \u2191(#\u2131) +\n      \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) ^ 2 * \u2191((Fintype.card \u03b1).choose d) *\n        \u2191((Fintype.card \u03b1 - d).choose d)\nLeanLoopTry.lean:592:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 495,
+     "seconds": 20
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    intro S\n    have h1 : ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) \u2264\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n      have h2 : (\u2131.minDegreeAt d : \u211d) \u2264 (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n        have h3 : \u2200 T : Finset \u03b1, T \u2208 \u2131 \u2192 (d : \u2115) \u2264 T.card := hsz T (Finset.mem_coe.mpr rfl)\n        simpa using Johnson.le_inclOp_sliceIndicator_apply h3 S\n      exact le_trans (by exact_mod_cast hdeg) h2\n    have h4 : (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S =\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131) -\n          WithLp.toLp 2 (fun _ \u21a6 ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d))) S +\n        ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) := by\n      simp\n    linarith\n  have hmain := quadForm_disjOp_nonneg hfact\n  rw [minDegree_quadForm_eq hdk h2k hsz] at hmain\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:579:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\n\u2131 : Finset (Finset \u03b1)\nk d : \u2115\nhdk : d < k\nh2k : 2 * k \u2264 Fintype.card \u03b1\nhsz : Set.Sized k \u2191\u2131\nhdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2264 \u2131.minDegreeAt d\n\u22a2 0 \u2264\n    \u2211 j \u2208 range (d + 1),\n          (-1) ^ j * \u2191((k - j).choose (d - j)) * \u2191((Fintype.card \u03b1 - d - j).choose (d - j)) *\n              \u2191((Fintype.card \u03b1 - d - j).choose (k - d)) *\n            \u2016(Johnson.harmonicProj k j) (Johnson.sliceIndicator k \u2131)\u2016 ^ 2 -\n        2 * \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) * \u2191((Fintype.card \u03b1 - d).choose d) * \u2191(k.choose d) * \u2191(#\u2131) +\n      \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) ^ 2 * \u2191((Fintype.card \u03b1).choose d) *\n        \u2191((Fintype.card \u03b1 - d).choose d)\nLeanLoopTry.lean:592:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 404,
+     "seconds": 11
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    intro S\n    have h3 : \u2200 T : Finset \u03b1, T \u2208 \u2131 \u2192 (d : \u2115) \u2264 T.card := hsz T (Finset.mem_coe.mpr rfl)\n    have h2 : (\u2131.minDegreeAt d : \u211d) \u2264 (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n      simpa using Johnson.le_inclOp_sliceIndicator_apply h3 S\n    have h1 : ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) \u2264\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S :=\n      le_trans (by exact_mod_cast hdeg) h2\n    have h4 : (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S =\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131) -\n          WithLp.toLp 2 (fun _ \u21a6 ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d))) S +\n        ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) := by\n      simp\n    linarith\n  have hmain := quadForm_disjOp_nonneg hfact\n  rw [minDegree_quadForm_eq hdk h2k hsz] at hmain\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:579:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\n\u2131 : Finset (Finset \u03b1)\nk d : \u2115\nhdk : d < k\nh2k : 2 * k \u2264 Fintype.card \u03b1\nhsz : Set.Sized k \u2191\u2131\nhdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2264 \u2131.minDegreeAt d\n\u22a2 0 \u2264\n    \u2211 j \u2208 range (d + 1),\n          (-1) ^ j * \u2191((k - j).choose (d - j)) * \u2191((Fintype.card \u03b1 - d - j).choose (d - j)) *\n              \u2191((Fintype.card \u03b1 - d - j).choose (k - d)) *\n            \u2016(Johnson.harmonicProj k j) (Johnson.sliceIndicator k \u2131)\u2016 ^ 2 -\n        2 * \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) * \u2191((Fintype.card \u03b1 - d).choose d) * \u2191(k.choose d) * \u2191(#\u2131) +\n      \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) ^ 2 * \u2191((Fintype.card \u03b1).choose d) *\n        \u2191((Fintype.card \u03b1 - d).choose d)\nLeanLoopTry.lean:592:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 398,
+     "seconds": 10
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    intro S\n    have h3 : \u2200 T : Finset \u03b1, T \u2208 \u2131 \u2192 (d : \u2115) \u2264 T.card := hsz T (Finset.mem_coe.mpr rfl)\n    have h2 : (\u2131.minDegreeAt d : \u211d) \u2264 (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S := by\n      simpa using Johnson.le_inclOp_sliceIndicator_apply h3 S\n    have h1 : ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) \u2264\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S :=\n      le_trans (by exact_mod_cast hdeg) h2\n    have h4 : (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131)) S =\n        (Johnson.inclOp d k (Johnson.sliceIndicator k \u2131) -\n          WithLp.toLp 2 (fun _ \u21a6 ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d))) S +\n        ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) := by\n      simp\n    linarith\n  have hmain := quadForm_disjOp_nonneg hfact\n  rw [minDegree_quadForm_eq hdk h2k hsz] at hmain\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:579:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\n\u03b1 : Type u_1\ninst\u271d\u00b9 : Fintype \u03b1\ninst\u271d : DecidableEq \u03b1\n\u2131 : Finset (Finset \u03b1)\nk d : \u2115\nhdk : d < k\nh2k : 2 * k \u2264 Fintype.card \u03b1\nhsz : Set.Sized k \u2191\u2131\nhdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2264 \u2131.minDegreeAt d\n\u22a2 0 \u2264\n    \u2211 j \u2208 range (d + 1),\n          (-1) ^ j * \u2191((k - j).choose (d - j)) * \u2191((Fintype.card \u03b1 - d - j).choose (d - j)) *\n              \u2191((Fintype.card \u03b1 - d - j).choose (k - d)) *\n            \u2016(Johnson.harmonicProj k j) (Johnson.sliceIndicator k \u2131)\u2016 ^ 2 -\n        2 * \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) * \u2191((Fintype.card \u03b1 - d).choose d) * \u2191(k.choose d) * \u2191(#\u2131) +\n      \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) ^ 2 * \u2191((Fintype.card \u03b1).choose d) *\n        \u2191((Fintype.card \u03b1 - d).choose d)\nLeanLoopTry.lean:592:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 398,
+     "seconds": 10
+    }
+   ]
+  },
+  {
+   "name": "techT_lt_techS",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 6,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "    have h1 : techS k i n \u2264 1 := techS_le_one (by omega) (by omega) (by omega)\n    have h2 : techS d i n < techS k i n := techS_lt_techS hi hid hdk (by omega)\n    have h3 : 0 < techS d i n := techS_pos (by omega) (by omega) (by omega)\n    linarith\n  have hsd : 0 \u2264 techS d i n := by\n    have h1 : 0 < techS d i n := techS_pos (by omega) (by omega) (by omega)\n    linarith\n  have hsq : (techS d i n) ^ 2 < techS d i n := by\n    nlinith\n  have hmain : (techS d i n) ^ 2 / techS k i n < techS k i n := by\n    rw [div_lt_iff\u2080 (techS_pos (by omega) (by omega) (by omega))]\n    nlinith\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:155:4: error: linarith failed to find a contradiction\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\nh1 : techS k i n \u2264 1\nh2 : techS d i n < techS k i n\nh3 : 0 < techS d i n\na\u271d : techS k i n \u2264 techT k d i n\n\u22a2 False\nfailed\nLeanLoopTry.lean:156:2: error: unexpected token 'have'; expected command\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 271,
+     "seconds": 7
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    nlinith\n  have hmain : (techS d i n) ^ 2 / techS k i n < techS k i n := by\n    rw [div_lt_iff\u2080 h4]\n    nlinith\n  rw [techT_eq_sq_div]\n  exact hmain",
+     "kernel": "LeanLoopTry.lean:152:5: error: unknown tactic\nLeanLoopTry.lean:151:35: error: unsolved goals\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\n\u22a2 techT k d i n < techS k i n\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 218,
+     "seconds": 6
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    nlinith\n  have h6 : (techS d i n) ^ 2 < techS k i n := by\n    nlinith\n  have h7 : (techS d i n) ^ 2 / techS k i n < techS k i n := by\n    rw [div_lt_iff\u2080 h4]\n    nlinith\n  rw [techT_eq_sq_div]\n  exact h7",
+     "kernel": "LeanLoopTry.lean:152:5: error: unknown tactic\nLeanLoopTry.lean:151:35: error: unsolved goals\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\n\u22a2 techT k d i n < techS k i n\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 247,
+     "seconds": 6
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "      nlinith\n    have h6 : (techS d i n) ^ 2 < techS k i n := by\n      nlinith\n    have h7 : (techS d i n) ^ 2 / techS k i n < techS k i n := by\n      rw [div_lt_iff\u2080 h4]\n      nlinith\n    rw [techT_eq_sq_div]\n    exact h7",
+     "kernel": "LeanLoopTry.lean:152:7: error: unknown tactic\nLeanLoopTry.lean:151:35: error: unsolved goals\nk d i n : \u2115\nhi : 2 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k \u2264 n\n\u22a2 techT k d i n < techS k i n\n[1s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 247,
+     "seconds": 6
+    }
+   ]
+  },
+  {
+   "name": "coeffB_one_neg",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 10,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [coeffB, pow_one]\n  have h2d : 2 * d \u2264 n - 1 := by\n    have : 2 * d < 2 * k := by omega\n    omega\n  have h1 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_self (d - 1)\n  have h2 : (0 : \u211d) < ((n - d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d - 1 \u2264 n - d - 1)\n  have h3 : (0 : \u211d) < ((n - d - 1).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d - 1)\n  have h4 : (-1 : \u211d) < 0 := by norm_num\n  have h5 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) :=\n    mul_pos h1 h2\n  have h6 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d) := mul_pos h5 h3\n  have h7 : (-1 : \u211d) * (((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d)) < 0 := by\n    rw [zero_mul]\n    exact mul_lt_of_neg_left h4 h6\n  convert h7 using 1\n  ring",
+     "kernel": "LeanLoopTry.lean:198:4: error: mod_cast has type\n  (d - 1).choose (d - 1) = 1\nbut is expected to have type\n  0 < (d - 1).choose (d - 1)\nLeanLoopTry.lean:210:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  0 * ?a\nin the target expression\n  -1 * (\u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (k - d))) < 0\n\nn k d : \u2115\nhd : 1 \u2264 d\nhdk : d < k\nh2k : 2 * k + 1 \u2264 n\nh2d : 2 * d \u2264 n - 1\nh1 : 0 < \u2191((d - 1).choose (d - 1))\nh2 : 0 < \u2191((n - d - 1).choose (d - 1))\nh3 : 0 < \u2191((n - d - 1).choose (k - d))\nh4 : -1 < 0\nh5 : 0 < \u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (d - 1))\nh6 : 0 < \u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (k - d))\n\u22a2 -1 * (\u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (k - d))) < 0\nTry this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\nLeanLoopTry.lean:192:26: error: unsolved goals\nn k d : \u2115\nhd : 1 \u2264 d\nhdk : d < k\nh2k : 2 * k + 1 \u2264 n\nh2d : 2 * d \u2264 n - 1\nh1 : 0 < \u2191((d - 1).choose (d - 1))\nh2 : 0 < \u2191((n - d - 1).choose (d - 1))\nh3 : 0 < \u2191((n - d - 1).choose (k - d))\nh4 : -1 < 0\nh5 : 0 < \u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1).choose (d - 1))\nh6 : 0 < \u2191((d - 1).choose (d - 1)) * \u2191((n - d - 1)",
+     "finish": "stop",
+     "tokens": 515,
+     "seconds": 10
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have h1 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_self (d - 1)\n  have h2 : (0 : \u211d) < ((n - d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d - 1 \u2264 n - d - 1)\n  have h3 : (0 : \u211d) < ((n - d - 1).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d - 1)\n  have h4 : (-1 : \u211d) < 0 := by norm_num\n  have h5 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) :=\n    mul_pos h1 h2\n  have h6 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d) := mul_pos h5 h3\n  have h7 : (-1 : \u211d) * (((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d)) < 0 := by\n    rw [zero_mul]\n    exact mul_lt_of_neg_left h4 h6\n  convert h7 using 1\n  ring",
+     "kernel": "LeanLoopTry.lean:193:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 -1\n  a \u2265 1\n  a - b \u2264 -1\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191n\nLeanLoopTry.lean:194:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 438,
+     "seconds": 9
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    have : 2 * d < 2 * k := by omega\n    omega\n  have h1 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_self (d - 1)\n  have h2 : (0 : \u211d) < ((n - d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d - 1 \u2264 n - d - 1)\n  have h3 : (0 : \u211d) < ((n - d - 1).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d - 1)\n  have h4 : (-1 : \u211d) < 0 := by norm_num\n  have h5 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) :=\n    mul_pos h1 h2\n  have h6 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d) := mul_pos h5 h3\n  have h7 : (-1 : \u211d) * (((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d)) < 0 :=\n    mul_neg_of_neg_of_pos h4 h6\n  convert h7 using 1\n  ring",
+     "kernel": "LeanLoopTry.lean:194:4: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 -1\n  a \u2265 1\n  a - b \u2264 -1\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191n\nLeanLoopTry.lean:195:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 448,
+     "seconds": 9
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    have : 2 * d < 2 * k := by omega\n    omega\n  have h1 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_self (d - 1)\n  have h2 : (0 : \u211d) < ((n - d - 1).choose (d - 1) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d - 1 \u2264 n - d - 1)\n  have h3 : (0 : \u211d) < ((n - d - 1).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d - 1)\n  have h4 : (-1 : \u211d) < 0 := by norm_num\n  have h5 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) :=\n    mul_pos h1 h2\n  have h6 : (0 : \u211d) < ((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d) := mul_pos h5 h3\n  have h7 : (-1 : \u211d) * (((d - 1).choose (d - 1) : \u211d) * ((n - d - 1).choose (d - 1) : \u211d) *\n      ((n - d - 1).choose (k - d) : \u211d)) < 0 :=\n    mul_neg_of_neg_of_pos h4 h6\n  convert h7 using 1\n  ring",
+     "kernel": "LeanLoopTry.lean:194:4: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 -1\n  a \u2265 1\n  a - b \u2264 -1\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191n\nLeanLoopTry.lean:195:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 448,
+     "seconds": 9
+    }
+   ]
+  },
+  {
+   "name": "techS_succ_div_techS_le_one",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 6,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "    have h\u2081 : (n - k - i + 1 : \u2115) \u2264 (n - k : \u2115) := by\n      have : i \u2265 1 := hi\n      omega\n    exact_mod_cast h\u2081\n  exact_mod_cast hmono",
+     "kernel": "LeanLoopTry.lean:199:4: error: mod_cast has type\n  n - k - i + 1 \u2264 n - k\nbut is expected to have type\n  techS k i (n + 1) / techS k i n \u2264 1\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLE \u21a6 2\nLeanLoopTry.lean:200:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 101,
+     "seconds": 6
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    have : 0 < n - k := by omega\n    exact_mod_cast this\n  rw [div_le_one hnk]\n  have : (n - k - i + 1 : \u2115) \u2264 (n - k : \u2115) := by omega\n  exact_mod_cast this",
+     "kernel": "LeanLoopTry.lean:197:4: error: mod_cast has type\n  0 < n - k\nbut is expected to have type\n  techS k i (n + 1) / techS k i n \u2264 1\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLE \u21a6 2\nLeanLoopTry.lean:198:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 170,
+     "seconds": 5
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    have : 0 < n - k := by omega\n    exact_mod_cast this\n  rw [div_le_one hnk]\n  have : (n - k - i + 1 : \u2115) \u2264 (n - k : \u2115) := by\n    have : 1 \u2264 i := hi\n    omega\n  exact_mod_cast this",
+     "kernel": "LeanLoopTry.lean:197:4: error: mod_cast has type\n  0 < n - k\nbut is expected to have type\n  techS k i (n + 1) / techS k i n \u2264 1\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLE \u21a6 2\nLeanLoopTry.lean:198:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 100,
+     "seconds": 4
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    have : 0 < n - k := by omega\n    exact_mod_cast this\n  rw [techS_succ_div_techS hi hik hn]\n  rw [div_le_one hnk_pos]\n  have hcast : ((n - k - i + 1 : \u2115) : \u211d) \u2264 ((n - k : \u2115) : \u211d) := by\n    exact_mod_cast (by omega : n - k - i + 1 \u2264 n - k)\n  exact hcast",
+     "kernel": "LeanLoopTry.lean:197:4: error: mod_cast has type\n  0 < n - k\nbut is expected to have type\n  techS k i (n + 1) / techS k i n \u2264 1\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLE \u21a6 2\nLeanLoopTry.lean:198:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 136,
+     "seconds": 4
+    }
+   ]
+  },
+  {
+   "name": "coeffB_zero_pos",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 8,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "    exact_mod_cast Nat.choose_pos (by omega : d \u2264 k)\n  have hc2 : (0 : \u211d) < ((n - d).choose d : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d \u2264 n - d)\n  have hc3 : (0 : \u211d) < ((n - d).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d)\n  have hprod : 0 < ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) *\n      ((n - d).choose (k - d) : \u211d) := mul_pos (mul_pos hc1 hc2) hc3\n  simp only [pow_zero, Nat.cast_one, one_mul]\n  exact hprod",
+     "kernel": "LeanLoopTry.lean:206:4: error: mod_cast has type\n  (0 : \u2115) < k.choose d\nbut is expected to have type\n  (0 : \u211d) < coeffB n k d 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:207:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 222,
+     "seconds": 8
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    exact_mod_cast Nat.choose_pos (by omega : d \u2264 k)\n  have hc2 : (0 : \u211d) < ((n - d).choose d : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d \u2264 n - d)\n  have hc3 : (0 : \u211d) < ((n - d).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d)\n  have hprod : (0 : \u211d) < ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) *\n      ((n - d).choose (k - d) : \u211d) := mul_pos (mul_pos hc1 hc2) hc3\n  have hzero : ((0 : \u2115) : \u211d) = 0 := by simp\n  have hpow : (-1 : \u211d) ^ 0 = 1 := by norm_num\n  simp only [hzero, hpow, Nat.cast_one, one_mul]\n  exact hprod",
+     "kernel": "LeanLoopTry.lean:206:4: error: mod_cast has type\n  (0 : \u2115) < k.choose d\nbut is expected to have type\n  (0 : \u211d) < coeffB n k d 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:207:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 262,
+     "seconds": 7
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    exact_mod_cast Nat.choose_pos (by omega : d \u2264 k)\n  have hc2 : (0 : \u211d) < ((n - d).choose d : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : d \u2264 n - d)\n  have hc3 : (0 : \u211d) < ((n - d).choose (k - d) : \u211d) := by\n    exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d)\n  have hprod : (0 : \u211d) < ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) *\n      ((n - d).choose (k - d) : \u211d) := mul_pos (mul_pos hc1 hc2) hc3\n  have hzero : ((0 : \u2115) : \u211d) = 0 := by simp\n  have hpow : (-1 : \u211d) ^ 0 = 1 := by norm_num\n  simp only [hzero, hpow, Nat.cast_one, one_mul]\n  exact hprod",
+     "kernel": "LeanLoopTry.lean:206:4: error: mod_cast has type\n  (0 : \u2115) < k.choose d\nbut is expected to have type\n  (0 : \u211d) < coeffB n k d 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:207:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 269,
+     "seconds": 7
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "      exact_mod_cast Nat.choose_pos (by omega : d \u2264 k)\n    have hc2 : (0 : \u211d) < ((n - d).choose d : \u211d) := by\n      exact_mod_cast Nat.choose_pos (by omega : d \u2264 n - d)\n    have hc3 : (0 : \u211d) < ((n - d).choose (k - d) : \u211d) := by\n      exact_mod_cast Nat.choose_pos (by omega : k - d \u2264 n - d)\n    have hprod : (0 : \u211d) < ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) *\n        ((n - d).choose (k - d) : \u211d) := mul_pos (mul_pos hc1 hc2) hc3\n    have hzero : ((0 : \u2115) : \u211d) = 0 := by simp\n    have hpow : (-1 : \u211d) ^ 0 = 1 := by norm_num\n    have h1 : (-1 : \u211d) ^ 0 * ((k : \u2115).choose d : \u211d) = ((k : \u2115).choose d : \u211d) := by\n      rw [hpow]; ring\n    have h2 : (-1 : \u211d) ^ 0 * ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) =\n        ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) := by rw [h1]\n    have h3 : (-1 : \u211d) ^ 0 * ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) *\n        ((n - d).choose (k - d) : \u211d) =\n        ((k : \u2115).choose d : \u211d) * ((n - d).choose d : \u211d) * ((n - d).choose (k - d) : \u211d) := by\n      rw [h2]\n    rw [coeffB, hzero, h3]\n    exact hprod",
+     "kernel": "LeanLoopTry.lean:206:6: error: mod_cast has type\n  (0 : \u2115) < k.choose d\nbut is expected to have type\n  (0 : \u211d) < coeffB n k d 0\n\nNote: The following definitions were not unfolded because their definition is not exposed:\n  Real.instLT \u21a6 2\nLeanLoopTry.lean:207:4: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 471,
+     "seconds": 10
+    }
+   ]
+  },
+  {
+   "name": "tech_expr_rewrite",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 4,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  have hSk : 0 < techS k i n := techS_pos hi hik hn\n  have hSd : 0 < techS d i n := techS_pos hi (by omega) (by omega)\n  rw [techT_eq_sq_div]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:275:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\n  a - e \u2265 1\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nLeanLoopTry.lean:275:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  c - 2*e \u2264 -1\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 198,
+     "seconds": 8
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  have hSk : 0 < techS k i n := techS_pos hi hik hn\n  have hSd : 0 < techS d i n := techS_pos hi (by omega) (by omega)\n  have h1 : (techS d i n : \u211d) \u2260 0 := ne_of_gt hSd\n  have h2 : (techS k i n : \u211d) \u2260 0 := ne_of_gt hSk\n  rw [techT_eq_sq_div]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:275:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\n  a - e \u2265 1\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nLeanLoopTry.lean:275:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  c - 2*e \u2264 -1\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 121,
+     "seconds": 4
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "  have hSk : 0 < techS k i n := techS_pos hi hik hn\n  have hSd : 0 < techS d i n := techS_pos hi (by omega) (by omega)\n  have h1 : (techS d i n : \u211d) \u2260 0 := ne_of_gt hSd\n  have h2 : (techS k i n : \u211d) \u2260 0 := ne_of_gt hSk\n  rw [techT_eq_sq_div, techS_def, techS_def]\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:275:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\n  a - e \u2265 1\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nLeanLoopTry.lean:275:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  c - 2*e \u2264 -1\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nTry this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\nLeanLoopTry.lean:273:83: error: unsolved goals\nk d i n : \u2115\nhi : 1 \u2264 i\nhik : i \u2264 k\nhn : 2 * k \u2264 n\nhSk : 0 < techS k i n\nhSd : 0 < techS d i n\nh1 : techS d i n \u2260 0\nh2 : techS k i n \u2260 0\n\u22a2 \u2191k * \u2191((k - 1).descFactorial (i - 1)) ^ 2 * (\u2191((k - 1).descFactorial (i - 1)))\u207b\u00b9 *\n        (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 -\n      \u2191((n - k - 1).descFactorial (i - 1)) ^ 2 * \u2191d * \u2191((d - 1).descFactorial (i - 1)) ^ 2 *\n            (\u2191((n - d - 1).descFactorial (i - 1)))\u207b\u00b9 ^ 2 *\n          (\u2191((k - 1).descFactorial (i - 1)))\u207b\u00b9 *\n        (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 =\n    \u2191k * \u2191((k - 1).descFactorial (i - 1)) * (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 +\n          \u2191((k - 1).descFactorial (i - 1)) * \u2191((n - k - 1).descFactorial (i - 1)",
+     "finish": "stop",
+     "tokens": 129,
+     "seconds": 4
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  have hSk : 0 < techS k i n := techS_pos hi hik hn\n  have hSd : 0 < techS d i n := techS_pos hi (by omega) (by omega)\n  have h1 : (techS d i n : \u211d) \u2260 0 := ne_of_gt hSd\n  have h2 : (techS k i n : \u211d) \u2260 0 := ne_of_gt hSk\n  rw [techT_eq_sq_div, techS_def, techS_def]\n  field_simp\n  ring_nf\n  field_simp\n  ring",
+     "kernel": "LeanLoopTry.lean:275:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\n  a - e \u2265 1\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nLeanLoopTry.lean:275:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  c - 2*e \u2264 -1\n  b \u2265 0\n  2*b - c \u2264 0\n  a \u2265 1\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191k\n c := \u2191n\n e := \u2191d\nTry this:\n  [apply] ring_nf\n  \n  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.\n    \n  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.\nLeanLoopTry.lean:273:83: error: unsolved goals\nk d i n : \u2115\nhi : 1 \u2264 i\nhik : i \u2264 k\nhn : 2 * k \u2264 n\nhSk : 0 < techS k i n\nhSd : 0 < techS d i n\nh1 : techS d i n \u2260 0\nh2 : techS k i n \u2260 0\n\u22a2 \u2191k * \u2191((k - 1).descFactorial (i - 1)) ^ 2 * (\u2191((k - 1).descFactorial (i - 1)))\u207b\u00b9 *\n        (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 -\n      \u2191((n - k - 1).descFactorial (i - 1)) ^ 2 * \u2191d * \u2191((d - 1).descFactorial (i - 1)) ^ 2 *\n            (\u2191((n - d - 1).descFactorial (i - 1)))\u207b\u00b9 ^ 2 *\n          (\u2191((k - 1).descFactorial (i - 1)))\u207b\u00b9 *\n        (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 =\n    \u2191k * \u2191((k - 1).descFactorial (i - 1)) ^ 2 * (\u2191((k - 1).descFactorial (i - 1)))\u207b\u00b9 *\n            (\u2191((n - k - 1).descFactorial (i - 1)))\u207b\u00b9 +\n          \u2191((k - 1).descF",
+     "finish": "stop",
+     "tokens": 138,
+     "seconds": 4
+    }
+   ]
+  },
+  {
+   "name": "exists_starAt_card_le_choose_of_sized_intersecting",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 4,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  by_contra! hcon\n  have hdeg : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) < \u2131.minDegreeAt d := by\n    refine Finset.lt_minDegreeAt_of_forall_lt_card_starAt (by omega : d \u2264 Fintype.card \u03b1) ?_\n    intro S hSd hSstar\n    exact Nat.lt_of_le_of_lt (Finset.card_le_card hSstar) (hcon S hSd)\n  exact (quadratic_intersecting_lt_minDegree hd hdk hn hsz hint hdeg).ne' hcon",
+     "kernel": "LeanLoopTry.lean:827:11: error(lean.unknownIdentifier): Unknown constant `Finset.lt_minDegreeAt_of_forall_lt_card_starAt`\nLeanLoopTry.lean:828:10: error: No goals to be solved\nLeanLoopTry.lean:830:74: error: Application type mismatch: The argument\n  hcon\nhas type\n  \u2200 (S : Finset \u03b1), #S = d \u2192 (Fintype.card \u03b1 - d - 1).choose (k - d - 1) < #(\u2131.starAt S)\nbut is expected to have type\n  (\u2191(#\u2131) - \u2191((Fintype.card \u03b1 - 1).choose (k - 1))) *\n      (\u2191(#\u2131) - \u2191((Fintype.card \u03b1 - d - 1).choose (k - d - 1)) * (\u2191((Fintype.card \u03b1).choose d) / \u2191(k.choose d))) =\n    0\nin the application\n  LT.lt.ne' (quadratic_intersecting_lt_minDegree hd hdk hn hsz hint hdeg) hcon\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 315,
+     "seconds": 20
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    refine Finset.lt_minDegreeAt_of_forall_lt_card_starAt (by omega : d \u2264 Fintype.card \u03b1) ?_\n    intro S hSd hSstar\n    have hcard : #(\u2131.starAt S) \u2264 (Fintype.card \u03b1 - d - 1).choose (k - d - 1) :=\n      hcon S hSd\n    exact Nat.lt_of_lt_of_le (hSstar \u25b8 Finset.card_pos.mpr \u27e8S, Finset.mem_starAt.mpr \u27e8hSd, Finset.mem_univ S, by simp\u27e9\u27e9) hcard\n  exact (quadratic_intersecting_lt_minDegree hd hdk hn hsz hint hdeg).ne' hcon",
+     "kernel": "LeanLoopTry.lean:825:11: error(lean.unknownIdentifier): Unknown constant `Finset.lt_minDegreeAt_of_forall_lt_card_starAt`\nLeanLoopTry.lean:826:10: error: No goals to be solved\nLeanLoopTry.lean:830:2: error: unexpected identifier; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 208,
+     "seconds": 9
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    refine Finset.lt_minDegreeAt_of_forall_lt_card_starAt (by omega : d \u2264 Fintype.card \u03b1) ?_\n    intro S hSd hSstar\n    have hcard : #(\u2131.starAt S) \u2264 (Fintype.card \u03b1 - d - 1).choose (k - d - 1) :=\n      hcon S hSd\n    have hne : \u2131.starAt S \u2260 \u2205 := by\n      intro h\n      rw [h] at hSstar\n      simp at hSstar\n    have hpos : 0 < #(\u2131.starAt S) := Finset.card_pos.mpr hne\n    omega\n  exact (quadratic_intersecting_lt_minDegree hd hdk hn hsz hint hdeg).ne' hcon",
+     "kernel": "LeanLoopTry.lean:825:11: error(lean.unknownIdentifier): Unknown constant `Finset.lt_minDegreeAt_of_forall_lt_card_starAt`\nLeanLoopTry.lean:826:10: error: No goals to be solved\nLeanLoopTry.lean:835:2: error: unexpected identifier; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 223,
+     "seconds": 9
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " exact_mod_cast Nat.choose_pos hdk.le\n  have hdc_real :\n      ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) *\n          (((Fintype.card \u03b1).choose d : \u211d) / (k.choose d : \u211d)) <\n        (#\u2131 : \u211d) := by\n    have hnat_r :\n        ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) * ((Fintype.card \u03b1).choose d : \u211d) <\n          (k.choose d : \u211d) * (#\u2131 : \u211d) := by\n      exact_mod_cast hdc_nat\n    rw [mul_div_assoc', div_lt_iff\u2080 hkd_pos]\n    linarith\n  have hekr_nat : #\u2131 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Finset.card_le_choose_pred_of_sized_intersecting (by omega : 1 \u2264 k)\n      (by omega : 2 * k \u2264 Fintype.card \u03b1) hsz hint\n  have hekr_real : (#\u2131 : \u211d) \u2264 ((Fintype.card \u03b1 - 1).choose (k - 1) : \u211d) := by\n    exact_mod_cast hekr_nat\n  have hfactor_le :\n      ((#\u2131 : \u211d) - ((Fintype.card \u03b1 - 1).choose (k - 1) : \u211d)) *\n          ((#\u2131 : \u211d) - ((Fintype.card \u03b1 - d - 1).choose (k - d - 1) : \u211d) *\n            (((Fintype.card \u03b1).choose d : \u211d) / (k.choose d : \u211d))) \u2264\n        0 :=\n    mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hekr_real) (sub_nonneg.mpr hdc_real.le)\n  linarith",
+     "kernel": "LeanLoopTry.lean:825:1: error: mod_cast has type\n  0 < k.choose d\nbut is expected to have type\n  \u2203 S, #S = d \u2227 #(\u2131.starAt S) \u2264 (Fintype.card \u03b1 - d - 1).choose (k - d - 1)\nLeanLoopTry.lean:826:2: error: unexpected token 'have'; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 684,
+     "seconds": 17
+    }
+   ]
+  },
+  {
+   "name": "techS_succ_i",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 8,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  rw [techS_def, techS_def]\n  have hnum_ne : ((k - 1).descFactorial (i - 1) : \u211d) \u2260 0 :=\n    ne_of_gt (descFactorial_pos_real (by omega))\n  have hden1_ne : ((n - k - 1).descFactorial (i - 1) : \u211d) \u2260 0 :=\n    ne_of_gt (descFactorial_pos_real (by omega))\n  have hden2_ne : ((n - k - 1).descFactorial i : \u211d) \u2260 0 :=\n    ne_of_gt (descFactorial_pos_real (by omega))\n  have hnk_sub_pos : (0 : \u211d) < ((n - k - i : \u2115) : \u211d) := by\n    have : 0 < n - k - i := by omega\n    positivity\n  have hrec : (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1) := by\n    have h0 := Nat.succ_descFactorial (k - 1) (i - 1)\n    have h1 : k - 1 - (i - 1) = k - i := by omega\n    have h2 : (k - 1) + 1 = k := by omega\n    rw [h1, h2] at h0\n    rw [h0]\n    ring\n  have hrecR : ((k - i : \u2115) : \u211d) * ((n - k - 1).descFactorial i : \u211d) =\n      ((n - k - i : \u2115) : \u211d) * ((k - 1).descFactorial (i - 1) : \u211d) := by\n    exact_mod_cast hrec\n  field_simp\n  linarith",
+     "kernel": "LeanLoopTry.lean:296:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  k - 1 - (i - 1)\nin the target expression\n  (k - 1 + 1 - (i - 1)) * (k - 1 + 1).descFactorial (i - 1) = (k - 1 + 1) * (k - 1).descFactorial (i - 1)\n\nk i n : \u2115\nhi : 1 \u2264 i\nhik : i < k\nhn : 2 * k \u2264 n\nhnum_ne : \u2191((k - 1).descFactorial (i - 1)) \u2260 0\nhden1_ne : \u2191((n - k - 1).descFactorial (i - 1)) \u2260 0\nhden2_ne : \u2191((n - k - 1).descFactorial i) \u2260 0\nhnk_sub_pos : 0 < \u2191(n - k - i)\nh0 : (k - 1 + 1 - (i - 1)) * (k - 1 + 1).descFactorial (i - 1) = (k - 1 + 1) * (k - 1).descFactorial (i - 1)\nh1 : k - 1 - (i - 1) = k - i\nh2 : k - 1 + 1 = k\n\u22a2 (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1)\nLeanLoopTry.lean:303:2: error: linarith failed to find a contradiction\ncase h1\nk i n : \u2115\nhi : 1 \u2264 i\nhik : i < k\nhn : 2 * k \u2264 n\nhnum_ne : \u2191((k - 1).descFactorial (i - 1)) \u2260 0\nhden1_ne : \u2191((n - k - 1).descFactorial (i - 1)) \u2260 0\nhden2_ne : \u2191((n - k - 1).descFactorial i) \u2260 0\nhnk_sub_pos : 0 < \u2191(n - k - i)\nhrec : (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1)\nhrecR : \u2191(k - i) * \u2191((n - k - 1).descFactorial i) = \u2191(n - k - i) * \u2191((k - 1).descFactorial (i - 1))\na\u271d :\n  \u2191((k - 1).descFactorial (i + 1 - 1)) * \u2191((n - k - 1).descFactorial (i - 1)) * \u2191(n - k - i) /\n      \u2191((n - k - 1).descFactorial (i + 1 - 1)) <\n    \u2191((k - 1).descFactorial (i - 1)) * \u2191(k - i)\n\u22a2 False\nfailed\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 508,
+     "seconds": 11
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    have : 0 < n - k - i := by omega\n    positivity\n  have hrec : (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1) := by\n    have h0 := Nat.succ_descFactorial (k - 1) (i - 1)\n    have h1 : k - 1 - (i - 1) = k - i := by omega\n    have h2 : (k - 1) + 1 = k := by omega\n    rw [h1, h2] at h0\n    rw [h0]\n    ring\n  have hrecR : ((k - i : \u2115) : \u211d) * ((n - k - 1).descFactorial i : \u211d) =\n      ((n - k - i : \u2115) : \u211d) * ((k - 1).descFactorial (i - 1) : \u211d) := by\n    exact_mod_cast hrec\n  rw [div_eq_iff hden2_ne, div_eq_iff hden1_ne]\n  nlinarith",
+     "kernel": "LeanLoopTry.lean:283:4: error: not a positivity goal\nLeanLoopTry.lean:284:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 438,
+     "seconds": 10
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    have : 0 < n - k - i := by omega\n    positivity\n  have hrec : (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1) := by\n    have h0 := Nat.succ_descFactorial (k - 1) (i - 1)\n    have h1 : k - 1 - (i - 1) = k - i := by omega\n    have h2 : (k - 1) + 1 = k := by omega\n    rw [h1, h2] at h0\n    rw [h0]\n    ring\n  have hrecR : ((k - i : \u2115) : \u211d) * ((n - k - 1).descFactorial i : \u211d) =\n      ((n - k - i : \u2115) : \u211d) * ((k - 1).descFactorial (i - 1) : \u211d) := by\n    exact_mod_cast hrec\n  rw [div_eq_iff hden2_ne, div_eq_iff hden1_ne]\n  nlinarith [mul_self_nonneg ((k - 1).descFactorial (i - 1) : \u211d)]",
+     "kernel": "LeanLoopTry.lean:283:4: error: not a positivity goal\nLeanLoopTry.lean:284:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 461,
+     "seconds": 10
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    have : 0 < n - k - i := by omega\n    positivity\n  have hrec : (k - i) * (n - k - 1).descFactorial i = (n - k - i) * (k - 1).descFactorial (i - 1) := by\n    have h0 := Nat.succ_descFactorial (k - 1) (i - 1)\n    have h1 : k - 1 - (i - 1) = k - i := by omega\n    have h2 : (k - 1) + 1 = k := by omega\n    rw [h1, h2] at h0\n    rw [h0]\n    ring\n  have hrecR : ((k - i : \u2115) : \u211d) * ((n - k - 1).descFactorial i : \u211d) =\n      ((n - k - i : \u2115) : \u211d) * ((k - 1).descFactorial (i - 1) : \u211d) := by\n    exact_mod_cast hrec\n  field_simp\n  nlinarith [mul_self_nonneg ((k - 1).descFactorial (i - 1) : \u211d)]",
+     "kernel": "LeanLoopTry.lean:283:4: error: not a positivity goal\nLeanLoopTry.lean:284:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 446,
+     "seconds": 10
+    }
+   ]
+  },
+  {
+   "name": "minDegreeAt_le_choose_of_sized_intersecting_fin",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  haveI := Fintype.ofEquiv (Fin n) (Equiv.refl (Fin n))\n  simpa using\n    minDegreeAt_le_choose_of_sized_intersecting (\u03b1 := Fin n) hd hdk hn hsz hint",
+     "kernel": "LeanLoopTry.lean:835:2: warning: Try this: \n  haveI\u0335\n\nThe goal is a proposition, so `have` is preferred over `haveI`.\nThe difference between `have` and `haveI` is that `haveI` inlines the value.\nBut this is not relevant for proofs because of proof irrelevance.\n\nNote: This linter can be disabled with `set_option linter.style.haveILetI false`\nLeanLoopTry.lean:837:68: error: Application type mismatch: The argument\n  hn\nhas type\n  2 * k + 2 * d - 3 \u2264 n\nbut is expected to have type\n  2 * k + 2 * d - 3 \u2264 Fintype.card (Fin n)\nin the application\n  minDegreeAt_le_choose_of_sized_intersecting hd hdk hn\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 59,
+     "seconds": 15
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  haveI : Fintype (Fin n) := inferInstance\n  simpa using\n    minDegreeAt_le_choose_of_sized_intersecting (\u03b1 := Fin n) hd hdk hn hsz hint",
+     "kernel": "LeanLoopTry.lean:835:2: warning: Try this: \n  haveI\u0335\n\nThe goal is a proposition, so `have` is preferred over `haveI`.\nThe difference between `have` and `haveI` is that `haveI` inlines the value.\nBut this is not relevant for proofs because of proof irrelevance.\n\nNote: This linter can be disabled with `set_option linter.style.haveILetI false`\nLeanLoopTry.lean:837:68: error: Application type mismatch: The argument\n  hn\nhas type\n  2 * k + 2 * d - 3 \u2264 n\nbut is expected to have type\n  2 * k + 2 * d - 3 \u2264 Fintype.card (Fin n)\nin the application\n  minDegreeAt_le_choose_of_sized_intersecting hd hdk hn\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 50,
+     "seconds": 6
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "    simpa using hn\n  have hsz' : (\u2131 : Set (Finset (Fin n))).Sized k := hsz\n  have hint' : (\u2131 : Set (Finset (Fin n))).Intersecting := hint\n  exact minDegreeAt_le_choose_of_sized_intersecting hd hdk hn' hsz' hint'",
+     "kernel": "LeanLoopTry.lean:835:4: error: Type mismatch: After simplification, term\n  hn\n has type\n  2 * k + 2 * d \u2264 n + 3\nbut is expected to have type\n  \u2131.minDegreeAt d \u2264 (n - d - 1).choose (k - d - 1)\nLeanLoopTry.lean:836:2: error: unexpected token 'have'; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 111,
+     "seconds": 7
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  exact minDegreeAt_le_choose_of_sized_intersecting (\u03b1 := Fin n) hd hdk hn hsz hint",
+     "kernel": "LeanLoopTry.lean:835:72: error: Application type mismatch: The argument\n  hn\nhas type\n  2 * k + 2 * d - 3 \u2264 n\nbut is expected to have type\n  2 * k + 2 * d - 3 \u2264 Fintype.card (Fin n)\nin the application\n  minDegreeAt_le_choose_of_sized_intersecting hd hdk hn\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 31,
+     "seconds": 6
+    }
+   ]
+  },
+  {
+   "name": "descFactorial_split_two",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 7,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": " omega\n  have h1 : m - (i - 3) = (m - 2) - (i - 3 - 1) := by omega\n  have h2 : m - (i - 3) - 1 = (m - 2) - (i - 3 - 1) := by omega\n  have h3 : (m - 1) - (i - 3 - 1) = (m - 2) - (i - 3 - 1) := by omega\n  calc\n    m.descFactorial (i - 1) = m.descFactorial ((i - 3) + 2) := by rw [h0]\n    _ = (m.descFactorial (i - 3)) * (m - (i - 3)) * (m - (i - 3) - 1) := by\n      rw [Nat.descFactorial_add, Nat.descFactorial_add, Nat.descFactorial_add, Nat.descFactorial_two]\n      <;> omega\n    _ = m * (m - 1) * (m - 2).descFactorial (i - 3) := by\n      rw [mul_assoc, mul_comm (m.descFactorial (i - 3)), \u2190 mul_assoc,\n          Nat.descFactorial_succ, h1, h2, h3]",
+     "kernel": "LeanLoopTry.lean:319:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d \u2265 0\n  c \u2265 0\n  c - d \u2265 1\n  b \u2265 0\n  a \u2265 3\n  a - b \u2264 1\nwhere\n a := \u2191i\n b := \u2191m\n c := \u2191(m * (m - 1)) * \u2191((m - 2).descFactorial (i - 3))\n d := \u2191(m.descFactorial (i - 1))\nLeanLoopTry.lean:320:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 324,
+     "seconds": 17
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have h1 : m - (i - 3) = (m - 2) - (i - 3 - 1) := by omega\n  have h2 : m - (i - 3) - 1 = (m - 2) - (i - 3 - 1) := by omega\n  have h3 : (m - 1) - (i - 3 - 1) = (m - 2) - (i - 3 - 1) := by omega\n  calc\n    m.descFactorial (i - 1) = m.descFactorial ((i - 3) + 2) := by rw [h0]\n    _ = (m.descFactorial (i - 3)) * (m - (i - 3)) * (m - (i - 3) - 1) := by\n      rw [Nat.descFactorial_add, Nat.descFactorial_add, Nat.descFactorial_add, Nat.descFactorial_two]\n      <;> omega\n    _ = m * (m - 1) * (m - 2).descFactorial (i - 3) := by\n      rw [mul_assoc, mul_comm (m.descFactorial (i - 3)), \u2190 mul_assoc,\n          Nat.descFactorial_succ, h1, h2, h3]",
+     "kernel": "LeanLoopTry.lean:319:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d \u2265 0\n  c \u2265 0\n  c - d \u2265 1\n  b \u2265 0\n  a \u2265 3\n  a - b \u2264 1\nwhere\n a := \u2191i\n b := \u2191m\n c := \u2191(m * (m - 1)) * \u2191((m - 2).descFactorial (i - 3))\n d := \u2191(m.descFactorial (i - 1))\nLeanLoopTry.lean:320:2: error: unexpected token 'have'; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 324,
+     "seconds": 8
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n  rw [h0, Nat.descFactorial_succ, Nat.descFactorial_succ]\n  have h1 : m - ((i - 3) + 2) = m - 2 := by omega\n  have h2 : m - ((i - 3) + 2) - 1 = m - 3 := by omega\n  have h3 : m - ((i - 3) + 1) = m - 1 := by omega\n  have h4 : m - (i - 3) - 1 = m - 2 := by omega\n  have h5 : m - (i - 3) = m - 1 := by omega\n  rw [h1, h2, h3, h4, h5]\n  ring",
+     "kernel": "LeanLoopTry.lean:319:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d \u2265 0\n  c \u2265 0\n  c - d \u2265 1\n  b \u2265 0\n  a \u2265 3\n  a - b \u2264 1\nwhere\n a := \u2191i\n b := \u2191m\n c := \u2191(m * (m - 1)) * \u2191((m - 2).descFactorial (i - 3))\n d := \u2191(m.descFactorial (i - 1))\nLeanLoopTry.lean:320:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 197,
+     "seconds": 6
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  rw [h1, Nat.descFactorial_succ, Nat.descFactorial_succ]\n  have h2 : m - ((i - 3) + 2) = m - 2 := by omega\n  have h3 : m - ((i - 3) + 2) - 1 = m - 3 := by omega\n  have h4 : m - ((i - 3) + 1) = m - 1 := by omega\n  have h5 : m - (i - 3) = m - 1 := by omega\n  rw [h2, h3, h4, h5]\n  ring",
+     "kernel": "LeanLoopTry.lean:319:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d \u2265 0\n  c \u2265 0\n  c - d \u2265 1\n  b \u2265 0\n  a \u2265 3\n  a - b \u2264 1\nwhere\n a := \u2191i\n b := \u2191m\n c := \u2191(m * (m - 1)) * \u2191((m - 2).descFactorial (i - 3))\n d := \u2191(m.descFactorial (i - 1))\nLeanLoopTry.lean:320:2: error: unexpected identifier; expected command\n[2s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 171,
+     "seconds": 5
+    }
+   ]
+  },
+  {
+   "name": "exists_tight_dDegree_ekr_family",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 4,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  obtain \u27e8\u2131, h\u2131, hS, hmin\u27e9 :=\n    exists_sized_intersecting_card_eq_choose hd hdk hn\n  exact \u27e8\u2131, hS, Finset.intersecting_of_sized_card_eq_choose h\u2131, hmin\u27e9",
+     "kernel": "LeanLoopTry.lean:936:4: error(lean.unknownIdentifier): Unknown identifier `exists_sized_intersecting_card_eq_choose`\nLeanLoopTry.lean:935:9: error: Tactic `rcases` failed: `x\u271d : ?m.63` is not an inductive datatype\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 65,
+     "seconds": 15
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n    have hbound : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) = 0 := by\n      apply Nat.choose_eq_zero_of_lt\n      have hk1 : 1 \u2264 k := by omega\n      have hkd1 : k - d - 1 < Fintype.card \u03b1 - d - 1 := by\n        have h1 : k - 1 < Fintype.card \u03b1 - 1 := by omega\n        have h2 : k - d - 1 = (k - 1) - d := by omega\n        have h3 : Fintype.card \u03b1 - d - 1 = (Fintype.card \u03b1 - 1) - d := by omega\n        omega\n      omega\n    refine \u27e8\u2205, by simp [hsz], by simp [hint], ?_\u27e9\n    rw [hmin, hbound]",
+     "kernel": "LeanLoopTry.lean:935:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  a \u2265 2\n  a - b \u2264 -1\n  a + b \u2265 2\n  a + b \u2265 2\n  2*a + 2*b - c \u2264 3\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191(Fintype.card \u03b1)\nLeanLoopTry.lean:936:4: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 310,
+     "seconds": 10
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n    have hbound : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) = 0 := by\n      apply Nat.choose_eq_zero_of_lt\n      have h1 : k - 1 < Fintype.card \u03b1 - 1 := by omega\n      have h2 : k - d - 1 = (k - 1) - d := by omega\n      have h3 : Fintype.card \u03b1 - d - 1 = (Fintype.card \u03b1 - 1) - d := by omega\n      omega\n    refine \u27e8\u2205, ?_, ?_, ?_\u27e9\n    \u00b7 rw [Set.Sized]\n      intro S hS\n      simp at hS\n      subst S\n      simp\n    \u00b7 rw [Set.Intersecting]\n      intro S\u2081 hS\u2081 S\u2082 hS\u2082 hdisj\n      simp at hS\u2081\n      subst S\u2081\n      simp\n    \u00b7 rw [Finset.minDegreeAt_empty, hbound]",
+     "kernel": "LeanLoopTry.lean:935:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  a \u2265 2\n  a - b \u2264 -1\n  a + b \u2265 2\n  a + b \u2265 2\n  2*a + 2*b - c \u2264 3\nwhere\n a := \u2191d\n b := \u2191k\n c := \u2191(Fintype.card \u03b1)\nLeanLoopTry.lean:936:4: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 311,
+     "seconds": 10
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "      by_contra hcard\n      have : Fintype.card \u03b1 - d - 1 = 0 := by omega\n      rw [this] at hpos\n      simp at hpos\n    have hkd : k - d - 1 \u2264 Fintype.card \u03b1 - d - 1 := by\n      have : (Fintype.card \u03b1 - d - 1).choose (k - d - 1) \u2260 0 := Nat.pos_iff_ne_zero.mp hpos\n      exact Nat.le_of_choose_ne_zero this\n    have h\u03b1 : 2 * k \u2264 Fintype.card \u03b1 := by omega\n    have hne : (Fintype.card \u03b1).choose k \u2260 0 :=\n      Nat.choose_ne_zero_of_le (by omega : k \u2264 Fintype.card \u03b1)\n    obtain \u27e8S, hS, hcardS\u27e9 := Finset.exists_smallest_card_filter\n      (fun T => T.card = k \u2227 (T : Set (Finset \u03b1)).Intersecting)\n      (by exact \u27e8Finset.univ, Finset.card_univ \u25b8 rfl,\n        fun A _ B _ h => Finset.disjoint_left.mpr fun x hA hB => h \u27e8x, hA, hB\u27e9\u27e9)\n    refine \u27e8Finset.filter (fun T => T.card = k) S, ?_, ?_, ?_\u27e9\n    \u00b7 intro T hT\n      simp only [Finset.mem_coe, Finset.mem_filter, Set.mem_coe, Set.mem_singleton_iff] at hT \u22a2\n      exact \u27e8hT.2.1, hcardS \u25b8 hT.2.2\u27e9\n    \u00b7 intro A hA B hB hAB\n      have hA' : A \u2208 Finset.filter (fun T => T.card = k) S := by\n        simpa using hA\n      have hB' : B \u2208 Finset.filter (fun T => T.card = k) S := by\n        simpa using hB\n      exact hAB (hS A hA' B hB')\n    \u00b7 have hmin : \u2200 T \u2208 S, T.card = k := by\n        intro T hT\n        exact (hS T (Finset.mem_filter.mpr \u27e8hT, rfl\u27e9) \u2205 (Finset.filter_empty_of_mem hne)\n          (Finset.disjoint_empty _)).mp (hcardS \u25b8 (Finset.mem_filter.mp hT).2)\n      have h\u2081 : (Finset.filter (fun T => T.card = k) S).minDegreeAt d = S.minDegreeAt d := by\n        rw [Finset.minDegreeAt, Finset.minDegreeAt]\n        apply Finset.bijOn_ninjsOn\n        \u00b7 intro T hT\n          simp only [Finset.mem_filter] at hT\n          exact Finset.mem_of_mem_filter T\n        \u00b7 intro T\u2081 hT\u2081 T\u2082 hT\u2082 h\n          simp only [Finset.mem_filter] at hT\u2081 hT\u2082\n          exact h\n        \u00b7 intro T hT\n          refine \u27e8T, Finset.mem_filter.mpr \u27e8hT, hmin T hT\u27e9, rfl\u27e9\n      rw [h\u2081, Finset.minDegreeAt_filter_of_card_eq k S hmin, hcardS]\n      exact (Finset.card_le_choose_pred_of_sized_intersecting (by omega : 1 \u2264 k) h\u03b1\n        (by intro T hT; simp only [Finset.mem_filter] at hT; exact hT.2)\n        (by intro A hA B hB hAB;\n          exact (hS A (Finset.mem_filter.mpr \u27e8hA, (hmin A hA)\u27e9) B\n            (Finset.mem_filter.mpr \u27e8hB, (hmin B hB)\u27e9) hAB)).mp (hcardS \u25b8 (Finset.mem_filter.mp hA).2)\n        ).trans (by rw [Nat.choose_succ_succ']; omega)",
+     "kernel": "LeanLoopTry.lean:936:46: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 1\n  b \u2265 0\n  b - c \u2265 3\n  a \u2265 0\n  a - b + c \u2265 0\n  a + b - c \u2265 3\n  2*a + b - 2*c \u2264 5\nwhere\n a := \u2191k\n b := \u2191(Fintype.card \u03b1)\n c := \u2191(Fintype.card \u03b1 - (d + 1))\nLeanLoopTry.lean:937:19: error(lean.unknownIdentifier): Unknown identifier `hpos`\nLeanLoopTry.lean:939:4: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 1060,
+     "seconds": 24
+    }
+   ]
+  },
+  {
+   "name": "tech_expr_antitone_i",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 8,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  have hbase : (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) - (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) \u2264\n      (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) - (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) := le_rfl\n  have h3d : 3 \u2264 d := by omega\n  have hstep : \u2200 j : \u2115, 3 \u2264 j \u2192 j + 1 \u2264 d \u2192\n      (k : \u211d) * techS k (j + 1) (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d (j + 1) (2 * k + 2 * d - 3) \u2264\n        (k : \u211d) * techS k j (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d j (2 * k + 2 * d - 3) := by\n    intro j hj hjd\n    exact tech_expr_antitone_i_step hj hjd hdk\n  have hchain : \u2200 m : \u2115, 3 \u2264 m \u2192 m \u2264 d \u2192\n      (k : \u211d) * techS k m (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d m (2 * k + 2 * d - 3) \u2264\n        (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) := by\n    intro m hm hmd\n    induction m using Nat.le_induction with\n    | base => exact le_rfl\n    | succ j hj hrec =>\n      have hjd : j + 1 \u2264 d := by omega\n      have hstep_j := hstep j hj hjd\n      linarith\n  exact hchain i hi hid",
+     "kernel": "LeanLoopTry.lean:487:4: error: Insufficient number of targets for `@Nat.le_induction`\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 635,
+     "seconds": 24
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have hchain : \u2200 m : \u2115, 3 \u2264 m \u2192 m \u2264 d \u2192\n      (k : \u211d) * techS k m (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d m (2 * k + 2 * d - 3) \u2264\n        (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) := by\n    intro m\n    induction m using Nat.le_induction with\n    | base => exact le_rfl\n    | succ j hj hrec =>\n      have hjd : j + 1 \u2264 d := by omega\n      have hstep_j := tech_expr_antitone_i_step hj hjd hdk\n      linarith\n  exact hchain i hi hid",
+     "kernel": "LeanLoopTry.lean:471:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  b - c \u2264 -1\n  a \u2265 3\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191d\n c := \u2191k\nLeanLoopTry.lean:472:2: error: unexpected token 'have'; expected command\n[3s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 225,
+     "seconds": 8
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n  have hchain : \u2200 m : \u2115, 3 \u2264 m \u2192 m \u2264 d \u2192\n      (k : \u211d) * techS k m (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d m (2 * k + 2 * d - 3) \u2264\n        (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) := by\n    intro m hm\n    induction m, hm using Nat.le_induction with\n    | base => exact le_rfl\n    | succ j hj hrec =>\n      have hjd : j + 1 \u2264 d := by omega\n      have hstep_j := tech_expr_antitone_i_step hj hjd hdk\n      linarith\n  exact hchain i hi hid",
+     "kernel": "LeanLoopTry.lean:471:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  b - c \u2264 -1\n  a \u2265 3\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191d\n c := \u2191k\nLeanLoopTry.lean:472:2: error: unexpected token 'have'; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 228,
+     "seconds": 8
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have hchain : \u2200 m : \u2115, 3 \u2264 m \u2192 m \u2264 d \u2192\n      (k : \u211d) * techS k m (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d m (2 * k + 2 * d - 3) \u2264\n        (k : \u211d) * techS k 3 (2 * k + 2 * d - 3) -\n          (d : \u211d) * techT k d 3 (2 * k + 2 * d - 3) := by\n    intro m hm hmd\n    induction m, hm, hmd using Nat.le_induction with\n    | base => exact le_rfl\n    | succ j hj hrec =>\n      have hjd : j + 1 \u2264 d := by omega\n      have hstep_j := tech_expr_antitone_i_step hj hjd hdk\n      linarith\n  exact hchain i hi hid",
+     "kernel": "LeanLoopTry.lean:471:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  b - c \u2264 -1\n  a \u2265 3\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191d\n c := \u2191k\nLeanLoopTry.lean:472:2: error: unexpected token 'have'; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 233,
+     "seconds": 8
+    }
+   ]
+  },
+  {
+   "name": "minDegreeEkrConjectureFor_zero",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 3,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  intro \u03b1 _ _ \u2131 k hdk hn hsz hint\n  have hn' : 2 * k + 2 \u2264 Fintype.card \u03b1 := by omega\n  have hchoose : (Fintype.card \u03b1 - 1).choose (k - 1) < (Fintype.card \u03b1).choose k :=\n    Nat.choose_strictMono_right (by omega) (by omega)\n  have hcard : #\u2131 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Finset.card_le_choose_pred_of_sized_intersecting (by omega) hn' hsz hint\n  have hmin : \u2131.minDegreeAt 0 \u2264 #\u2131 :=\n    Finset.minDegreeAt_le_card_starAt \u2131 (by simp)\n  have hgoal : \u2131.minDegreeAt 0 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Nat.le_trans hmin hcard\n  simpa using hgoal",
+     "kernel": "LeanLoopTry.lean:971:46: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a \u2265 1\n  a \u2265 0\nwhere\n a := \u2191k\nLeanLoopTry.lean:973:4: error(lean.unknownIdentifier): Unknown constant `Nat.choose_strictMono_right`\nLeanLoopTry.lean:975:64: error: Application type mismatch: The argument\n  hn'\nhas type\n  2 * k + 2 \u2264 Fintype.card \u03b1\nbut is expected to have type\n  2 * k \u2264 Fintype.card \u03b1\nin the application\n  Finset.card_le_choose_pred_of_sized_intersecting ?m.85 hn'\nLeanLoopTry.lean:977:44: error: `simp` made no progress\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 249,
+     "seconds": 18
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": " omega\n  have hchoose : (Fintype.card \u03b1 - 1).choose (k - 1) < (Fintype.card \u03b1).choose k :=\n    Nat.choose_strictMono_right (by omega) (by omega)\n  have hcard : #\u2131 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Finset.card_le_choose_pred_of_sized_intersecting (by omega) hn' hsz hint\n  have hmin : \u2131.minDegreeAt 0 \u2264 #\u2131 :=\n    Finset.minDegreeAt_le_card_starAt \u2131 (by simp)\n  have hgoal : \u2131.minDegreeAt 0 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Nat.le_trans hmin hcard\n  have hfinal : \u2131.minDegreeAt 0 \u2264 (Fintype.card \u03b1 - 0 - 1).choose (k - 0 - 1) := by\n    simpa using hgoal\n  exact hfinal",
+     "kernel": "LeanLoopTry.lean:970:1: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nLeanLoopTry.lean:971:2: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 269,
+     "seconds": 10
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n  have hcard : #\u2131 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Finset.card_le_choose_pred_of_sized_intersecting (by omega) hn' hsz hint\n  have hmin : \u2131.minDegreeAt 0 \u2264 #\u2131 :=\n    Finset.minDegreeAt_le_card_starAt \u2131 (by simp)\n  have hgoal : \u2131.minDegreeAt 0 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Nat.le_trans hmin hcard\n  simpa using hgoal",
+     "kernel": "LeanLoopTry.lean:970:1: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nLeanLoopTry.lean:971:2: error: unexpected token 'have'; expected command\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 175,
+     "seconds": 8
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": " omega\n  have hcard : #\u2131 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Finset.card_le_choose_pred_of_sized_intersecting (by omega) hn' hsz hint\n  have hmin : \u2131.minDegreeAt 0 \u2264 #\u2131 :=\n    Finset.minDegreeAt_le_card_starAt \u2131 (by simp)\n  have hgoal : \u2131.minDegreeAt 0 \u2264 (Fintype.card \u03b1 - 1).choose (k - 1) :=\n    Nat.le_trans hmin hcard\n  simpa using hgoal",
+     "kernel": "LeanLoopTry.lean:970:1: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nLeanLoopTry.lean:971:2: error: unexpected token 'have'; expected command\n[5s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 175,
+     "seconds": 8
+    }
+   ]
+  },
+  {
+   "name": "technical_falling_factorial_ineq",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 11,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  have hbase : (k : \u211d) * techS k i (2 * k + 2 * d - 3) - (d : \u211d) * techT k d i (2 * k + 2 * d - 3) \u2264\n      (k : \u211d) - (d : \u211d) := by\n    have := tech_expr_antitone_i hi hid hdk\n    have h := tech_expr_base_three hd hdk\n    linarith\n  have hmono : (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n      (k : \u211d) * techS k i (2 * k + 2 * d - 3) - (d : \u211d) * techT k d i (2 * k + 2 * d - 3) := by\n    have h1 := tech_expr_antitone_i_step hi hid hdk\n    have h2 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h3 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h4 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h5 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h6 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h7 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h8 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h9 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h10 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h11 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h12 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h13 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h14 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h15 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h16 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h17 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h18 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h19 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h20 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h21 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h22 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h23 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h24 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h25 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h26 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h27 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h28 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h29 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h30 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h31 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h32 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h33 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h34 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h35 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h36 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h37 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h38 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h39 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h40 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h41 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h42 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h43 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h44 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h45 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h46 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h47 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h48 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h49 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h50 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h51 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h52 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h53 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h54 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h55 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h56 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h57 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h58 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h59 := tech_expr_antitone_i_step (by omega) hid hdk\n    have h60 := tech_expr_a",
+     "kernel": "LeanLoopTry.lean:876:0: error: unexpected end of input; expected '(', ':=' or '|'\nLeanLoopTry.lean:689:35: error(lean.unknownIdentifier): Unknown identifier `hd`\nLeanLoopTry.lean:693:44: error: Application type mismatch: The argument\n  hid\nhas type\n  i \u2264 d\nbut is expected to have type\n  i + 1 \u2264 d\nin the application\n  tech_expr_antitone_i_step hi hid\nLeanLoopTry.lean:685:75: error: unsolved goals\nk d i n : \u2115\nhi : 3 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k + 2 * d - 3 \u2264 n\nhbase : \u2191k * techS k i (2 * k + 2 * d - 3) - \u2191d * techT k d i (2 * k + 2 * d - 3) \u2264 \u2191k - \u2191d\nhmono :\n  \u2191k * techS k i n - \u2191d * techT k d i n \u2264 \u2191k * techS k i (2 * k + 2 * d - 3) - \u2191d * techT k d i (2 * k + 2 * d - 3)\n\u22a2 \u2191k * techS k i n - \u2191d * techT k d i n \u2264 \u2191k - \u2191d\n[6s, namespaces open: 1]",
+     "finish": "length",
+     "tokens": 4000,
+     "seconds": 76
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "    intro j hj hji\n    exact tech_expr_antitone_i_step hj hji hdk\n  have hchain : \u2200 j, 3 \u2264 j \u2192 j \u2264 i \u2192\n      (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n        (k : \u211d) * techS k j n - (d : \u211d) * techT k d j n := by\n    intro j hj hji\n    induction j using Nat.strong_induction_on with\n    | _ j ih =>\n      by_cases hj' : j = i\n      \u00b7 subst hj'; exact le_rfl\n      \u00b7 have hji' : j + 1 \u2264 i := by omega\n        have hj1 : 3 \u2264 j + 1 := by omega\n        have hrec : (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n            (k : \u211d) * techS k (j + 1) n - (d : \u211d) * techT k d (j + 1) n :=\n          hrec hrec\n          ih (j + 1) (by omega) hj1 hji'\n        have hnext : (k : \u211d) * techS k (j + 1) n - (d : \u211d) * techT k d (j + 1) n \u2264\n            (k : \u211d) * techS k j n - (d : \u211d) * techT k d j n :=\n          hstep j hj (by omega)\n        exact le_trans hrec hnext\n  have h3 : 3 \u2264 2 * k + 2 * d - 3 := by omega\n  exact le_trans (hchain (2 * k + 2 * d - 3) h3 (by omega)) hbase",
+     "kernel": "LeanLoopTry.lean:686:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\nk d i n : \u2115\nhi : 3 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k + 2 * d - 3 \u2264 n\n\u22a2 \u2191k * techS k i n - \u2191d * techT k d i n \u2264 \u2191k - \u2191d\nLeanLoopTry.lean:688:2: error: unexpected token 'have'; expected command\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 571,
+     "seconds": 21
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": " omega\n      have hi4 : 4 \u2264 i := by omega\n      have hstep : (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n          (k : \u211d) * techS k (i - 1) n - (d : \u211d) * techT k d (i - 1) n := by\n        have h1 := tech_expr_antitone_i_step hi3 hid hdk\n        have h2 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h3 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h4 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h5 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h6 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h7 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h8 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h9 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h10 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h11 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h12 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h13 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h14 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h15 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h16 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h17 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h18 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h19 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h20 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h21 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h22 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h23 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h24 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h25 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h26 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h27 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h28 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h29 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h30 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h31 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h32 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h33 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h34 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h35 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h36 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h37 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h38 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h39 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h40 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h41 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h42 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h43 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h44 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h45 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h46 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h47 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h48 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h49 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h50 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h51 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h52 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h53 := tech_expr_antitone_i_step (by omega) (by omega) hdk\n        have h54 := ",
+     "kernel": "LeanLoopTry.lean:686:1: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e \u2265 0\n  c \u2265 0\n  b \u2265 0\n  b - c \u2264 -1\n  b + c \u2265 2\n  b + c \u2265 2\n  2*b + 2*c - e \u2264 3\n  a \u2265 3\n  a - b \u2264 0\nwhere\n a := \u2191i\n b := \u2191d\n c := \u2191k\n e := \u2191n\nLeanLoopTry.lean:687:6: error: unexpected token 'have'; expected command\n[6s, namespaces open: 1]",
+     "finish": "length",
+     "tokens": 4000,
+     "seconds": 66
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "    intro j hj hji\n    exact tech_expr_antitone_i_step hj (by omega) hdk\n  have hbase : (k : \u211d) * techS k i (2 * k + 2 * d - 3) - (d : \u211d) * techT k d i (2 * k + 2 * d - 3) \u2264\n      (k : \u211d) - (d : \u211d) := by\n    have h1 := tech_expr_antitone_i hi hid hdk\n    have h2 := tech_expr_base_three hd hdk\n    linarith\n  have hchain : \u2200 j, 3 \u2264 j \u2192 j \u2264 i \u2192\n      (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n        (k : \u211d) * techS k j n - (d : \u211d) * techT k d j n := by\n    intro j hj hji\n    induction j using Nat.strong_induction_on with\n    | _ j ih =>\n      by_cases hj' : j = i\n      \u00b7 subst hj'; exact le_rfl\n      \u00b7 have hji' : j + 1 \u2264 i := by omega\n        have hj1 : 3 \u2264 j + 1 := by omega\n        have hrec : (k : \u211d) * techS k i n - (d : \u211d) * techT k d i n \u2264\n            (k : \u211d) * techS k (j + 1) n - (d : \u211d) * techT k d (j + 1) n :=\n          ih (j + 1) (by omega) hj1 hji'\n        have hnext : (k : \u211d) * techS k (j + 1) n - (d : \u211d) * techT k d (j + 1) n \u2264\n            (k : \u211d) * techS k j n - (d : \u211d) * techT k d j n :=\n          hmono_step j (by omega) (by omega)\n        exact le_trans hrec hnext\n  have h3 : 3 \u2264 2 * k + 2 * d - 3 := by omega\n  exact le_trans (hchain (2 * k + 2 * d - 3) h3 (by omega)) hbase",
+     "kernel": "LeanLoopTry.lean:686:10: error: Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\nk d i n : \u2115\nhi : 3 \u2264 i\nhid : i \u2264 d\nhdk : d < k\nhn : 2 * k + 2 * d - 3 \u2264 n\n\u22a2 \u2191k * techS k i n - \u2191d * techT k d i n \u2264 \u2191k - \u2191d\nLeanLoopTry.lean:688:2: error: unexpected token 'have'; expected command\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 589,
+     "seconds": 22
+    }
+   ]
+  },
+  {
+   "name": "minDegreeEkrConjectureFor_two",
+   "file": "Papers/arxiv_2407_14091/MainTheorem.lean",
+   "original_proof_lines": 2,
+   "accepted_at": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": true,
+     "proof": "  intro \u03b1 _ _ \u2131 k h2k hn hsz hint\n  exact minDegreeAt_le_choose_of_sized_intersecting (by omega) h2k (by omega) hsz hint",
+     "kernel": "\n[4s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 72,
+     "seconds": 15
+    }
+   ]
+  },
+  {
+   "name": "technical_falling_factorial_ineq_witness",
+   "file": "Papers/arxiv_2407_14091/TechnicalInequality.lean",
+   "original_proof_lines": 5,
+   "accepted_at": null,
+   "rounds": [
+    {
+     "round": 1,
+     "accepted": false,
+     "proof": "  constructor <;> try decide\n  constructor\n  \u00b7 decide\n  constructor\n  \u00b7 decide\n  constructor\n  \u00b7 decide\n  constructor\n  \u00b7 unfold techS techT\n    norm_num [Nat.descFactorial, Finset.prod_range_succ, Nat.cast_add, Nat.cast_mul,\n      Nat.cast_ofNat]\n  \u00b7 linarith [show (4 : \u211d) * techS 4 3 11 - (3 : \u211d) * techT 4 3 3 11 = 563 / 735 from by\n      assumption]",
+     "kernel": "LeanLoopTry.lean:716:6: error: Tactic `assumption` failed\n\n\u22a2 4 * techS 4 3 11 - 3 * techT 4 3 3 11 = 563 / 735\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 132,
+     "seconds": 19
+    },
+    {
+     "round": 2,
+     "accepted": false,
+     "proof": "  refine \u27e8by decide, by decide, by decide, by decide, ?_, ?_\u27e9\n  \u00b7 unfold techS techT\n    norm_num [Nat.descFactorial, Finset.prod_range_succ, Nat.cast_add, Nat.cast_mul,\n      Nat.cast_ofNat]\n  \u00b7 linarith [show (4 : \u211d) * techS 4 3 11 - (3 : \u211d) * techT 4 3 3 11 = 563 / 735 from by\n      assumption]",
+     "kernel": "LeanLoopTry.lean:709:6: error: Tactic `assumption` failed\n\n\u22a2 4 * techS 4 3 11 - 3 * techT 4 3 3 11 = 563 / 735\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 121,
+     "seconds": 8
+    },
+    {
+     "round": 3,
+     "accepted": false,
+     "proof": "      unfold techS techT\n      norm_num [Nat.descFactorial, Finset.prod_range_succ, Nat.cast_add, Nat.cast_mul,\n        Nat.cast_ofNat, Nat.cast_sub]\n    linarith",
+     "kernel": "LeanLoopTry.lean:707:4: error: unexpected identifier; expected command\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 411,
+     "seconds": 14
+    },
+    {
+     "round": 4,
+     "accepted": false,
+     "proof": "  refine \u27e8by decide, by decide, by decide, by decide, ?_, ?_\u27e9\n  \u00b7 unfold techS techT\n    norm_num [Nat.descFactorial, Finset.prod_range_succ, Nat.cast_add, Nat.cast_mul,\n      Nat.cast_ofNat, Nat.cast_sub]\n  \u00b7 linarith",
+     "kernel": "LeanLoopTry.lean:708:4: error: linarith failed to find a contradiction\ncase refine_2\na\u271d : 4 - 3 < 4 * techS 4 3 11 - 3 * techT 4 3 3 11\n\u22a2 False\nfailed\n[6s, namespaces open: 1]",
+     "finish": "stop",
+     "tokens": 74,
+     "seconds": 8
+    }
+   ]
+  }
+ ],
+ "suite": "LeanLoop-verdict",
+ "model": "qwen4-35b-a3b",
+ "think": "off",
+ "summary": {
+  "arm": "verdict",
+  "lemmas": 26,
+  "one_shot": 3,
+  "within_rounds": 3,
+  "rounds": 4,
+  "replies_cut_off": 3
+ }
+}

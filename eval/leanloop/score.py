@@ -2,6 +2,7 @@
 
   python3 score.py first <picked.json> <out.json>
   python3 score.py arms  <pick26.json> <message.json> <verdict.json> <blind.json>
+  python3 score.py nothink <pick26.json> <message.json> <verdict.json> <blind.json>   (reasoning off)
 
 The probabilities are those of FORECASTS.md and FORECASTS-arms.md, above their lines. Run where the
 picked file's paths exist (the recall check reads each original proof from the paper's source).
@@ -11,6 +12,7 @@ import sys
 
 FIRST = [0.55, 0.75, 0.40, 0.45, 0.70]
 ARMS = [0.55, 0.30, 0.55, 0.60, 0.80, 0.65, 0.30, 0.25]
+NOTHINK = [0.85, 0.70, 0.55, 0.30, 0.55, 0.70, 0.35, 0.35]  # FORECASTS-nothink.md
 
 
 def load(p):
@@ -26,7 +28,11 @@ def counts(runs):
     replies = [x for r in runs for x in r["rounds"]]
     return {"lemmas": len(runs), "one_shot": sum(r["accepted_at"] == 1 for r in runs), "within": sum(r["accepted_at"] is not None for r in runs),
             "accepted_at": {r["name"]: r["accepted_at"] for r in runs}, "replies": len(replies),
-            "replies_cut_off": sum(x["finish"] == "length" for x in replies), "replies_without_proof": sum(not x["proof"].strip() for x in replies)}
+            "replies_cut_off": sum(x["finish"] == "length" for x in replies), "replies_without_proof": sum(not x["proof"].strip() for x in replies),
+            "replies_cut_off_or_without_proof": sum(x["finish"] == "length" or not x["proof"].strip() for x in replies),
+            # how often a later round opens with the same first line as the round before: a sign of anchoring on the refused proof
+            "later_rounds": sum(len(r["rounds"]) - 1 for r in runs),
+            "later_rounds_same_first_line": sum(a["proof"].strip().splitlines()[:1] == b["proof"].strip().splitlines()[:1] for r in runs for a, b in zip(r["rounds"], r["rounds"][1:]))}
 
 
 def recall(picked, runs):
@@ -81,5 +87,19 @@ def arms(pick_p, m_p, v_p, b_p):
             "replies": replies, "replies_cut_off": cut, "message_vs_blind": read(M - B), "message_vs_verdict": read(M - V), "verdict_vs_blind": read(V - B), "forecasts": rows, "mean_brier": brier}
 
 
+def nothink(pick_p, m_p, v_p, b_p):
+    """The arms run with reasoning off, scored against FORECASTS-nothink.md."""
+    d = arms(pick_p, m_p, v_p, b_p)
+    c, w, noise = d["counts"], d["within_rounds"], d["noise"]
+    M, V, B = w["message"], w["verdict"], w["blind"]
+    bad = sum(x["replies_cut_off_or_without_proof"] for x in c.values())
+    union = sum(any(c[k]["accepted_at"][n] for k in c) for n in c["message"]["accepted_at"])
+    outcomes = [bad * 20 < d["replies"], c["message"]["one_shot"] <= 7, M > B, M - B > noise, M > V, B > c["blind"]["one_shot"], M >= 9, union >= 11]
+    rows, brier = scored(NOTHINK, outcomes)
+    only = {f"{x}_not_{y}": sum(bool(c[x]["accepted_at"][n]) and not c[y]["accepted_at"][n] for n in c[x]["accepted_at"]) for x, y in (("blind", "message"), ("message", "blind"))}
+    return dict(d, suite="LeanLoop-nothink", discordant_lemmas=only, replies_cut_off_or_without_proof=bad, proved_by_some_arm=union, forecasts=rows, mean_brier=brier)
+
+
 if __name__ == "__main__":
-    print(json.dumps(first(*sys.argv[2:4]) if sys.argv[1] == "first" else arms(*sys.argv[2:6]), indent=1))
+    mode = sys.argv[1]
+    print(json.dumps(first(*sys.argv[2:4]) if mode == "first" else (nothink if mode == "nothink" else arms)(*sys.argv[2:6]), indent=1))
