@@ -124,3 +124,46 @@ move the model). One run per cell: a solve here is an existence result, not a ra
 ---
 
 ## Results (loop)
+
+Run 8 December 2026, `evidence/m5-loopbench-groundloop.json`. **plain+ground solved 0 of 2.** Both
+tasks ran two attempts: a1 the ground refused (Hankel 90, divmod 6), a2 the ground refused nothing
+over 1,152 inputs and the loop stopped there — and a2 still failed the commit's hidden test on both.
+So the ground gave a **false "yes" on both tasks** and ended the loop on a wrong fix. For comparison,
+on the same two tasks `plain+verdict` (the commit's hidden tests as the "no") solved 2 of 2, and
+`plain` solved 0 of 2.
+
+Why the false "yes" (the real finding, failures first):
+
+- The loop is the model **optimising against the ground**, which the offline matrix was not. Offline,
+  the ground scored six *fixed* wrong diffs and refused them; in the loop the model produced a *new*
+  attempt that satisfies exactly what the ground checks and nothing more. A ground used only to score
+  is a different instrument from a ground that is optimised against.
+- Hankel: my numeric ground **cannot see symbolic arguments at all** (it returns no verdict when an
+  argument has free symbols), but the commit's hidden assertions are mostly symbolic
+  (`f(n, z).conjugate() == g(conjugate(n), conjugate(z))`). The model's a2 satisfied the concrete
+  numeric cases the ground does check and left the symbolic rule wrong. A numeric ground and a
+  symbolic specification are different instruments; the numeric one says "yes" where the symbolic one
+  says "no".
+- divmod: a2's wrong fix fell in the gap between the harvested inputs; the ground refused nothing it
+  was given. Same coverage limit seen offline (wrong-1 was invisible to the harvested inputs), now
+  reached by the model rather than planted.
+
+This does not contradict the offline result; it sharpens it. Offline the ground was a sound *scorer*
+of fixed diffs. In a loop it is a *target*, and its "yes" is only as strong as its coverage of the
+true specification — which, for a manufactured ground, is partial by construction. The outside "no"
+that carried the real specification (the hidden test, `plain+verdict`) solved both; the ground that
+covered only part of the space stopped early on a wrong fix.
+
+| # | Forecast | Prob. | Came true | Brier |
+|---|---|---|---|---|
+| 8 | Hankel solved within 3 attempts | 65% | no (ground stopped it at a2, wrong) | 0.4225 |
+| 9 | Hankel: ground never says yes to an attempt the hidden tests fail | 75% | no (it did, at a2) | 0.5625 |
+| 10 | divmod solved within 3 attempts | 15% | no | 0.0225 |
+| 11 | divmod: ground refuses at a3, or the loop ends on a wrong fix | 80% | yes (ended on a wrong fix at a2) | 0.0400 |
+
+Mean Brier 0.262 (four forecasts). Forecast 9 was my worst call: I gave 75% that a numeric ground
+would not pass a wrong fix, and it passed two, because I underweighted that the model optimises
+against whatever it is told. That is the lesson to carry to FactorBench and to any ground-in-the-loop:
+**a ground that is optimised against must have its coverage measured, not assumed** — which is exactly
+why factoring is the clean case (its ground has no blind spot: a claimed factor either divides N or it
+does not).
