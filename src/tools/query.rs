@@ -117,9 +117,16 @@ pub fn call(args: &Value) -> Res<String> {
     if tokens(200) > budget {
         return Err(Fail::new("over_budget", format!("budget_tokens {budget} is too small for any answer"), "pass at least 100"));
     }
-    match (args["text"].as_str(), args["cypher"].as_str()) {
-        (Some(t), None) => text_search(args, t, budget),
-        (None, Some(c)) => graph(args, c, budget),
-        _ => Err(Fail::new("bad_args", "pass exactly one of `text` or `cypher`", "text for a lexical search, cypher for a graph query")),
+    match (args["ask"].as_str(), args["text"].as_str(), args["cypher"].as_str()) {
+        (Some(q), None, None) => {
+            if q.trim().is_empty() {
+                return Err(Fail::new("bad_args", "`ask` is empty", "ask a question about the code in words"));
+            }
+            let p = base::resolve(args["project"].as_str())?;
+            crate::ask::call(&p, q, budget)
+        }
+        (None, Some(t), None) => text_search(args, t, budget),
+        (None, None, Some(c)) => graph(args, c, budget),
+        _ => Err(Fail::new("bad_args", "pass exactly one of `ask`, `text` or `cypher`", "ask for a question in words, text for a lexical search, cypher for a graph query")),
     }
 }

@@ -1,5 +1,6 @@
 //! Astrolabe: one process, stdio MCP, no async runtime.
 
+mod ask;
 mod atom;
 mod base;
 mod card;

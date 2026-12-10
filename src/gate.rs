@@ -12,6 +12,8 @@ pub enum Status {
     Exact,
     Candidate,
     NotInIndex,
+    /// The question is not one the index's schema can answer (#1184).
+    NotInCorpus,
     Stale,
     Ambiguous,
     Partial,
@@ -24,6 +26,7 @@ impl Status {
             Status::Exact => "exact",
             Status::Candidate => "candidate",
             Status::NotInIndex => "not_in_index",
+            Status::NotInCorpus => "not_in_corpus",
             Status::Stale => "stale",
             Status::Ambiguous => "ambiguous",
             Status::Partial => "partial",
