@@ -24,7 +24,7 @@ use crate::gate::{self, FileState, Status};
 use crate::packet::{bytes_for, Packet, OVERHEAD};
 use crate::pathkind::is_test;
 use super::extent::{block, body_end, enclosing_def, merged};
-use super::grepterms::{ident, terms, DEFINES};
+use super::grepterms::{defined_name, ident, terms};
 use rusqlite::params;
 use std::collections::BTreeMap;
 
@@ -75,14 +75,9 @@ fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'st
             return "definition";
         }
     }
-    // A line that opens with a definition keyword (after modifiers) and names the term defines it,
-    // whether or not the index recorded the symbol.
-    let mut words = t.split(|c: char| !ident(c)).filter(|w| !w.is_empty());
-    let mut first = words.next().unwrap_or("");
-    while ["pub", "async", "export", "static", "public", "private", "protected", "default", "abstract", "final", "override", "inline", "extern", "unsafe"].contains(&first) {
-        first = words.next().unwrap_or("");
-    }
-    if DEFINES.contains(&first) && line[at + term.len()..].chars().next().is_none_or(|c| !ident(c)) && line[..at].chars().last().is_none_or(|c| !ident(c)) {
+    // A line that opens with a definition keyword defines the term when the term is the name it
+    // defines (`class B extends A` defines B, not A), whether or not the index recorded it.
+    if defined_name(t).is_some_and(|name| name == term || term.ends_with(&format!(".{name}")) || term.ends_with(&format!("::{name}"))) {
         return "definition";
     }
     let after = line[at + term.len()..].trim_start();
@@ -116,7 +111,9 @@ pub(super) struct Group {
     level: u8,
 }
 
-fn render(g: &Group, lines: &[&str], level: u8) -> String {
+/// `done`: lines of the file already written by an earlier group (a class shown whole holds its
+/// methods), left out here.
+fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collections::BTreeSet<i64>>) -> String {
     let mut out = String::new();
     match &g.sym {
         Some(s) => {
@@ -165,6 +162,9 @@ fn render(g: &Group, lines: &[&str], level: u8) -> String {
     }
     for h in &g.hits {
         show.insert(h.line, true);
+    }
+    if let Some(d) = done {
+        show.retain(|n, _| d.insert(*n));
     }
     // Line numbers show the gaps, so none are marked. Hit lines alone (level 1) that read the same
     // are written once, after all their numbers.
@@ -334,7 +334,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     let cap = bytes_for(budget).saturating_sub(OVERHEAD + 200);
     // Each group's size at each level, rendered once; the budget is then filled from these.
     let split: BTreeMap<&String, Vec<&str>> = texts.iter().map(|(f, t)| (f, t.lines().collect())).collect();
-    let sizes: Vec<[usize; 4]> = groups.iter().map(|g| [0u8, 1, 2, 3].map(|l| render(g, &split[&g.file], l).len())).collect();
+    let sizes: Vec<[usize; 4]> = groups.iter().map(|g| [0u8, 1, 2, 3].map(|l| render(g, &split[&g.file], l, None).len())).collect();
     // Every group's line numbers first, best groups first; what does not fit even so is counted.
     // A file's path is paid for once, with its first group shown.
     let mut used = 0usize;
@@ -433,6 +433,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     body.push_str(&format!("{} · in {nfiles} files\n", counts.join(" · ")));
     let mut last = String::new();
     let mut items = 0;
+    let mut written: BTreeMap<String, std::collections::BTreeSet<i64>> = BTreeMap::new();
     for &i in place.iter().filter(|&&i| shown[i]) {
         let g = &groups[i];
         if g.file != last {
@@ -440,7 +441,8 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
             body.push('\n');
             last = g.file.clone();
         }
-        body.push_str(&render(g, &split[&g.file], g.level));
+        let d = written.entry(g.file.clone()).or_default();
+        body.push_str(&render(g, &split[&g.file], g.level, Some(d)));
         items += g.hits.len();
     }
     if shown.iter().any(|s| !s) {

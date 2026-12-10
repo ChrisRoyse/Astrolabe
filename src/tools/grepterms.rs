@@ -279,3 +279,55 @@ pub fn case_variants<'a>(p: &crate::base::adapter::Project, files: impl Iterator
     v.sort_by_key(|(w, n)| (std::cmp::Reverse(*n), w.clone()));
     v.into_iter().take(3).map(|(w, _)| w).collect()
 }
+
+/// The name a definition line defines, from its syntax: the word after the definition keyword
+/// (after modifiers), past a Go receiver `(s *T)`; for `impl X for Y` the type after `for`.
+/// None when the line does not open with a definition keyword.
+pub fn defined_name(line: &str) -> Option<String> {
+    const MODS: &[&str] = &["pub", "export", "static", "public", "private", "protected", "default", "abstract", "final", "override", "inline", "extern", "unsafe", "const", "internal", "open", "sealed", "data"];
+    let mut rest = line.trim_start();
+    // `pub(crate)` and annotations before the keyword
+    loop {
+        let w: String = rest.chars().take_while(|c| ident(*c)).collect();
+        if MODS.contains(&w.as_str()) {
+            rest = rest[w.len()..].trim_start();
+            if rest.starts_with('(') {
+                rest = rest[rest.find(')').map(|i| i + 1).unwrap_or(rest.len())..].trim_start();
+            }
+            continue;
+        }
+        if rest.starts_with('@') {
+            let w: String = rest[1..].chars().take_while(|c| ident(*c) || *c == '.').collect();
+            rest = rest[1 + w.len()..].trim_start();
+            if rest.starts_with('(') {
+                rest = rest[rest.find(')').map(|i| i + 1).unwrap_or(rest.len())..].trim_start();
+            }
+            continue;
+        }
+        break;
+    }
+    let mut kw: String = rest.chars().take_while(|c| ident(*c)).collect();
+    if !DEFINES.contains(&kw.as_str()) {
+        return None;
+    }
+    rest = rest[kw.len()..].trim_start();
+    // `async fn`, `async def`: the keyword is the second word
+    let next: String = rest.chars().take_while(|c| ident(*c)).collect();
+    if kw == "async" && DEFINES.contains(&next.as_str()) {
+        kw = next.clone();
+        rest = rest[next.len()..].trim_start();
+    }
+    if kw == "func" && rest.starts_with('(') {
+        rest = rest[rest.find(')').map(|i| i + 1).unwrap_or(rest.len())..].trim_start();
+    }
+    if kw == "impl" {
+        if rest.starts_with('<') {
+            rest = rest[rest.find('>').map(|i| i + 1).unwrap_or(rest.len())..].trim_start();
+        }
+        if let Some(i) = rest.find(" for ") {
+            rest = rest[i + 5..].trim_start();
+        }
+    }
+    let name: String = rest.chars().take_while(|c| ident(*c)).collect();
+    (!name.is_empty()).then_some(name)
+}
