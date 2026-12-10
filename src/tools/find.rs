@@ -212,6 +212,46 @@ fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[su
     found
 }
 
+/// A block read from the text (a doc comment above a definition, say) that overlaps another
+/// group of the same file joins it: the indexed symbol's group when there is one, else the wider.
+fn merged(mut gs: Vec<Group>) -> Vec<Group> {
+    let range = |g: &Group| g.sym.as_ref().map(|s| (s.start, s.end));
+    let mut i = 0;
+    while i < gs.len() {
+        let Some((a0, a1)) = range(&gs[i]) else {
+            i += 1;
+            continue;
+        };
+        let other = (0..gs.len()).find(|&j| {
+            j != i && gs[i].sym.as_ref().is_some_and(|s| s.id == 0) && range(&gs[j]).is_some_and(|(b0, b1)| a0 <= b1 && b0 <= a1 && (gs[j].sym.as_ref().is_some_and(|s| s.id != 0) || b1 - b0 >= a1 - a0))
+        });
+        match other {
+            Some(j) => {
+                let g = gs.remove(i);
+                let j = if j > i { j - 1 } else { j };
+                let into = &mut gs[j];
+                if let (Some(s), Some(t)) = (into.sym.as_mut(), g.sym.as_ref()) {
+                    if s.id == 0 {
+                        s.start = s.start.min(t.start);
+                        s.end = s.end.max(t.end);
+                    }
+                }
+                for h in g.hits {
+                    match into.hits.iter_mut().find(|x| x.line == h.line) {
+                        Some(x) if strength(h.kind) > strength(x.kind) => x.kind = h.kind,
+                        Some(_) => {}
+                        None => into.hits.push(h),
+                    }
+                }
+                into.hits.sort_by_key(|h| h.line);
+                i = 0;
+            }
+            None => i += 1,
+        }
+    }
+    gs
+}
+
 /// The occurrence answer, or None when no term is found in any file (the caller then ranks atoms).
 pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) -> Res<Option<String>> {
     let terms = terms(text);
@@ -291,7 +331,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
                 None => g.hits.push(Hit { line: n, term: k, kind }),
             }
         }
-        groups.extend(by_sym.into_values().filter(|g| !g.hits.is_empty()));
+        groups.extend(merged(by_sym.into_values().filter(|g| !g.hits.is_empty()).collect()));
         texts.insert(file, body);
     }
     // Rank: definitions, then code before comments, then where more of the agent's terms meet, a
