@@ -228,10 +228,24 @@ class Bag:
 
 
 def variants(r):
-    """The record as written, and without backticks (agents write names both ways)."""
+    """The record as written, without backticks (agents write names both ways), and with each
+    named slot replaced by a receipt (`r:1x9k`), which is how an ambiguous answer is asked again."""
     yield r
     if "`" in r["text"]:
         yield dict(r, text=r["text"].replace("`", ""))
+    named = [k for k in ("x", "y") if r.get("slots", {}).get(k)]
+    if named:
+        h = int(hashlib.sha256(r["text"].encode()).hexdigest()[:12], 16)
+        text, slots = r["text"], dict(r["slots"])
+        for k in named:
+            n = h % (36 ** 4) + 36 * (k == "y")
+            h //= 7
+            rid = "r:" + "".join("0123456789abcdefghijklmnopqrstuvwxyz"[(n // 36 ** i) % 36] for i in range(1 + n % 4))
+            if slots[k] in text and all(slots[o] not in slots[k] for o in named if o != k):
+                text = text.replace(slots[k], rid, 1)
+                slots[k] = rid
+        if slots != r["slots"]:
+            yield dict(r, text=text, slots=slots)
 
 
 def load(paths, classes, kinds):
