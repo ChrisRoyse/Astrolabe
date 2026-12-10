@@ -4,6 +4,7 @@ pub mod check;
 pub mod context;
 pub mod diagnose;
 pub mod explain;
+pub mod extent;
 pub mod history;
 pub mod impact;
 pub mod find;

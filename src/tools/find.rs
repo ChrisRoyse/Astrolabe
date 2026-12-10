@@ -23,6 +23,7 @@ use crate::fail::{sql, Res};
 use crate::gate::{self, FileState, Status};
 use crate::packet::{bytes_for, Packet, OVERHEAD};
 use crate::pathkind::is_test;
+use super::extent::{block, body_end};
 use super::grepterms::{ident, terms, DEFINES};
 use rusqlite::params;
 use std::collections::BTreeMap;
@@ -31,9 +32,11 @@ use std::collections::BTreeMap;
 const MAX_FILE: u64 = 4 << 20;
 /// A body longer than this is shown around its hits, not whole.
 const SMALL_BODY: i64 = 40;
-const MAX_BODY: i64 = 90;
+pub const MAX_BODY: i64 = 90;
 /// Hit line numbers listed for a group shown without its lines.
 const LIST: usize = 12;
+/// Tokens an answer far under the budget may grow to with the code around its best hits.
+const FILL: usize = 800;
 /// How many of the best groups that are not definitions get the code around their hits.
 const BEST: usize = 3;
 
@@ -95,50 +98,6 @@ fn strength(kind: &str) -> u8 {
         "use" => 1,
         _ => 0,
     }
-}
-
-/// The last line of a definition the index did not record, from the text: braces counted from
-/// the definition line (a `{` on it or within the next two lines), or, for a line ending in `:`,
-/// the lines indented deeper than it.
-fn body_end(lines: &[&str], start: i64) -> i64 {
-    let at = (start - 1) as usize;
-    let Some(first) = lines.get(at) else { return start };
-    let indent = |l: &str| l.len() - l.trim_start().len();
-    if first.trim_end().ends_with(':') {
-        let base = indent(first);
-        let mut end = start;
-        for (i, l) in lines.iter().enumerate().skip(at + 1).take(MAX_BODY as usize) {
-            if l.trim().is_empty() {
-                continue;
-            }
-            if indent(l) <= base {
-                break;
-            }
-            end = i as i64 + 1;
-        }
-        return end;
-    }
-    let mut depth = 0i64;
-    let mut opened = false;
-    for (i, l) in lines.iter().enumerate().skip(at).take(MAX_BODY as usize * 4) {
-        for c in l.chars() {
-            match c {
-                '{' => {
-                    depth += 1;
-                    opened = true;
-                }
-                '}' => depth -= 1,
-                _ => {}
-            }
-        }
-        if opened && depth <= 0 {
-            return i as i64 + 1;
-        }
-        if !opened && i > at + 2 {
-            return start;
-        }
-    }
-    start
 }
 
 struct Group {
@@ -312,9 +271,15 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
             defs[k] += 1;
             // A definition the index did not record gets its own group, its extent read from the text.
             let unrecorded = kind == "definition" && around.is_none_or(|s| s.start != n && !terms[k].text.ends_with(s.name.as_str()));
-            let key = if unrecorded { Some(-n) } else { around.map(|s| s.id) };
+            // Outside any symbol (a language the base does not parse, a config file, top-level
+            // code): the block around the hit, read from the text.
+            let outside = !unrecorded && around.is_none();
+            let (bs, be) = if outside { block(&lines, n) } else { (n, n) };
+            let key = if unrecorded { Some(-n) } else if outside { Some(-bs - 10_000_000) } else { around.map(|s| s.id) };
             let sym = if unrecorded {
                 Some(Sym { id: 0, name: terms[k].text.clone(), label: "definition (not in the index)".into(), start: n, end: body_end(&lines, n) })
+            } else if outside {
+                Some(Sym { id: 0, name: String::new(), label: "block".into(), start: bs, end: be })
             } else {
                 around.map(|s| Sym { id: s.id, name: s.name.clone(), label: s.label.clone(), start: s.start, end: s.end })
             };
@@ -404,6 +369,23 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         if level as usize > was && used + more <= cap {
             used += more;
             groups[i].level = level;
+        }
+    }
+    // An answer far under the budget grows, best groups first, to the size of an agent's mean
+    // search episode (713-866 tokens measured, #1185): the code around the hits it would
+    // otherwise open next. Larger answers are left as they are.
+    if job.is_empty() {
+        let fill = bytes_for(FILL).min(cap);
+        for &i in order.iter().filter(|&&i| shown[i]) {
+            let small = groups[i].sym.as_ref().is_some_and(|s| s.end - s.start < SMALL_BODY);
+            for level in if small { [3u8, 2] } else { [2, 2] } {
+                let was = groups[i].level as usize;
+                let more = sizes[i][level as usize].saturating_sub(sizes[i][was]);
+                if level as usize > was && used + more <= fill {
+                    used += more;
+                    groups[i].level = level;
+                }
+            }
         }
     }
     // A definition pattern that matched no definition: the same name written in another case
