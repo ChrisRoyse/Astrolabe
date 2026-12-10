@@ -44,6 +44,13 @@ Reply with a JSON list of {n} strings and nothing else."""
 
 PERF = " Each is about speed, memory use, time or cost."
 
+# For writing "other" sentences: ACTS["other"] says "none of these", and the generator never sees
+# the list, so it wrote claims and plans (the blind check kept 0 of 480). This says it in full.
+OTHER_GEN = ("is filler with no content about the code: a greeting, a thank-you, an acknowledgement ('Okay.', 'Got it.'), "
+             "thinking aloud with no plan ('Hmm, let me think.'), a status remark ('Still working on it.', 'Almost there.'), "
+             "or a remark that the work is finished. It must not state how any code behaves, propose or plan any step, "
+             "ask anything, require any behaviour, or mention a hint or tool message")
+
 CHECK = """Here are sentences from an AI coding agent's reasoning or from a task it was given:
 {items}
 For each sentence say which one of these it does:
@@ -61,8 +68,8 @@ def gen(cat_path, out, split, per):
     jobs = [(f"reason:{e['id']}#{i}", e, None) for e in cat["entries"] for i in range(per)]
     jobs += [(f"act:{a}:{p}#{i}", a, p) for a in NAMES if a not in ("ask", "other") for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
     # "other" asked to mention named code came back as claims and plans, and the blind check kept
-    # 0 of 310: its sentences may mention code or not (keys act2:, the first rows kept as they were).
-    jobs += [(f"act2:other:{p}#{i}", "other", p) for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
+    # 0 of 310; then, told only that names were optional (act2:), 0 of 480 again. act3: OTHER_GEN.
+    jobs += [(f"act3:other:{p}#{i}", "other", p) for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
     jobs += [(f"act:ask:1#{i}", "ask", 1) for i in range(per * 4)]  # questions about speed: not in the index
     rng.shuffle(jobs)
     t0, kept = time.time(), 0
@@ -86,7 +93,7 @@ def gen(cat_path, out, split, per):
             repo = rng.choice(repos)
             picks = [slots.any_atom(slots.connect(repo), [rng.choice(["function", "class", "file"])], rng) for _ in range(2)]
             names = ", ".join(f"`{slots.shown(a[:5], rng)}`" for a in picks if a) or "`main`"
-            desc = "asks how fast something is, how much memory or time it uses, or what it costs" if what == "ask" else ACTS[what]
+            desc = "asks how fast something is, how much memory or time it uses, or what it costs" if what == "ask" else OTHER_GEN if what == "other" else ACTS[what]
             mention = (f"Some of them may mention this code, others none: {names}." if what == "other" else f"They mention this code: {names} (each name exactly as written).")
             texts = phrase.parse_list(phrase.ask_model(ACT.format(n=10, desc=desc, perf=PERF if perf and what != "ask" else "", mention=mention), rng.randrange(1 << 30)))
             for t in texts:
