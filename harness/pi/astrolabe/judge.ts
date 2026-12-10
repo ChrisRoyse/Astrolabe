@@ -3,8 +3,8 @@
  *
  * Read from the runs: when the tests that will decide a task are not in front of the agent, no
  * command ever says "no" to it. It confirms its change with probes it wrote itself, covers part
- * of what the task names, and reports the work as done. Three plain remedies, none of which
- * calls a model:
+ * of what the task names, and reports the work as done. Three plain remedies; the only model
+ * used is the small decision model, to tell which sentences of the task state a requirement:
  *
  *  - reproduce first: until some command has shown the fault, the agent is asked to write a
  *    reproduction that fails, covering every case the task names, and to keep it as its judge;
@@ -18,27 +18,41 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { decide, sentences } from "./lib.ts";
 
-/** The separate things a task asks for: the parts of its title, and body lines that state a case. */
+/** The harness's own words around a task, not part of what it asks. */
+const PREFIXES = ["make this change in this repository", "task in this repository"];
+const BOILERPLATE = ["change the source", "when you are done", "the python interpreter", "you have about", "keep the change"];
+
+/** A markdown list item: "- x", "* x", "1. x", "1) x". */
+function listItem(l: string): string | null {
+	if (l.startsWith("- ") || l.startsWith("* ")) return l.slice(2).trim();
+	let i = 0;
+	while (i < l.length && l[i] >= "0" && l[i] <= "9") i++;
+	return i > 0 && (l[i] === "." || l[i] === ")") ? l.slice(i + 1).trim() : null;
+}
+
+/** The separate things a task asks for: its title, list items, and the body sentences the
+ * decision model reads as stating required behaviour (the act `require`). */
 export function requirements(task: string): string[] {
-	const lines = task.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+	const lines = task.split("\n").map((l) => l.trim()).filter(Boolean);
 	if (!lines.length) return [];
-	const title = lines[0].replace(/^(make this change in this repository|task in this repository)\s*:\s*/i, "").replace(/\s*\(#\d+\)\s*$/, "");
-	const out: string[] = [];
-	// "Fix A and B when C": A and B are separate things to show; the condition belongs to both.
-	const [head, ...cond] = title.split(/\s+(?=when |if |while |unless )/i);
-	// "A and B" is two things only when each side stands on its own; "for Ray and Segment" is one.
-	const fine = head.split(/\s*(?:;|, and | and |, (?=[A-Z`]))\s*/).map((p) => p.trim()).filter((p) => p.length > 3);
-	const parts = fine.every((p) => /\s/.test(p)) ? fine : head.split(/\s*;\s*/).map((p) => p.trim()).filter((p) => p.length > 3);
-	const tail = cond.length ? ` ${cond.join(" ")}` : "";
-	if (parts.length > 1) for (const p of parts) out.push(`${p.replace(/^(fix|fixes|fixed|add|support|handle)\s+/i, "")}${tail}`);
-	else out.push(title);
-	for (const l of lines.slice(1)) {
-		if (out.length >= 8) break;
-		const item = l.replace(/^[-*\d.)\s]+/, "");
-		const states = /`[^`]+`|==|=>|->|→|\bshould\b|\bmust\b|\breturns?\b|\braises?\b|\binstead of\b|\bexpected\b/i.test(item);
-		if (/^[-*]|^\d+[.)]/.test(l) || states) if (item.length > 8 && item.length < 240 && !/^(change the source|when you are done|the python interpreter|you have about|keep the change)/i.test(item)) out.push(item);
+	let title = lines[0];
+	for (const p of PREFIXES) {
+		if (title.toLowerCase().startsWith(p)) {
+			title = title.slice(p.length).trim();
+			if (title.startsWith(":")) title = title.slice(1).trim();
+		}
 	}
+	const paren = title.lastIndexOf(" (#");
+	if (paren > 0 && title.endsWith(")")) title = title.slice(0, paren);
+	const out: string[] = [title];
+	const body = lines.slice(1).filter((l) => !BOILERPLATE.some((b) => l.toLowerCase().startsWith(b)));
+	const items = body.map(listItem);
+	const ss = body.flatMap((l, i) => (items[i] === null ? sentences(l) : []));
+	const rs = decide(ss);
+	const wanted = [...items.filter((x): x is string => x !== null), ...ss.filter((_, i) => rs[i]?.act === "require")];
+	for (const item of wanted) if (out.length < 8 && item.length > 8 && item.length < 240) out.push(item);
 	return [...new Set(out)].slice(0, 8);
 }
 

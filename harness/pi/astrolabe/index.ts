@@ -49,7 +49,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, call, body, textOf, sections, filesIn, nameIn, policy } from "./lib.ts";
+import { EXE, LOG, TRACE, KINDS, CAP, BRIEF_KEEP, SESSION_CHARS, FAILED, PASSED, TEST_COMMAND, SHELL_SEARCH, FAILED_IDS, call, body, textOf, sections, filesIn, nameIn, policy, decide, sentences, codeNames } from "./lib.ts";
 import type { Kind } from "./lib.ts";
 import { Loop } from "./loop.ts";
 import { Responses } from "./respond.ts";
@@ -214,9 +214,10 @@ export default function (pi: ExtensionAPI) {
 		const d = files.length ? call(ctx.cwd, "diagnose", { files, budget_tokens: 300 }) : null;
 		const recorded = d ? body(d).filter((l) => l.startsWith("  recorded")) : [];
 		if (recorded.length) parts.push("failures recorded against those files, not yet marked fixed:", ...fresh(recorded));
-		// A task about speed or cost gets what the parser saw in those files: scans and allocations
-		// inside loops, unguarded recursion, the heaviest functions. Other tasks do not.
-		if (d && /\b(slow|perform\w*|optimi[sz]\w*|speed\w*|faster|latenc\w*|memory|cost\w*|hangs?|time ?outs?|efficien\w*|quadratic|bottleneck)\b/i.test(task)) {
+		// A task about speed or cost (the decision model's speed head, on any sentence of it) gets what
+		// the parser saw in those files: scans and allocations inside loops, unguarded recursion, the
+		// heaviest functions. Other tasks do not.
+		if (d && decide(sentences(task).slice(0, 30)).some((r) => r?.perf)) {
 			const perf = body(d).filter((l) => /^ {2}(perf|heavy) /.test(l)).slice(0, 4);
 			if (perf.length) parts.push("what the parser recorded about speed in those files (signals, not measurements):", ...fresh(perf));
 		}
@@ -383,7 +384,7 @@ export default function (pi: ExtensionAPI) {
 			// The turn as it happened, findable later by anything it names.
 			const results = ((event.toolResults ?? []) as any[]).map((r) => textOf(r?.content).slice(-400)).join("\n---\n");
 			const said = textOf(content);
-			if (said.length + results.length > 80) call(ctx.cwd, "record", { experience: `${said.slice(0, 2200)}\n== what came back ==\n${results.slice(0, 1600)}`, session, kind: "turn", keys: [...new Set(said.match(/`[^`\n]{3,60}`|\b[A-Z][A-Za-z0-9]+\.\w+|\btest_\w+|\b[A-Z]\w+Error\b/g) ?? [])].slice(0, 30).join(" ") }, 3000);
+			if (said.length + results.length > 80) call(ctx.cwd, "record", { experience: `${said.slice(0, 2200)}\n== what came back ==\n${results.slice(0, 1600)}`, session, kind: "turn", keys: codeNames(said).slice(0, 30).join(" ") }, 3000);
 			for (const c of conclusions(textOf(content), concluded)) {
 				const p = call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590), atom: c.name }, 3000);
 				if (!p || p.status === "error") call(ctx.cwd, "record", { kind: "thought", outcome: "said", text: c.text.slice(0, 590) }, 3000);

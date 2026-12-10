@@ -27,6 +27,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import a1  # noqa: E402  (factor, the shared decision layout)
+from acts import NAMES as ACTS  # noqa: E402  (what kind of sentence: the act head)
 
 SEED = 20261210
 TAGS = a1.TAGS
@@ -259,7 +260,10 @@ def train(args):
                     continue
                 ids, _, tags = encode(wp, r["text"], g)
                 f = facts[classes.index(cid)]
-                rows.append((r.get("repo", ""), ids, tags, [ops.index(f[0]), rels.index(f[1]), dirs.index(f[2]), kinds.index(r.get("kind", "none"))], r["text"], cid))
+                # Question data is all `ask`; of it, only the unanswerable "how fast, how much memory" kind is about speed.
+                act, perf = r.get("act", "ask"), r.get("perf", 1 if r.get("cat") == "neg1" else 0)
+                rows.append((r.get("repo", ""), ids, tags, [ops.index(f[0]), rels.index(f[1]), dirs.index(f[2]), kinds.index(r.get("kind", "none")),
+                                                            ACTS.index(act), int(perf)], r["text"], cid))
     if opt.get("--permute"):
         perm = rng.permutation(len(rows))
         labels = [rows[i][3] for i in perm]
@@ -267,7 +271,7 @@ def train(args):
     val = [r for r in rows if r[0] in hold]
     data = [r for r in rows if r[0] not in hold]
     cfg = json.load(open(os.path.join(hf, "config.json")))
-    net = Net(cfg, layers, [len(ops), len(rels), len(dirs), len(kinds)])
+    net = Net(cfg, layers, [len(ops), len(rels), len(dirs), len(kinds), len(ACTS), 2])
     init_from(net, load_safetensors(os.path.join(hf, "model.safetensors")))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     net.to(dev)
@@ -298,7 +302,7 @@ def train(args):
             sched.step()
             tot += loss.item()
         print(f"epoch {ep} loss {tot / math.ceil(len(order) / bs):.4f} {time.time() - t0:.0f}s vram {torch.cuda.max_memory_allocated() / 2**20 if dev == 'cuda' else 0:.0f}MiB", flush=True)
-    meta = {"arm": "A2", "base": "all-MiniLM-L6-v2", "layers": layers, "ternary": Lin.tern, "tags": TAGS, "classes": classes, "kinds": kinds,
+    meta = {"arm": "A2", "base": "all-MiniLM-L6-v2", "layers": layers, "ternary": Lin.tern, "tags": TAGS, "classes": classes, "kinds": kinds, "acts": ACTS,
             "ops": ops, "rels": rels, "dirs": dirs, "factors": [[ops.index(f[0]), rels.index(f[1]), dirs.index(f[2])] for f in facts],
             "permuted": bool(opt.get("--permute")), "held": sorted(hold), "examples": len(data), "cfg": cfg}
     torch.save({"meta": meta, "state": {k: v.cpu() for k, v in net.state_dict().items()}}, out)
@@ -317,7 +321,8 @@ class Model:
         ck = torch.load(path, weights_only=True)
         self.meta = ck["meta"]
         Lin.tern = self.meta["ternary"]
-        self.net = Net(self.meta["cfg"], self.meta["layers"], [len(self.meta[k]) for k in ("ops", "rels", "dirs", "kinds")])
+        sizes = [len(self.meta[k]) for k in ("ops", "rels", "dirs", "kinds")] + ([len(self.meta["acts"]), 2] if "acts" in self.meta else [])
+        self.net = Net(self.meta["cfg"], self.meta["layers"], sizes)
         self.net.load_state_dict(ck["state"])
         self.net.eval()
         self.wp = WordPiece(os.path.join(hf, "vocab.txt"))
@@ -345,8 +350,11 @@ class Model:
         lp = [F.log_softmax(heads[h][0], -1) for h in range(3)]
         li = torch.tensor([lp[0][a] + lp[1][b] + lp[2][c] for a, b, c in self.meta["factors"]])
         order = torch.argsort(-li, stable=True).tolist()
-        return {"id": self.meta["classes"][order[0]], "second": self.meta["classes"][order[1]],
-                "kind": self.meta["kinds"][int(heads[3][0].argmax())], "slots": {k: text[a:b] for k, (a, b) in slots.items()}}
+        out = {"id": self.meta["classes"][order[0]], "second": self.meta["classes"][order[1]],
+               "kind": self.meta["kinds"][int(heads[3][0].argmax())], "slots": {k: text[a:b] for k, (a, b) in slots.items()}}
+        if "acts" in self.meta:
+            out["act"], out["perf"] = self.meta["acts"][int(heads[4][0].argmax())], int(heads[5][0].argmax())
+        return out
 
 
 if __name__ == "__main__":

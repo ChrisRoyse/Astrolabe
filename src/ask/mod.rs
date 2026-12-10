@@ -37,9 +37,32 @@ pub struct Decision {
     pub kind: String,
     pub slots: BTreeMap<String, String>,
     pub second: Option<String>,
+    /// What kind of sentence it is (ask, conclude, plan, aside, cites, require, other) and whether
+    /// it is about speed, memory or cost; only a model with those heads says.
+    pub act: Option<String>,
+    pub perf: Option<bool>,
 }
 
 pub const NOT_IN_CORPUS: &str = "not_in_corpus";
+
+/// `astrolabe decide`: one JSON string per line on stdin, one JSON decision per line out (the
+/// question it reads as, kind, slot words, runner-up, act, speed). For the harness, which reads
+/// an agent's reasoning a turn at a time; the model is loaded once for all the lines.
+pub fn decide_lines() -> Res<String> {
+    use std::io::BufRead;
+    let mut out = String::new();
+    for line in std::io::stdin().lock().lines() {
+        let line = line.map_err(|e| Fail::new("bad_args", format!("stdin: {e}"), "pass one JSON string per line"))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let text: String = serde_json::from_str(&line).map_err(|e| Fail::new("bad_args", format!("not a JSON string: {e}"), "pass one JSON string per line"))?;
+        let d = model::decide(&text)?;
+        out.push_str(&serde_json::json!({"id": d.id, "kind": d.kind, "slots": d.slots, "second": d.second, "act": d.act, "perf": d.perf}).to_string());
+        out.push('\n');
+    }
+    Ok(out)
+}
 
 fn labels_of(kind: &str) -> Vec<String> {
     catalog()["kinds"][kind].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default()

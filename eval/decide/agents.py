@@ -8,8 +8,14 @@ what the index records and that `ask` takes a question in any words. Nothing tel
 to phrase a question. The checkout is the indexed one; after each run its tracked files are
 restored and any file the agent created is removed by exact path.
 
+Claude Code (headless `claude -p`): only the Astrolabe MCP server (--strict-mcp-config), user
+settings, hooks and plugins not loaded (--setting-sources project), no session kept, no edit or
+web tools. Astrolabe's own MCP instructions are the only thing said about it; nothing is added to
+the prompt. The model is ASK_CLAUDE_MODEL (default claude-sonnet-5-5), recorded in the session's init line.
+
 Usage:
   python eval/decide/agents.py run <tasks.json> <astrolabe.exe> [first:last]
+  python eval/decide/agents.py claude <tasks.json> <astrolabe.exe> <decide model> [first:last]
   python eval/decide/agents.py extract <out.jsonl>
 """
 import json
@@ -26,6 +32,7 @@ AGENT_SRC = os.environ.get("ASK_AGENT_SRC", r"C:\code\qwen4\agent")
 CLI = os.path.join(os.environ.get("APPDATA", ""), "npm", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js")
 SEAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nonet.ts")
 TIMEOUT = int(os.environ.get("ASK_TIMEOUT", "600"))
+CLAUDE_MODEL = os.environ.get("ASK_CLAUDE_MODEL", "claude-sonnet-5-5")
 
 NEUTRAL = """# Astrolabe (code understanding)
 
@@ -106,26 +113,67 @@ def run(tasks_path, exe, span):
         print(f"{tag} {time.time() - t0:.0f}s messages {len(ends)} asks {asks} removed {removed}", flush=True)
 
 
+def claude(tasks_path, exe, model, span):
+    tasks = json.load(open(tasks_path, encoding="utf-8"))
+    a, b = (int(x) for x in span.split(":")) if span else (0, len(tasks))
+    out_dir = os.path.join(HOME, "decide", "runs", "claude-code")
+    os.makedirs(out_dir, exist_ok=True)
+    cfg = os.path.join(out_dir, "mcp.json")
+    json.dump({"mcpServers": {"astrolabe": {"command": exe.replace("\\", "/"), "args": [], "env": {"ASTROLABE_DECIDE_MODEL": model}}}}, open(cfg, "w"), indent=1)
+    cli = shutil.which("claude")
+    for t in tasks[a:b]:
+        tag = f"{t['project']}-{t['number']}"
+        dest = os.path.join(out_dir, tag + ".jsonl")
+        if os.path.exists(dest):
+            continue
+        tree = os.path.join(HOME, "corpus", t["project"].split("-", 1)[1])
+        t0 = time.time()
+        with open(dest + ".part", "w", encoding="utf-8") as sink:
+            # The prompt goes on stdin: through the npm .cmd shim, a newline in an argument ends the command line.
+            p = subprocess.Popen([cli, "-p", "--model", CLAUDE_MODEL, "--mcp-config", cfg, "--strict-mcp-config", "--setting-sources", "project",
+                                  "--no-session-persistence", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions",
+                                  "--disallowedTools", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Task"],
+                                 cwd=tree, stdin=subprocess.PIPE, stdout=sink, stderr=subprocess.DEVNULL)
+            p.stdin.write(prompt(t).encode("utf-8"))
+            p.stdin.close()
+            try:
+                p.wait(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+                p.wait()
+        os.replace(dest + ".part", dest)
+        removed = restore(tree)
+        print(f"{tag} {time.time() - t0:.0f}s asks {len(list(asks_in(dest)))} removed {removed}", flush=True)
+
+
 def asks_in(path):
     for line in open(path, encoding="utf-8"):
-        m = json.loads(line).get("message", {})
-        for c in m.get("content") or []:
-            if isinstance(c, dict) and c.get("type") == "toolCall" and "query" in c.get("name", ""):
-                q = (c.get("arguments") or {}).get("ask")
+        try:
+            m = json.loads(line).get("message", {})
+        except ValueError:
+            continue
+        for c in (m.get("content") or []) if isinstance(m, dict) else []:
+            # Pi writes toolCall with arguments; Claude Code writes tool_use with input.
+            if isinstance(c, dict) and c.get("type") in ("toolCall", "tool_use") and "query" in c.get("name", ""):
+                q = (c.get("arguments") or c.get("input") or {}).get("ask")
                 if isinstance(q, str):
                     yield q
 
 
 def extract(out):
     with open(out, "w", encoding="utf-8") as f:
-        for name in sorted(os.listdir(OUT)):
-            if name.endswith(".jsonl"):
-                for q in asks_in(os.path.join(OUT, name)):
-                    f.write(json.dumps({"agent": "pi-qwen4", "task": name[:-6], "project": name.split("-")[0] + "-" + name.split("-")[1], "text": q}) + "\n")
+        for agent in ("pi-qwen4", "claude-code"):
+            d = os.path.join(HOME, "decide", "runs", agent)
+            for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if name.endswith(".jsonl"):
+                    for q in asks_in(os.path.join(d, name)):
+                        f.write(json.dumps({"agent": agent, "task": name[:-6], "project": name.split("-")[0] + "-" + name.split("-")[1], "text": q}) + "\n")
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "run":
         run(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "")
+    elif sys.argv[1] == "claude":
+        claude(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else "")
     else:
         extract(sys.argv[2])

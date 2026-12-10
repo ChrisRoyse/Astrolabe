@@ -51,6 +51,7 @@ astrolabe observe <project> --python <exe> | --cargo | --go | --node | --lcov <f
                                          run the tests and record what the code did
 astrolabe projects                       list indexed projects
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
+astrolabe decide                         read sentences (one JSON string per line) on stdin; print what the decision model makes of each
 astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard, enrich, history)
 astrolabe --version";
 
@@ -113,6 +114,7 @@ fn main() {
         "track" => track::report(),
         "projects" => projects(),
         "call" => call(rest),
+        "decide" => ask::decide_lines(),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),
         "--help" | "help" => Ok(HELP.to_string()),
         other => Err(Fail::new("bad_args", format!("unknown command `{other}`"), HELP)),

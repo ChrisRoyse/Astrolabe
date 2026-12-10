@@ -93,7 +93,7 @@ def export(pt, hf, out):
         for m in ("ln1", "ln2"):
             tensors += [(f"{i}.{m}.w", st[f"layers.{i}.{m}.weight"], "f32"), (f"{i}.{m}.b", st[f"layers.{i}.{m}.bias"], "f32")]
     tensors += [("tag.w", st["tag.weight"], "f32"), ("tag.b", st["tag.bias"], "f32")]
-    for h in range(4):
+    for h in range(len([k for k in st if k.startswith("heads.") and k.endswith(".weight")])):
         tensors += [(f"head{h}.w", st[f"heads.{h}.weight"], "f32"), (f"head{h}.b", st[f"heads.{h}.bias"], "f32")]
     meta["vocab"] = words
     meta["text"] = text_tables()
@@ -218,7 +218,7 @@ class Model:
             u = 0.5 * u * (1 + np.vectorize(math.erf)(u / math.sqrt(2))).astype(np.float32)
             x = ln(x + lin(u, f"{i}.out"), t[f"{i}.ln2.w"], t[f"{i}.ln2.b"]).astype(np.float32)
         pooled = x.mean(0)
-        return lin(x, "tag"), [lin(pooled, f"head{j}") for j in range(4)]
+        return lin(x, "tag"), [lin(pooled, f"head{j}") for j in range(6 if "acts" in self.meta else 4)]
 
     def decide(self, text):
         m = self.meta
@@ -243,8 +243,11 @@ class Model:
         lp = [a1.log_softmax(heads[h]) for h in range(3)]
         li = np.array([lp[0][a] + lp[1][b] + lp[2][c] for a, b, c in m["factors"]])
         order = np.argsort(-li, kind="stable")
-        return {"id": m["classes"][order[0]], "second": m["classes"][order[1]],
-                "kind": m["kinds"][int(np.argmax(heads[3]))], "slots": {k: text[a:b] for k, (a, b) in slots.items()}}
+        out = {"id": m["classes"][order[0]], "second": m["classes"][order[1]],
+               "kind": m["kinds"][int(np.argmax(heads[3]))], "slots": {k: text[a:b] for k, (a, b) in slots.items()}}
+        if "acts" in m:
+            out["act"], out["perf"] = m["acts"][int(np.argmax(heads[4]))], int(np.argmax(heads[5]))
+        return out
 
 
 def picked(n, paths):

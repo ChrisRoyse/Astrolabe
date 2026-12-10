@@ -6,7 +6,7 @@
  *
  *  - every turn's words and calls are appended, whole, to a file per repository
  *    (~/.cache/astrolabe/harness/thoughts/<repository folder name>.jsonl): nothing it said is lost;
- *  - sentences that state something about named code ("X returns ... because ...") are recorded
+ *  - sentences the decision model reads as stating a finding about named code are recorded
  *    against that code through `record` as kind `thought`, outcome `said`. `explain` shows them
  *    with the code, and the brief of a later session gives them back for the code its task names.
  *
@@ -16,28 +16,33 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-
-const STATES = /\b(because|since|so that|therefore|which means|root cause|the (bug|fix|problem|issue|cause) (is|was)|is caused by|fails? (when|because|if)|returns?|raises?|never|always|only (when|if)|does not|doesn't|is not|isn't|must|inherits?|delegates?|calls?)\b/i;
-const PLAN = /^(let me|let's|i('ll| will| need| should| can| want)|now|next|first|then|ok|okay|hmm|wait|actually,? let|so,? let)\b/i;
-const CODE = /`([A-Za-z_][\w.:]{3,60})`|\b([A-Z][A-Za-z0-9]*\.(?:__[a-z0-9_]+__|[a-z_]\w{2,}))\b/;
-const WEIGHT = /\b(because|root cause|the (bug|fix|cause)|is caused by|fails? (when|because))\b/i;
+import { codeNames, decide, sentences, squash } from "./lib.ts";
 
 export type Conclusion = { text: string; name?: string };
 
-/** Up to two sentences of a turn that state something about named code. */
+/** A sentence's letters and digits, lower-cased, other runs as one space: the key a sentence is known by. */
+const keyOf = (s: string) => {
+	let k = "";
+	for (const c of s.toLowerCase()) k += (c >= "a" && c <= "z") || (c >= "0" && c <= "9") ? c : k.endsWith(" ") ? "" : " ";
+	return k.slice(0, 80);
+};
+
+/** Up to two sentences of a turn that the decision model reads as stating a finding (the act
+ * `conclude`) about code they name. */
 export function conclusions(words: string, already: Set<string>): Conclusion[] {
-	const found: (Conclusion & { w: number })[] = [];
-	for (const raw of words.split(/(?<=[.!?])\s+|\n+/)) {
-		const s = raw.replace(/\s+/g, " ").replace(/^[-*>\d.)\s]+/, "").trim();
-		if (s.length < 50 || s.length > 300 || s.endsWith("?") || s.endsWith(":") || PLAN.test(s) || !STATES.test(s)) continue;
-		const m = CODE.exec(s);
-		if (!m) continue;
-		const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 80);
+	const ss = sentences(words).map((r) => squash(r)).filter((s) => s.length >= 50 && s.length <= 300);
+	const rs = decide(ss);
+	const found: Conclusion[] = [];
+	for (let i = 0; i < ss.length && found.length < 2; i++) {
+		if (rs[i]?.act !== "conclude") continue;
+		const name = codeNames(ss[i]).find((n) => !n.includes("/"));
+		if (!name) continue;
+		const key = keyOf(ss[i]);
 		if (already.has(key)) continue;
 		already.add(key);
-		found.push({ text: s, name: (m[1] ?? m[2]).replace(/[.:]+$/, ""), w: WEIGHT.test(s) ? 2 : 1 });
+		found.push({ text: ss[i], name });
 	}
-	return found.sort((a, b) => b.w - a.w).slice(0, 2).map(({ text, name }) => ({ text, name }));
+	return found;
 }
 
 /** Appends one turn, whole, to the repository's archive of what the agent said and did. */

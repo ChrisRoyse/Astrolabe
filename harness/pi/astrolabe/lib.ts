@@ -1,7 +1,8 @@
 /**
  * What the Astrolabe extension for Pi is built from: where the binary and the logs are, the
- * caps, the patterns that read a command, an output or a sentence of reasoning, the call to
- * the binary, and the policy read from the log. See index.ts for what the extension does.
+ * caps, the patterns that read a command or an output, the decision model that reads a sentence
+ * of reasoning or of a task (no pattern reads language), the call to the binary, and the policy
+ * read from the log. See index.ts for what the extension does.
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -24,25 +25,101 @@ export const POLICY_RATE = 0.05;
 
 export const FAILED = /(Traceback \(most recent call last\)|\bFAILED\b|\b\d+ failed\b|AssertionError|panicked at|--- FAIL|error\[E\d+\]|^E {3}|\berror TS\d+|Exception in thread)/m;
 export const PASSED = /(\b\d+ passed\b|^ok\b|test result: ok|\bPASS\b)/m;
-export const NAME = /`([A-Za-z_][\w.:]{3,60})`|\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[a-z][a-z0-9]*(?:_[a-z0-9]+){1,5})\b/g;
 export const TEST_COMMAND = /(pytest|py\.test|unittest|cargo (test|nextest)|go test|npm (run )?test|pnpm (run )?test|yarn test|jest|vitest|mocha|make (test|check)|tox|ctest|dotnet test|mvn (test|verify)|gradle(w)? test|rspec|phpunit|doctest|bin\/test|\.test\(|\btest_\w+\.\w+|\w+_test\.\w+|(^|[\s"'\/])tests?\/)/;
 export const SHELL_SEARCH = /(?:^|[|;&]\s*)(?:grep|rg|ag|findstr|Select-String)\s+(?:-{1,2}[\w-]+(?:[= ]\d+)?\s+)*(?:"([^"]+)"|'([^']+)'|([^\s|;&"']+))/;
 export const FAILED_IDS = /^(?:FAILED|ERROR) (\S+)|^test (\S+) \.\.\. FAILED|^--- FAIL: (\S+)/gm;
 export const COMMON = new Set(["file_path", "tool_call", "tool_calls", "to_string", "is_error", "new_string", "old_string", "self", "None", "True", "False"]);
 export const FILE = /(?:^|[\s(,])([\w./@+-]+\/[\w.@+-]+\.\w{1,6}|[\w@+-]+\.(?:py|rs|go|ts|tsx|js|jsx|java|rb|c|h|cpp|cs|php|rst|md|toml|cfg|json|ya?ml))\b/g;
 
-/** `Type.member` as written, and "Type defines/has/inherits/overrides ... member". */
-export const MEMBER = /\b([A-Z][A-Za-z0-9]*)\.(__[a-z0-9_]+__|[A-Za-z_][A-Za-z0-9_]{2,})\b/g;
-export const OWNS = /\b(?!(?:Let|The|This|That|It|So|But|And|Now|Since|If|Also|Then|Maybe|Does|Is|Actually|Hmm|Wait|Need|Check)\b)([A-Z][A-Za-z0-9]+)(?:'s)?\s+(?:class\s+)?(?:(?:itself|also|actually|even|really)\s+)?(?:(?:does(?:n't| not)?|may|might|should|could)\s+)?(?:defin\w+|has|have|overrid\w+|inherit\w*|implement\w*)\b[^.?!\n]{0,30}?(__[a-z0-9_]+__|\b[a-z_][a-z0-9_]{3,}\b(?=\s*\(|\s*\?|`))/;
-export const WONDERS = /\b(check|find|see|look|whether|does|doesn't|if|maybe|probably|inherit\w*|defin\w+|where|which|overrid\w+|verify|confirm|exists?)\b/i;
+/** What the decision model makes of a sentence (`astrolabe decide`): the catalog question it reads as
+ * (or not_in_corpus), its slot words, what kind of sentence it is, and whether it is about speed. */
+export type Reading = { id: string; kind: string; slots: Record<string, string>; second?: string; act?: string; perf?: boolean };
 
-/** A question in the model's reasoning, by what it asks for. First match wins. */
-export const ASKS: [RegExp, "callers" | "tests" | "history" | "where"][] = [
-	[/\b(who|what|which|where)\b[^.?!\n]{0,40}\b(calls?|callers?|uses?|used|usages?|invoke[sd]?|references?)\b|\b(callers?|call sites?|usages?) of\b|\bcalled from\b/i, "callers"],
-	[/\b(which|what|any|where|are there|is there|existing)\b[^.?!\n]{0,40}\btests?\b|\btests?\b[^.?!\n]{0,30}\b(cover|exist|exercise)|\bhow (is|are)\b[^.?!\n]{0,40}\btested\b/i, "tests"],
-	[/\bwhy\b[^.?!\n]{0,40}\b(was|is|did|does|were)\b|\b(when|who)\b[^.?!\n]{0,30}\b(added|introduced|changed|removed)\b|\bgit (log|blame)\b/i, "history"],
-	[/\b(where|which file)\b[^.?!\n]{0,50}\b(defined|implemented|declared|lives?|located|handled|happens?|comes? from)\b|\b(find|locate|look for|search for|look up|figure out where|check how)\b/i, "where"],
-];
+const readings = new Map<string, Reading>();
+
+/** Readings for the sentences, in order (null where the model could not be run); one process for all. */
+export function decide(sentences: string[]): (Reading | null)[] {
+	const want = [...new Set(sentences.filter((s) => !readings.has(s)))];
+	if (want.length) {
+		try {
+			const out = execFileSync(EXE, ["decide"], { input: want.map((s) => JSON.stringify(s)).join("\n"), encoding: "utf8", timeout: 10000, stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+			const lines = out.split("\n").filter((l) => l.trim());
+			if (lines.length === want.length) want.forEach((s, i) => readings.set(s, JSON.parse(lines[i])));
+		} catch {}
+	}
+	return sentences.map((s) => readings.get(s) ?? null);
+}
+
+/** The sentences of a text: cut after . ? ! when white space follows, and at every line end. */
+export function sentences(text: string): string[] {
+	const out: string[] = [];
+	let cur = "";
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (c === "\n" || c === "\r") {
+			if (cur.trim()) out.push(cur.trim());
+			cur = "";
+			continue;
+		}
+		cur += c;
+		if ((c === "." || c === "?" || c === "!") && (i + 1 >= text.length || " \t\n\r".includes(text[i + 1]))) {
+			if (cur.trim()) out.push(cur.trim());
+			cur = "";
+		}
+	}
+	if (cur.trim()) out.push(cur.trim());
+	return out;
+}
+
+const space = (c: string) => c === " " || c === "\t" || c === "\n" || c === "\r" || c === "\f" || c === "\v";
+
+/** Pieces of a text between characters `cut` says end a piece; empty pieces dropped. */
+export function pieces(text: string, cut: (c: string) => boolean): string[] {
+	const out: string[] = [];
+	let cur = "";
+	for (const c of text) {
+		if (cut(c)) {
+			if (cur) out.push(cur);
+			cur = "";
+		} else cur += c;
+	}
+	if (cur) out.push(cur);
+	return out;
+}
+
+/** White space runs as one space, ends trimmed. */
+export const squash = (s: string) => pieces(s, space).join(" ");
+
+const trimEnd = (w: string, chars: string) => {
+	while (w && chars.includes(w[w.length - 1])) w = w.slice(0, -1);
+	return w;
+};
+
+const identChar = (c: string) => (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "_";
+const upper = (c: string) => c >= "A" && c <= "Z";
+
+/** Names of code in a text, as written: inside backticks, `Type.member`, paths, test_ names,
+ * snake_case and CamelCase words. A plain scan of the characters. */
+export function codeNames(text: string): string[] {
+	const out: string[] = [];
+	const parts = text.split("`");
+	for (let i = 1; i < parts.length; i += 2) {
+		const t = trimEnd(parts[i].trim(), ".:");
+		if (t.length >= 3 && t.length <= 60 && !t.includes(" ") && (identChar(t[0]) || t[0] === ".")) out.push(t);
+	}
+	for (const raw of pieces(text, (c) => space(c) || ",;()\"'`[]{}<>".includes(c))) {
+		const w = trimEnd(raw, ".:?!");
+		if (w.length < 4 || w.length > 80 || !identChar(w[0])) continue;
+		const dotted = w.includes(".") && upper(w[0]) && w.split(".").every((p) => p.length > 0 && [...p].every(identChar));
+		const path = w.includes("/") && w.includes(".");
+		const snake = w.includes("_") && [...w].every(identChar);
+		let humps = 0;
+		for (let k = 1; k < w.length; k++) if (upper(w[k]) && !upper(w[k - 1])) humps++;
+		const camel = upper(w[0]) && humps >= 1 && [...w].every(identChar);
+		if (dotted || path || snake || camel || w.startsWith("test_") || w.endsWith("Error")) out.push(w);
+	}
+	return [...new Set(out)];
+}
 
 export type Packet = { text: string; status: string; items: number };
 
@@ -55,7 +132,7 @@ export function call(cwd: string, tool: string, args: Record<string, unknown>, t
 	}
 	if (!text.startsWith("status ")) return null;
 	const head = text.slice(0, text.indexOf("\n"));
-	return { text: text.trimEnd(), status: head.split(" ")[1] ?? "", items: Number(head.match(/(\d+) items/)?.[1] ?? 0) };
+	return { text: text.trimEnd(), status: head.split(" ")[1] ?? "", items: Number(head.split(" · ").find((x) => x.endsWith(" items"))?.split(" ")[0] ?? 0) };
 }
 
 export const body = (p: Packet) => p.text.split("\n").slice(1).filter((l) => !l.startsWith("next  "));

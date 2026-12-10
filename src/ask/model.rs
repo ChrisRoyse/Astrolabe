@@ -350,5 +350,7 @@ pub fn decide(text: &str) -> Res<Decision> {
         kind: m.kinds[argmax(&lk)].clone(),
         slots: spans.into_iter().map(|(k, (a, b))| (k, text[a..b].to_string())).collect(),
         second: Some(m.classes[second].clone()),
+        act: None,
+        perf: None,
     })
 }

@@ -26,6 +26,8 @@ pub struct Bert {
     tags: Vec<String>,
     classes: Vec<String>,
     kinds: Vec<String>,
+    /// Empty for a model without the act and speed heads.
+    acts: Vec<String>,
     factors: Vec<[usize; 3]>,
     layers: usize,
     heads: usize,
@@ -79,6 +81,7 @@ impl Bert {
             tags: strs(&meta["tags"]),
             classes,
             kinds: strs(&meta["kinds"]),
+            acts: strs(&meta["acts"]),
             factors,
             layers: num(&meta["layers"]),
             heads: num(&cfg["num_attention_heads"]),
@@ -100,6 +103,19 @@ impl Bert {
         }
         if b.mats["word"].cols != b.hidden || b.heads == 0 || !b.hidden.is_multiple_of(b.heads) || b.vecs.get("pos").map_or(0, Vec::len) < MAXLEN * b.hidden {
             return Err(bad("the A2 model's shapes do not fit its config".into()));
+        }
+        let mut sizes = vec![strs(&meta["ops"]).len(), strs(&meta["rels"]).len(), strs(&meta["dirs"]).len(), b.kinds.len()];
+        if !b.acts.is_empty() {
+            sizes.extend([b.acts.len(), 2]);
+        }
+        for (j, want) in sizes.iter().enumerate() {
+            let (w, bias) = (b.vec(&format!("head{j}.w")).len(), b.vec(&format!("head{j}.b")).len());
+            if *want == 0 || bias != *want || w != want * b.hidden {
+                return Err(bad(format!("the A2 model's head {j} has {bias} outputs, its header says {want}")));
+            }
+        }
+        if b.vec("tag.b").len() != b.tags.len() {
+            return Err(bad("the A2 model's tag head does not match its tags".into()));
         }
         Ok(b)
     }
@@ -295,7 +311,8 @@ impl Bert {
             *p /= n as f32;
         }
         let tags = self.dense(&x, n, "tag");
-        let heads = (0..4).map(|j| self.dense(&pooled, 1, &format!("head{j}"))).collect();
+        let n_heads = if self.acts.is_empty() { 4 } else { 6 };
+        let heads = (0..n_heads).map(|j| self.dense(&pooled, 1, &format!("head{j}"))).collect();
         (tags, heads)
     }
 
@@ -337,6 +354,8 @@ impl Bert {
             kind: self.kinds[argmax(&heads[3])].clone(),
             slots: spans.into_iter().map(|(k, (a, b))| (k, chars[a..b].iter().collect())).collect(),
             second: Some(self.classes[argmax(&rest)].clone()),
+            act: heads.get(4).map(|h| self.acts[argmax(h)].clone()),
+            perf: heads.get(5).map(|h| argmax(h) == 1),
         }
     }
 }
