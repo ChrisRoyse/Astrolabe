@@ -25,7 +25,8 @@ pub fn handle(msg: &Value, sess: &mut Session) -> Option<Value> {
             reply(id, json!({
                 "protocolVersion": wanted,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "astrolabe", "version": env!("CARGO_PKG_VERSION")}
+                "serverInfo": {"name": "astrolabe", "version": env!("CARGO_PKG_VERSION")},
+                "instructions": crate::tools::INSTRUCTIONS
             }))
         }
         "ping" => reply(id, json!({})),
