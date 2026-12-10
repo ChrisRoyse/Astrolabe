@@ -139,7 +139,25 @@ fn read(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<(S
     if a.file.is_empty() || gate::file_state(p, &a.file)? != FileState::Clean {
         return Ok(None);
     }
-    let Some((start, end)) = side.map(|s| s.span(a.id)).transpose()?.flatten() else { return Ok(None) };
+    let Some((start, end)) = side.map(|s| s.span(a.id)).transpose()?.flatten() else {
+        // No byte span recorded for it: its lines, from the base's start and end lines, as the
+        // file holds them (the file is clean, so they are the lines the index read).
+        if a.start <= 0 || a.end < a.start {
+            return Ok(None);
+        }
+        let Ok(bytes) = std::fs::read(p.root.join(&a.file)) else { return Ok(None) };
+        let text = String::from_utf8_lossy(&bytes);
+        let mut out = String::new();
+        let mut cut = false;
+        for l in text.split_inclusive('\n').skip((a.start - 1) as usize).take((a.end - a.start + 1) as usize) {
+            if out.len() + l.len() > max {
+                cut = true;
+                break;
+            }
+            out.push_str(l);
+        }
+        return Ok((!out.is_empty()).then_some((out, cut)));
+    };
     let Ok(mut f) = std::fs::File::open(p.root.join(&a.file)) else { return Ok(None) };
     let want = ((end - start).max(0) as usize).min(max);
     let mut buf = vec![0u8; want];
@@ -153,7 +171,9 @@ const CUT: &str = "   … cut for the budget; `open` the receipt for the rest\n"
 
 /// The atom's source. Reads at most `max` bytes and says so when that cut it short.
 pub fn body(p: &Project, side: Option<&Side>, a: &Atom, max: usize) -> Res<Option<String>> {
-    let Some((mut text, cut)) = read(p, side, a, max)? else { return Ok(None) };
+    let Some((text, cut)) = read(p, side, a, max)? else { return Ok(None) };
+    // Numbered from the atom's first line, as `locate` and `open` write lines, so they can be cited.
+    let mut text: String = text.split_inclusive('\n').enumerate().map(|(i, l)| format!("{} {l}", a.start + i as i64)).collect();
     if cut {
         if let Some(i) = text.rfind('\n') {
             text.truncate(i + 1);

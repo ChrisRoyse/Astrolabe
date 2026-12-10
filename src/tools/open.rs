@@ -61,6 +61,8 @@ pub fn call(args: &Value) -> Res<String> {
     let mut out: Vec<u8> = Vec::new();
     let (mut line, mut last_kept, mut cut) = (1u64, 0u64, false);
     let mut ended_with_newline = true;
+    // Each line shown starts with its number, as `locate` writes them, so it can be cited.
+    let mut fresh = true;
     loop {
         let n = f.read(&mut buf).map_err(|e| io("file_unreadable", "read the file", e, "check the file"))?;
         if n == 0 {
@@ -69,6 +71,10 @@ pub fn call(args: &Value) -> Res<String> {
         h.update(&buf[..n]);
         for &b in &buf[..n] {
             if line >= start && line <= end {
+                if fresh && out.len() < cap {
+                    out.extend_from_slice(format!("{line} ").as_bytes());
+                }
+                fresh = false;
                 if out.len() < cap {
                     out.push(b);
                     last_kept = line;
@@ -79,6 +85,7 @@ pub fn call(args: &Value) -> Res<String> {
             ended_with_newline = b == b'\n';
             if ended_with_newline {
                 line += 1;
+                fresh = true;
             }
         }
     }
