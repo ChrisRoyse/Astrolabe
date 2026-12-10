@@ -23,7 +23,7 @@ use crate::fail::{sql, Res};
 use crate::gate::{self, FileState, Status};
 use crate::packet::{bytes_for, Packet, OVERHEAD};
 use crate::pathkind::is_test;
-use super::extent::{block, body_end};
+use super::extent::{block, body_end, enclosing_def, merged};
 use super::grepterms::{ident, terms, DEFINES};
 use rusqlite::params;
 use std::collections::BTreeMap;
@@ -40,18 +40,18 @@ const FILL: usize = 800;
 /// How many of the best groups that are not definitions get the code around their hits.
 const BEST: usize = 3;
 
-struct Sym {
-    id: i64,
-    name: String,
-    label: String,
-    start: i64,
-    end: i64,
+pub(super) struct Sym {
+    pub(super) id: i64,
+    pub(super) name: String,
+    pub(super) label: String,
+    pub(super) start: i64,
+    pub(super) end: i64,
 }
 
-struct Hit {
-    line: i64,
-    term: usize,
-    kind: &'static str,
+pub(super) struct Hit {
+    pub(super) line: i64,
+    pub(super) term: usize,
+    pub(super) kind: &'static str,
 }
 
 /// A file with hits: its path, its text now, and (line, term, byte column) of each hit.
@@ -89,7 +89,7 @@ fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'st
     "use"
 }
 
-fn strength(kind: &str) -> u8 {
+pub(super) fn strength(kind: &str) -> u8 {
     match kind {
         "definition" => 5,
         "call" => 4,
@@ -100,10 +100,10 @@ fn strength(kind: &str) -> u8 {
     }
 }
 
-struct Group {
-    file: String,
-    sym: Option<Sym>,
-    hits: Vec<Hit>,
+pub(super) struct Group {
+    pub(super) file: String,
+    pub(super) sym: Option<Sym>,
+    pub(super) hits: Vec<Hit>,
     /// 0 the symbol and its hit line numbers, 1 the hit lines, 2 with lines around them, 3 the whole body.
     level: u8,
 }
@@ -212,46 +212,6 @@ fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[su
     found
 }
 
-/// A block read from the text (a doc comment above a definition, say) that overlaps another
-/// group of the same file joins it: the indexed symbol's group when there is one, else the wider.
-fn merged(mut gs: Vec<Group>) -> Vec<Group> {
-    let range = |g: &Group| g.sym.as_ref().map(|s| (s.start, s.end));
-    let mut i = 0;
-    while i < gs.len() {
-        let Some((a0, a1)) = range(&gs[i]) else {
-            i += 1;
-            continue;
-        };
-        let other = (0..gs.len()).find(|&j| {
-            j != i && gs[i].sym.as_ref().is_some_and(|s| s.id == 0) && range(&gs[j]).is_some_and(|(b0, b1)| a0 <= b1 && b0 <= a1 && (gs[j].sym.as_ref().is_some_and(|s| s.id != 0) || b1 - b0 >= a1 - a0))
-        });
-        match other {
-            Some(j) => {
-                let g = gs.remove(i);
-                let j = if j > i { j - 1 } else { j };
-                let into = &mut gs[j];
-                if let (Some(s), Some(t)) = (into.sym.as_mut(), g.sym.as_ref()) {
-                    if s.id == 0 {
-                        s.start = s.start.min(t.start);
-                        s.end = s.end.max(t.end);
-                    }
-                }
-                for h in g.hits {
-                    match into.hits.iter_mut().find(|x| x.line == h.line) {
-                        Some(x) if strength(h.kind) > strength(x.kind) => x.kind = h.kind,
-                        Some(_) => {}
-                        None => into.hits.push(h),
-                    }
-                }
-                into.hits.sort_by_key(|h| h.line);
-                i = 0;
-            }
-            None => i += 1,
-        }
-    }
-    gs
-}
-
 /// The occurrence answer, or None when no term is found in any file (the caller then ranks atoms).
 pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) -> Res<Option<String>> {
     let terms = terms(text);
@@ -313,11 +273,20 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
             let unrecorded = kind == "definition" && around.is_none_or(|s| s.start != n && !terms[k].text.ends_with(s.name.as_str()));
             // Outside any symbol (a language the base does not parse, a config file, top-level
             // code): the block around the hit, read from the text.
+            // A definition around it that the index did not record (code inside a macro, say)
+            // comes first; else the block around it.
             let outside = !unrecorded && around.is_none();
-            let (bs, be) = if outside { block(&lines, n) } else { (n, n) };
+            let def = if outside { enclosing_def(&lines, n) } else { None };
+            let (bs, be) = match (&def, outside) {
+                (Some(d), _) => (d.0, d.1),
+                (None, true) => block(&lines, n),
+                _ => (n, n),
+            };
             let key = if unrecorded { Some(-n) } else if outside { Some(-bs - 10_000_000) } else { around.map(|s| s.id) };
             let sym = if unrecorded {
                 Some(Sym { id: 0, name: terms[k].text.clone(), label: "definition (not in the index)".into(), start: n, end: body_end(&lines, n) })
+            } else if let Some((_, _, name)) = def.clone() {
+                Some(Sym { id: 0, name, label: "definition (not in the index)".into(), start: bs, end: be })
             } else if outside {
                 Some(Sym { id: 0, name: String::new(), label: "block".into(), start: bs, end: be })
             } else {
