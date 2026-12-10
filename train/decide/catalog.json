@@ -1,0 +1,5318 @@
+{
+ "kinds": {
+  "channel": [
+   "Channel"
+  ],
+  "class": [
+   "Class",
+   "Struct",
+   "Interface",
+   "Enum",
+   "Type"
+  ],
+  "decorator": [
+   "Decorator",
+   "Function"
+  ],
+  "enum": [
+   "Enum"
+  ],
+  "envvar": [
+   "EnvVar"
+  ],
+  "field": [
+   "Field"
+  ],
+  "file": [
+   "File"
+  ],
+  "folder": [
+   "Folder"
+  ],
+  "function": [
+   "Function",
+   "Method"
+  ],
+  "image": [
+   "Image"
+  ],
+  "interface": [
+   "Interface"
+  ],
+  "macro": [
+   "Macro"
+  ],
+  "method": [
+   "Method"
+  ],
+  "module": [
+   "Module"
+  ],
+  "package": [
+   "Package"
+  ],
+  "process": [
+   "Process"
+  ],
+  "resource": [
+   "Resource"
+  ],
+  "route": [
+   "Route"
+  ],
+  "section": [
+   "Section"
+  ],
+  "struct": [
+   "Struct"
+  ],
+  "variable": [
+   "Variable"
+  ]
+ },
+ "plural": {
+  "function": "functions",
+  "method": "methods",
+  "class": "classes and types",
+  "interface": "interfaces",
+  "struct": "structs",
+  "enum": "enums",
+  "field": "fields",
+  "variable": "variables and constants",
+  "macro": "macros",
+  "module": "modules",
+  "file": "files",
+  "folder": "folders",
+  "route": "HTTP routes",
+  "envvar": "environment variables",
+  "package": "external packages",
+  "resource": "infrastructure resources",
+  "process": "processes spawned",
+  "channel": "message channels",
+  "image": "container images",
+  "section": "documentation sections",
+  "decorator": "decorators"
+ },
+ "entries": [
+  {
+   "id": "node.label",
+   "ask": "What kind of thing is {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "label"
+   }
+  },
+  {
+   "id": "node.location",
+   "ask": "Where is {x} defined?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "location"
+   }
+  },
+  {
+   "id": "node.qualified_name",
+   "ask": "What is the fully qualified name of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "qualified_name"
+   }
+  },
+  {
+   "id": "node.source",
+   "ask": "Show me the source code of {x}.",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "source"
+   }
+  },
+  {
+   "id": "node.span",
+   "ask": "How many lines does {x} span?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "span"
+   }
+  },
+  {
+   "id": "prop.alloc_in_loop",
+   "ask": "Is {x} allocating inside a loop?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "alloc_in_loop",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.base_classes",
+   "ask": "What is the base classes of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "base_classes",
+    "type": "list"
+   }
+  },
+  {
+   "id": "prop.change_count",
+   "ask": "What is the number of commits that changed it of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "change_count",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.cognitive",
+   "ask": "What is the cognitive complexity of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "cognitive",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.complexity",
+   "ask": "What is the cyclomatic complexity of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "complexity",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.decorators",
+   "ask": "What is the decorators or attributes of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "decorators",
+    "type": "list"
+   }
+  },
+  {
+   "id": "prop.docstring",
+   "ask": "What is the documentation comment of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "file",
+    "function",
+    "macro",
+    "module",
+    "variable"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "docstring",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.env_key",
+   "ask": "What is the variable name of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "envvar"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "env_key",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.extension",
+   "ask": "What is the file extension of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "extension",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.importance",
+   "ask": "What is the importance score of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "importance",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.is_entry_point",
+   "ask": "Is {x} an entry point?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "is_entry_point",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.is_exported",
+   "ask": "Is {x} exported or public?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "is_exported",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.is_test",
+   "ask": "Is {x} a test?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "is_test",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.kind",
+   "ask": "What is the resource kind of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "kind",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.last_modified",
+   "ask": "What is the last modification time of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "last_modified",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.linear_scan_in_loop",
+   "ask": "Is {x} scanning linearly inside a loop?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "linear_scan_in_loop",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.lines",
+   "ask": "What is the length in lines of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "section",
+    "variable"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "lines",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.loop_count",
+   "ask": "What is the number of loops of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "loop_count",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.loop_depth",
+   "ask": "What is the loop nesting depth of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "loop_depth",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.method",
+   "ask": "What is the HTTP method of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "method",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.namespace",
+   "ask": "What is the namespace of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "namespace",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.param_count",
+   "ask": "What is the number of parameters of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "param_count",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.param_names",
+   "ask": "What is the parameter names of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "param_names",
+    "type": "list"
+   }
+  },
+  {
+   "id": "prop.param_types",
+   "ask": "What is the parameter types of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "param_types",
+    "type": "list"
+   }
+  },
+  {
+   "id": "prop.parent_class",
+   "ask": "What is the owning class of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "method"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "parent_class",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.path",
+   "ask": "What is the URL path of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "path",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.program",
+   "ask": "What is the program started of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "process"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "program",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.recursion_in_loop",
+   "ask": "Is {x} recursing inside a loop?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "recursion_in_loop",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.recursive",
+   "ask": "Is {x} recursive?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "recursive",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.return_type",
+   "ask": "What is the return type of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "return_type",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.self_recursive",
+   "ask": "Is {x} directly self-recursive?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "self_recursive",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "prop.signature",
+   "ask": "What is the signature of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "macro"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "signature",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.transitive_loop_depth",
+   "ask": "What is the loop depth including callees of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "transitive_loop_depth",
+    "type": "num"
+   }
+  },
+  {
+   "id": "prop.transport",
+   "ask": "What is the transport of {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "transport",
+    "type": "text"
+   }
+  },
+  {
+   "id": "prop.unguarded_recursion",
+   "ask": "Is {x} recursive without a guard?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "prop",
+    "key": "unguarded_recursion",
+    "type": "bool"
+   }
+  },
+  {
+   "id": "edge.in.ASYNC_CALLS",
+   "ask": "What sends async messages to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "ASYNC_CALLS"
+   }
+  },
+  {
+   "id": "edge.in.CALLS",
+   "ask": "What calls {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "edge.in.CALL_REFERENCE",
+   "ask": "What passes as a callback {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CALL_REFERENCE"
+   }
+  },
+  {
+   "id": "edge.in.CONFIGURES",
+   "ask": "What reads or configures {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "envvar",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CONFIGURES"
+   }
+  },
+  {
+   "id": "edge.in.CONNECTS_TO",
+   "ask": "What connects to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CONNECTS_TO"
+   }
+  },
+  {
+   "id": "edge.in.CONTAINS_FILE",
+   "ask": "What contains the file {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CONTAINS_FILE"
+   }
+  },
+  {
+   "id": "edge.in.CONTAINS_FOLDER",
+   "ask": "What contains the folder {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "edge.in.DATA_FLOWS",
+   "ask": "What passes data to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DATA_FLOWS"
+   }
+  },
+  {
+   "id": "edge.in.DECORATES",
+   "ask": "What decorates {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "decorator"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DECORATES"
+   }
+  },
+  {
+   "id": "edge.in.DEFINES",
+   "ask": "What defines {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "macro",
+    "section",
+    "variable"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DEFINES"
+   }
+  },
+  {
+   "id": "edge.in.DEFINES_METHOD",
+   "ask": "What has as a method {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DEFINES_METHOD"
+   }
+  },
+  {
+   "id": "edge.in.DEPENDS_ON",
+   "ask": "What depends on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "image",
+    "package",
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "edge.in.DEPLOYS",
+   "ask": "What deploys {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "DEPLOYS"
+   }
+  },
+  {
+   "id": "edge.in.EMITS",
+   "ask": "What publishes on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "EMITS"
+   }
+  },
+  {
+   "id": "edge.in.GRPC_CALLS",
+   "ask": "What makes gRPC calls to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "GRPC_CALLS"
+   }
+  },
+  {
+   "id": "edge.in.HANDLES",
+   "ask": "What handles the route {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "HANDLES"
+   }
+  },
+  {
+   "id": "edge.in.HTTP_CALLS",
+   "ask": "What sends HTTP requests to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "HTTP_CALLS"
+   }
+  },
+  {
+   "id": "edge.in.IMPLEMENTS",
+   "ask": "What implements {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "interface"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "IMPLEMENTS"
+   }
+  },
+  {
+   "id": "edge.in.IMPORTS",
+   "ask": "What imports {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "folder",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "edge.in.INFRA_MAPS",
+   "ask": "What maps to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "INFRA_MAPS"
+   }
+  },
+  {
+   "id": "edge.in.INHERITS",
+   "ask": "What inherits from {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "edge.in.LISTENS_ON",
+   "ask": "What listens on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "LISTENS_ON"
+   }
+  },
+  {
+   "id": "edge.in.MENTIONS",
+   "ask": "What mentions {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "MENTIONS"
+   }
+  },
+  {
+   "id": "edge.in.OVERRIDE",
+   "ask": "What overrides {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "OVERRIDE"
+   }
+  },
+  {
+   "id": "edge.in.RAISES",
+   "ask": "What raises {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "RAISES"
+   }
+  },
+  {
+   "id": "edge.in.REFERENCES_FILE",
+   "ask": "What refers to by path {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "REFERENCES_FILE"
+   }
+  },
+  {
+   "id": "edge.in.SPAWNS",
+   "ask": "What spawns or starts {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "module",
+    "process"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "SPAWNS"
+   }
+  },
+  {
+   "id": "edge.in.TESTS",
+   "ask": "What tests {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "edge.in.TESTS_FILE",
+   "ask": "What is the test file for {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "edge.in.THROWS",
+   "ask": "What throws {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "THROWS"
+   }
+  },
+  {
+   "id": "edge.in.USAGE",
+   "ask": "What uses or references {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "edge.in.WRITES",
+   "ask": "What writes or assigns {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "variable"
+   ],
+   "fn": {
+    "op": "edge_in",
+    "type": "WRITES"
+   }
+  },
+  {
+   "id": "edge.out.ASYNC_CALLS",
+   "ask": "What does {x} send async messages to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "ASYNC_CALLS"
+   }
+  },
+  {
+   "id": "edge.out.CALLS",
+   "ask": "What does {x} call?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "edge.out.CALL_REFERENCE",
+   "ask": "What does {x} pass as a callback or reference?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CALL_REFERENCE"
+   }
+  },
+  {
+   "id": "edge.out.CONFIGURES",
+   "ask": "What does {x} read or configure (which settings)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CONFIGURES"
+   }
+  },
+  {
+   "id": "edge.out.CONNECTS_TO",
+   "ask": "What does {x} connect to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CONNECTS_TO"
+   }
+  },
+  {
+   "id": "edge.out.CONTAINS_FILE",
+   "ask": "What does {x} contain (files)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CONTAINS_FILE"
+   }
+  },
+  {
+   "id": "edge.out.CONTAINS_FOLDER",
+   "ask": "What does {x} contain (subfolders)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "edge.out.DATA_FLOWS",
+   "ask": "What does {x} pass data to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DATA_FLOWS"
+   }
+  },
+  {
+   "id": "edge.out.DECORATES",
+   "ask": "What does {x} have as decorators?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DECORATES"
+   }
+  },
+  {
+   "id": "edge.out.DEFINES",
+   "ask": "What does {x} define?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DEFINES"
+   }
+  },
+  {
+   "id": "edge.out.DEFINES_METHOD",
+   "ask": "What does {x} have as its methods?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DEFINES_METHOD"
+   }
+  },
+  {
+   "id": "edge.out.DEPENDS_ON",
+   "ask": "What does {x} depend on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "edge.out.DEPLOYS",
+   "ask": "What does {x} deploy?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "DEPLOYS"
+   }
+  },
+  {
+   "id": "edge.out.EMITS",
+   "ask": "What does {x} publish or emit on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "EMITS"
+   }
+  },
+  {
+   "id": "edge.out.FILE_CHANGES_WITH",
+   "ask": "What does {x} usually change together with?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "FILE_CHANGES_WITH",
+    "both": true
+   }
+  },
+  {
+   "id": "edge.out.GRPC_CALLS",
+   "ask": "What does {x} make gRPC calls to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "GRPC_CALLS"
+   }
+  },
+  {
+   "id": "edge.out.HANDLES",
+   "ask": "What does {x} handle (which routes)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "HANDLES"
+   }
+  },
+  {
+   "id": "edge.out.HTTP_CALLS",
+   "ask": "What does {x} send HTTP requests to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "HTTP_CALLS"
+   }
+  },
+  {
+   "id": "edge.out.IMPLEMENTS",
+   "ask": "What does {x} implement?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "IMPLEMENTS"
+   }
+  },
+  {
+   "id": "edge.out.IMPORTS",
+   "ask": "What does {x} import?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "edge.out.INFRA_MAPS",
+   "ask": "What does {x} map to in infrastructure?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource",
+    "route"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "INFRA_MAPS"
+   }
+  },
+  {
+   "id": "edge.out.INHERITS",
+   "ask": "What does {x} inherit from?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "edge.out.LISTENS_ON",
+   "ask": "What does {x} listen or subscribe on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "LISTENS_ON"
+   }
+  },
+  {
+   "id": "edge.out.MENTIONS",
+   "ask": "What does {x} mention?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "section"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "MENTIONS"
+   }
+  },
+  {
+   "id": "edge.out.OVERRIDE",
+   "ask": "What does {x} override?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "OVERRIDE"
+   }
+  },
+  {
+   "id": "edge.out.RAISES",
+   "ask": "What does {x} raise?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "RAISES"
+   }
+  },
+  {
+   "id": "edge.out.REFERENCES_FILE",
+   "ask": "What does {x} refer to by path?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "REFERENCES_FILE"
+   }
+  },
+  {
+   "id": "edge.out.SEMANTICALLY_RELATED",
+   "ask": "What does {x} relate to in meaning?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "SEMANTICALLY_RELATED",
+    "both": true
+   }
+  },
+  {
+   "id": "edge.out.SIMILAR_TO",
+   "ask": "What does {x} look nearly identical to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "SIMILAR_TO",
+    "both": true
+   }
+  },
+  {
+   "id": "edge.out.SPAWNS",
+   "ask": "What does {x} spawn or start (which processes)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "SPAWNS"
+   }
+  },
+  {
+   "id": "edge.out.TESTS",
+   "ask": "What does {x} test?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "edge.out.TESTS_FILE",
+   "ask": "What does {x} test (which source files)?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "edge.out.THROWS",
+   "ask": "What does {x} throw?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "THROWS"
+   }
+  },
+  {
+   "id": "edge.out.USAGE",
+   "ask": "What does {x} use or reference?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "edge.out.WRITES",
+   "ask": "What does {x} write or assign to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "edge_out",
+    "type": "WRITES"
+   }
+  },
+  {
+   "id": "exists.ASYNC_CALLS",
+   "ask": "Does {x} send async messages to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "ASYNC_CALLS"
+   }
+  },
+  {
+   "id": "exists.CALLS",
+   "ask": "Does {x} call {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "exists.CALL_REFERENCE",
+   "ask": "Does {x} pass as a callback or reference {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CALL_REFERENCE"
+   }
+  },
+  {
+   "id": "exists.CONFIGURES",
+   "ask": "Does {x} read or configure {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CONFIGURES"
+   }
+  },
+  {
+   "id": "exists.CONNECTS_TO",
+   "ask": "Does {x} connect to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CONNECTS_TO"
+   }
+  },
+  {
+   "id": "exists.CONTAINS_FILE",
+   "ask": "Does {x} contain {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CONTAINS_FILE"
+   }
+  },
+  {
+   "id": "exists.CONTAINS_FOLDER",
+   "ask": "Does {x} contain {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "exists.DATA_FLOWS",
+   "ask": "Does {x} pass data to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DATA_FLOWS"
+   }
+  },
+  {
+   "id": "exists.DECORATES",
+   "ask": "Does {x} have as decorators {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DECORATES"
+   }
+  },
+  {
+   "id": "exists.DEFINES",
+   "ask": "Does {x} define {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DEFINES"
+   }
+  },
+  {
+   "id": "exists.DEFINES_METHOD",
+   "ask": "Does {x} have as its methods {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DEFINES_METHOD"
+   }
+  },
+  {
+   "id": "exists.DEPENDS_ON",
+   "ask": "Does {x} depend on {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "exists.DEPLOYS",
+   "ask": "Does {x} deploy {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "DEPLOYS"
+   }
+  },
+  {
+   "id": "exists.EMITS",
+   "ask": "Does {x} publish or emit on {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "EMITS"
+   }
+  },
+  {
+   "id": "exists.FILE_CHANGES_WITH",
+   "ask": "Does {x} usually change together with {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "FILE_CHANGES_WITH",
+    "both": true
+   }
+  },
+  {
+   "id": "exists.GRPC_CALLS",
+   "ask": "Does {x} make gRPC calls to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "GRPC_CALLS"
+   }
+  },
+  {
+   "id": "exists.HANDLES",
+   "ask": "Does {x} handle {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "HANDLES"
+   }
+  },
+  {
+   "id": "exists.HTTP_CALLS",
+   "ask": "Does {x} send HTTP requests to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "HTTP_CALLS"
+   }
+  },
+  {
+   "id": "exists.IMPLEMENTS",
+   "ask": "Does {x} implement {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "IMPLEMENTS"
+   }
+  },
+  {
+   "id": "exists.IMPORTS",
+   "ask": "Does {x} import {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "exists.INFRA_MAPS",
+   "ask": "Does {x} map to in infrastructure {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "resource",
+    "route"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "INFRA_MAPS"
+   }
+  },
+  {
+   "id": "exists.INHERITS",
+   "ask": "Does {x} inherit from {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "exists.LISTENS_ON",
+   "ask": "Does {x} listen or subscribe on {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "LISTENS_ON"
+   }
+  },
+  {
+   "id": "exists.MENTIONS",
+   "ask": "Does {x} mention {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "section"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "MENTIONS"
+   }
+  },
+  {
+   "id": "exists.OVERRIDE",
+   "ask": "Does {x} override {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "OVERRIDE"
+   }
+  },
+  {
+   "id": "exists.RAISES",
+   "ask": "Does {x} raise {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "RAISES"
+   }
+  },
+  {
+   "id": "exists.REFERENCES_FILE",
+   "ask": "Does {x} refer to by path {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "REFERENCES_FILE"
+   }
+  },
+  {
+   "id": "exists.SEMANTICALLY_RELATED",
+   "ask": "Does {x} relate to in meaning {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "SEMANTICALLY_RELATED",
+    "both": true
+   }
+  },
+  {
+   "id": "exists.SIMILAR_TO",
+   "ask": "Does {x} look nearly identical to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "SIMILAR_TO",
+    "both": true
+   }
+  },
+  {
+   "id": "exists.SPAWNS",
+   "ask": "Does {x} spawn or start {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "SPAWNS"
+   }
+  },
+  {
+   "id": "exists.TESTS",
+   "ask": "Does {x} test {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "exists.TESTS_FILE",
+   "ask": "Does {x} test {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "exists.THROWS",
+   "ask": "Does {x} throw {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "THROWS"
+   }
+  },
+  {
+   "id": "exists.USAGE",
+   "ask": "Does {x} use or reference {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "exists.WRITES",
+   "ask": "Does {x} write or assign to {y}?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "exists",
+    "type": "WRITES"
+   }
+  },
+  {
+   "id": "count_edge.in.ASYNC_CALLS",
+   "ask": "How many things sends async messages to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "ASYNC_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.in.CALLS",
+   "ask": "How many things calls {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "count_edge.in.CALL_REFERENCE",
+   "ask": "How many things passes as a callback {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CALL_REFERENCE"
+   }
+  },
+  {
+   "id": "count_edge.in.CONFIGURES",
+   "ask": "How many things reads or configures {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "envvar",
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CONFIGURES"
+   }
+  },
+  {
+   "id": "count_edge.in.CONNECTS_TO",
+   "ask": "How many things connects to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CONNECTS_TO"
+   }
+  },
+  {
+   "id": "count_edge.in.CONTAINS_FILE",
+   "ask": "How many things contains the file {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CONTAINS_FILE"
+   }
+  },
+  {
+   "id": "count_edge.in.CONTAINS_FOLDER",
+   "ask": "How many things contains the folder {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "count_edge.in.DATA_FLOWS",
+   "ask": "How many things passes data to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DATA_FLOWS"
+   }
+  },
+  {
+   "id": "count_edge.in.DECORATES",
+   "ask": "How many things decorates {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "decorator"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DECORATES"
+   }
+  },
+  {
+   "id": "count_edge.in.DEFINES",
+   "ask": "How many things defines {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "macro",
+    "section",
+    "variable"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DEFINES"
+   }
+  },
+  {
+   "id": "count_edge.in.DEFINES_METHOD",
+   "ask": "How many things has as a method {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DEFINES_METHOD"
+   }
+  },
+  {
+   "id": "count_edge.in.DEPENDS_ON",
+   "ask": "How many things depends on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "image",
+    "package",
+    "resource"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "count_edge.in.DEPLOYS",
+   "ask": "How many things deploys {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "DEPLOYS"
+   }
+  },
+  {
+   "id": "count_edge.in.EMITS",
+   "ask": "How many things publishes on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "EMITS"
+   }
+  },
+  {
+   "id": "count_edge.in.GRPC_CALLS",
+   "ask": "How many things makes gRPC calls to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "GRPC_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.in.HANDLES",
+   "ask": "How many things handles the route {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "HANDLES"
+   }
+  },
+  {
+   "id": "count_edge.in.HTTP_CALLS",
+   "ask": "How many things sends HTTP requests to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "HTTP_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.in.IMPLEMENTS",
+   "ask": "How many things implements {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "interface"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "IMPLEMENTS"
+   }
+  },
+  {
+   "id": "count_edge.in.IMPORTS",
+   "ask": "How many things imports {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "folder",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "count_edge.in.INFRA_MAPS",
+   "ask": "How many things maps to {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "INFRA_MAPS"
+   }
+  },
+  {
+   "id": "count_edge.in.INHERITS",
+   "ask": "How many things inherits from {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "count_edge.in.LISTENS_ON",
+   "ask": "How many things listens on {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "LISTENS_ON"
+   }
+  },
+  {
+   "id": "count_edge.in.MENTIONS",
+   "ask": "How many things mentions {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "MENTIONS"
+   }
+  },
+  {
+   "id": "count_edge.in.OVERRIDE",
+   "ask": "How many things overrides {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "OVERRIDE"
+   }
+  },
+  {
+   "id": "count_edge.in.RAISES",
+   "ask": "How many things raises {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "RAISES"
+   }
+  },
+  {
+   "id": "count_edge.in.REFERENCES_FILE",
+   "ask": "How many things refers to by path {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "REFERENCES_FILE"
+   }
+  },
+  {
+   "id": "count_edge.in.SPAWNS",
+   "ask": "How many things spawns or starts {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "module",
+    "process"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "SPAWNS"
+   }
+  },
+  {
+   "id": "count_edge.in.TESTS",
+   "ask": "How many things tests {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "count_edge.in.TESTS_FILE",
+   "ask": "How many things is the test file for {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "count_edge.in.THROWS",
+   "ask": "How many things throws {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "THROWS"
+   }
+  },
+  {
+   "id": "count_edge.in.USAGE",
+   "ask": "How many things uses or references {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "count_edge.in.WRITES",
+   "ask": "How many things writes or assigns {x}?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "field",
+    "variable"
+   ],
+   "fn": {
+    "op": "count_in",
+    "type": "WRITES"
+   }
+  },
+  {
+   "id": "count_edge.out.ASYNC_CALLS",
+   "ask": "How many things does {x} send async messages to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "ASYNC_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.out.CALLS",
+   "ask": "How many things does {x} call?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "count_edge.out.CALL_REFERENCE",
+   "ask": "How many things does {x} pass as a callback or reference?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CALL_REFERENCE"
+   }
+  },
+  {
+   "id": "count_edge.out.CONFIGURES",
+   "ask": "How many things does {x} read or configure?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CONFIGURES"
+   }
+  },
+  {
+   "id": "count_edge.out.CONNECTS_TO",
+   "ask": "How many things does {x} connect to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CONNECTS_TO"
+   }
+  },
+  {
+   "id": "count_edge.out.CONTAINS_FILE",
+   "ask": "How many things does {x} contain?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CONTAINS_FILE"
+   }
+  },
+  {
+   "id": "count_edge.out.CONTAINS_FOLDER",
+   "ask": "How many things does {x} contain?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "count_edge.out.DATA_FLOWS",
+   "ask": "How many things does {x} pass data to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DATA_FLOWS"
+   }
+  },
+  {
+   "id": "count_edge.out.DECORATES",
+   "ask": "How many things does {x} have as decorators?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DECORATES"
+   }
+  },
+  {
+   "id": "count_edge.out.DEFINES",
+   "ask": "How many things does {x} define?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DEFINES"
+   }
+  },
+  {
+   "id": "count_edge.out.DEFINES_METHOD",
+   "ask": "How many things does {x} have as its methods?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DEFINES_METHOD"
+   }
+  },
+  {
+   "id": "count_edge.out.DEPENDS_ON",
+   "ask": "How many things does {x} depend on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "count_edge.out.DEPLOYS",
+   "ask": "How many things does {x} deploy?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "DEPLOYS"
+   }
+  },
+  {
+   "id": "count_edge.out.EMITS",
+   "ask": "How many things does {x} publish or emit on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "EMITS"
+   }
+  },
+  {
+   "id": "count_edge.out.FILE_CHANGES_WITH",
+   "ask": "How many things does {x} usually change together with?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "FILE_CHANGES_WITH",
+    "both": true
+   }
+  },
+  {
+   "id": "count_edge.out.GRPC_CALLS",
+   "ask": "How many things does {x} make gRPC calls to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "GRPC_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.out.HANDLES",
+   "ask": "How many things does {x} handle?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "HANDLES"
+   }
+  },
+  {
+   "id": "count_edge.out.HTTP_CALLS",
+   "ask": "How many things does {x} send HTTP requests to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "HTTP_CALLS"
+   }
+  },
+  {
+   "id": "count_edge.out.IMPLEMENTS",
+   "ask": "How many things does {x} implement?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "IMPLEMENTS"
+   }
+  },
+  {
+   "id": "count_edge.out.IMPORTS",
+   "ask": "How many things does {x} import?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "count_edge.out.INFRA_MAPS",
+   "ask": "How many things does {x} map to in infrastructure?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "resource",
+    "route"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "INFRA_MAPS"
+   }
+  },
+  {
+   "id": "count_edge.out.INHERITS",
+   "ask": "How many things does {x} inherit from?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "count_edge.out.LISTENS_ON",
+   "ask": "How many things does {x} listen or subscribe on?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "LISTENS_ON"
+   }
+  },
+  {
+   "id": "count_edge.out.MENTIONS",
+   "ask": "How many things does {x} mention?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "section"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "MENTIONS"
+   }
+  },
+  {
+   "id": "count_edge.out.OVERRIDE",
+   "ask": "How many things does {x} override?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "OVERRIDE"
+   }
+  },
+  {
+   "id": "count_edge.out.RAISES",
+   "ask": "How many things does {x} raise?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "RAISES"
+   }
+  },
+  {
+   "id": "count_edge.out.REFERENCES_FILE",
+   "ask": "How many things does {x} refer to by path?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "REFERENCES_FILE"
+   }
+  },
+  {
+   "id": "count_edge.out.SEMANTICALLY_RELATED",
+   "ask": "How many things does {x} relate to in meaning?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "SEMANTICALLY_RELATED",
+    "both": true
+   }
+  },
+  {
+   "id": "count_edge.out.SIMILAR_TO",
+   "ask": "How many things does {x} look nearly identical to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "SIMILAR_TO",
+    "both": true
+   }
+  },
+  {
+   "id": "count_edge.out.SPAWNS",
+   "ask": "How many things does {x} spawn or start?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "SPAWNS"
+   }
+  },
+  {
+   "id": "count_edge.out.TESTS",
+   "ask": "How many things does {x} test?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "count_edge.out.TESTS_FILE",
+   "ask": "How many things does {x} test?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "count_edge.out.THROWS",
+   "ask": "How many things does {x} throw?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "THROWS"
+   }
+  },
+  {
+   "id": "count_edge.out.USAGE",
+   "ask": "How many things does {x} use or reference?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "count_edge.out.WRITES",
+   "ask": "How many things does {x} write or assign to?",
+   "slots": [
+    "x"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "count_out",
+    "type": "WRITES"
+   }
+  },
+  {
+   "id": "reach.down.CALLS",
+   "ask": "What does {x} call, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "CALLS",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.down.CONTAINS_FOLDER",
+   "ask": "What does {x} contain, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "CONTAINS_FOLDER",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.down.DEPENDS_ON",
+   "ask": "What does {x} depend on, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "DEPENDS_ON",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.down.IMPORTS",
+   "ask": "What does {x} import, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "IMPORTS",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.down.INHERITS",
+   "ask": "What does {x} inherit from, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "INHERITS",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.down.USAGE",
+   "ask": "What does {x} use or reference, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "USAGE",
+    "dir": "down"
+   }
+  },
+  {
+   "id": "reach.up.CALLS",
+   "ask": "What calls {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "CALLS",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "reach.up.CONTAINS_FOLDER",
+   "ask": "What contains the folder {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "CONTAINS_FOLDER",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "reach.up.DEPENDS_ON",
+   "ask": "What depends on {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "image",
+    "package",
+    "resource"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "DEPENDS_ON",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "reach.up.IMPORTS",
+   "ask": "What imports {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "folder",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "IMPORTS",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "reach.up.INHERITS",
+   "ask": "What inherits from {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "INHERITS",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "reach.up.USAGE",
+   "ask": "What uses or references {x}, directly or indirectly?",
+   "slots": [
+    "x",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "reach",
+    "type": "USAGE",
+    "dir": "up"
+   }
+  },
+  {
+   "id": "path.CALLS",
+   "ask": "How does {x} reach {y} through calls edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "path.CONTAINS_FOLDER",
+   "ask": "How does {x} reach {y} through contains_folder edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "CONTAINS_FOLDER"
+   }
+  },
+  {
+   "id": "path.DEPENDS_ON",
+   "ask": "How does {x} reach {y} through depends_on edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "DEPENDS_ON"
+   }
+  },
+  {
+   "id": "path.IMPORTS",
+   "ask": "How does {x} reach {y} through imports edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "IMPORTS"
+   }
+  },
+  {
+   "id": "path.INHERITS",
+   "ask": "How does {x} reach {y} through inherits edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "INHERITS"
+   }
+  },
+  {
+   "id": "path.USAGE",
+   "ask": "How does {x} reach {y} through usage edges?",
+   "slots": [
+    "x",
+    "y"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "path",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "list",
+   "ask": "List the {k}.",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "list"
+   }
+  },
+  {
+   "id": "count",
+   "ask": "How many {k} are there?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "count"
+   }
+  },
+  {
+   "id": "filter.alloc_in_loop",
+   "ask": "Which {k} are allocating inside a loop?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "alloc_in_loop"
+   }
+  },
+  {
+   "id": "filter.is_entry_point",
+   "ask": "Which {k} are an entry point?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "is_entry_point"
+   }
+  },
+  {
+   "id": "filter.is_exported",
+   "ask": "Which {k} are exported or public?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "is_exported"
+   }
+  },
+  {
+   "id": "filter.is_test",
+   "ask": "Which {k} are a test?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "is_test"
+   }
+  },
+  {
+   "id": "filter.linear_scan_in_loop",
+   "ask": "Which {k} are scanning linearly inside a loop?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "linear_scan_in_loop"
+   }
+  },
+  {
+   "id": "filter.recursion_in_loop",
+   "ask": "Which {k} are recursing inside a loop?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "recursion_in_loop"
+   }
+  },
+  {
+   "id": "filter.recursive",
+   "ask": "Which {k} are recursive?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "recursive"
+   }
+  },
+  {
+   "id": "filter.self_recursive",
+   "ask": "Which {k} are directly self-recursive?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "self_recursive"
+   }
+  },
+  {
+   "id": "filter.unguarded_recursion",
+   "ask": "Which {k} are recursive without a guard?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "filter",
+    "key": "unguarded_recursion"
+   }
+  },
+  {
+   "id": "top.change_count",
+   "ask": "Which {k} have the highest number of commits that changed it?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "change_count"
+   }
+  },
+  {
+   "id": "top.cognitive",
+   "ask": "Which {k} have the highest cognitive complexity?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "cognitive"
+   }
+  },
+  {
+   "id": "top.complexity",
+   "ask": "Which {k} have the highest cyclomatic complexity?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "complexity"
+   }
+  },
+  {
+   "id": "top.importance",
+   "ask": "Which {k} have the highest importance score?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "importance"
+   }
+  },
+  {
+   "id": "top.lines",
+   "ask": "Which {k} have the highest length in lines?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "section",
+    "variable"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "lines"
+   }
+  },
+  {
+   "id": "top.loop_count",
+   "ask": "Which {k} have the highest number of loops?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "loop_count"
+   }
+  },
+  {
+   "id": "top.loop_depth",
+   "ask": "Which {k} have the highest loop nesting depth?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "loop_depth"
+   }
+  },
+  {
+   "id": "top.param_count",
+   "ask": "Which {k} have the highest number of parameters?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "param_count"
+   }
+  },
+  {
+   "id": "top.transitive_loop_depth",
+   "ask": "Which {k} have the highest loop depth including callees?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top",
+    "key": "transitive_loop_depth"
+   }
+  },
+  {
+   "id": "top_degree.in.ASYNC_CALLS",
+   "ask": "Which {k} have the most incoming async calls edges (what is sends async messages to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "ASYNC_CALLS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CALLS",
+   "ask": "Which {k} have the most incoming calls edges (what is calls most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CALLS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CALL_REFERENCE",
+   "ask": "Which {k} have the most incoming call reference edges (what is passes as a callback most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CALL_REFERENCE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CONFIGURES",
+   "ask": "Which {k} have the most incoming configures edges (what is reads or configures most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "envvar",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONFIGURES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CONNECTS_TO",
+   "ask": "Which {k} have the most incoming connects to edges (what is connects to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONNECTS_TO",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CONTAINS_FILE",
+   "ask": "Which {k} have the most incoming contains file edges (what is contains the file most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONTAINS_FILE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.CONTAINS_FOLDER",
+   "ask": "Which {k} have the most incoming contains folder edges (what is contains the folder most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONTAINS_FOLDER",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DATA_FLOWS",
+   "ask": "Which {k} have the most incoming data flows edges (what is passes data to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DATA_FLOWS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DECORATES",
+   "ask": "Which {k} have the most incoming decorates edges (what is decorates most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "decorator"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DECORATES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DEFINES",
+   "ask": "Which {k} have the most incoming defines edges (what is defines most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "macro",
+    "section",
+    "variable"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEFINES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DEFINES_METHOD",
+   "ask": "Which {k} have the most incoming defines method edges (what is has as a method most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEFINES_METHOD",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DEPENDS_ON",
+   "ask": "Which {k} have the most incoming depends on edges (what is depends on most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "image",
+    "package",
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEPENDS_ON",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.DEPLOYS",
+   "ask": "Which {k} have the most incoming deploys edges (what is deploys most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEPLOYS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.EMITS",
+   "ask": "Which {k} have the most incoming emits edges (what is publishes on most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "EMITS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.GRPC_CALLS",
+   "ask": "Which {k} have the most incoming grpc calls edges (what is makes gRPC calls to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "GRPC_CALLS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.HANDLES",
+   "ask": "Which {k} have the most incoming handles edges (what is handles the route most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "HANDLES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.HTTP_CALLS",
+   "ask": "Which {k} have the most incoming http calls edges (what is sends HTTP requests to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "route"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "HTTP_CALLS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.IMPLEMENTS",
+   "ask": "Which {k} have the most incoming implements edges (what is implements most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "interface"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "IMPLEMENTS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.IMPORTS",
+   "ask": "Which {k} have the most incoming imports edges (what is imports most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "folder",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "IMPORTS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.INFRA_MAPS",
+   "ask": "Which {k} have the most incoming infra maps edges (what is maps to most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "INFRA_MAPS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.INHERITS",
+   "ask": "Which {k} have the most incoming inherits edges (what is inherits from most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "INHERITS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.LISTENS_ON",
+   "ask": "Which {k} have the most incoming listens on edges (what is listens on most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "channel"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "LISTENS_ON",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.MENTIONS",
+   "ask": "Which {k} have the most incoming mentions edges (what is mentions most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "MENTIONS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.OVERRIDE",
+   "ask": "Which {k} have the most incoming override edges (what is overrides most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "method"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "OVERRIDE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.RAISES",
+   "ask": "Which {k} have the most incoming raises edges (what is raises most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "RAISES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.REFERENCES_FILE",
+   "ask": "Which {k} have the most incoming references file edges (what is refers to by path most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "REFERENCES_FILE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.SPAWNS",
+   "ask": "Which {k} have the most incoming spawns edges (what is spawns or starts most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "module",
+    "process"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "SPAWNS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.TESTS",
+   "ask": "Which {k} have the most incoming tests edges (what is tests most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "TESTS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.TESTS_FILE",
+   "ask": "Which {k} have the most incoming tests file edges (what is is the test file for most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "TESTS_FILE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.THROWS",
+   "ask": "Which {k} have the most incoming throws edges (what is throws most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "THROWS",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.USAGE",
+   "ask": "Which {k} have the most incoming usage edges (what is uses or references most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "function",
+    "variable"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "USAGE",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.in.WRITES",
+   "ask": "Which {k} have the most incoming writes edges (what is writes or assigns most)?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "field",
+    "variable"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "WRITES",
+    "dir": "in"
+   }
+  },
+  {
+   "id": "top_degree.out.ASYNC_CALLS",
+   "ask": "Which {k} send async messages to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "ASYNC_CALLS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CALLS",
+   "ask": "Which {k} call the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CALLS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CALL_REFERENCE",
+   "ask": "Which {k} pass as a callback or reference the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CALL_REFERENCE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CONFIGURES",
+   "ask": "Which {k} read or configure the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONFIGURES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CONNECTS_TO",
+   "ask": "Which {k} connect to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONNECTS_TO",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CONTAINS_FILE",
+   "ask": "Which {k} contain the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONTAINS_FILE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.CONTAINS_FOLDER",
+   "ask": "Which {k} contain the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "folder"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "CONTAINS_FOLDER",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DATA_FLOWS",
+   "ask": "Which {k} pass data to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DATA_FLOWS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DECORATES",
+   "ask": "Which {k} have as decorators the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DECORATES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DEFINES",
+   "ask": "Which {k} define the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEFINES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DEFINES_METHOD",
+   "ask": "Which {k} have as its methods the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEFINES_METHOD",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DEPENDS_ON",
+   "ask": "Which {k} depend on the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "module",
+    "resource"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEPENDS_ON",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.DEPLOYS",
+   "ask": "Which {k} deploy the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "DEPLOYS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.EMITS",
+   "ask": "Which {k} publish or emit on the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "EMITS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.FILE_CHANGES_WITH",
+   "ask": "Which {k} usually change together with the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "FILE_CHANGES_WITH",
+    "dir": "out",
+    "both": true
+   }
+  },
+  {
+   "id": "top_degree.out.GRPC_CALLS",
+   "ask": "Which {k} make gRPC calls to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "GRPC_CALLS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.HANDLES",
+   "ask": "Which {k} handle the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "HANDLES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.HTTP_CALLS",
+   "ask": "Which {k} send HTTP requests to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "HTTP_CALLS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.IMPLEMENTS",
+   "ask": "Which {k} implement the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "IMPLEMENTS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.IMPORTS",
+   "ask": "Which {k} import the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "IMPORTS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.INFRA_MAPS",
+   "ask": "Which {k} map to in infrastructure the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "resource",
+    "route"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "INFRA_MAPS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.INHERITS",
+   "ask": "Which {k} inherit from the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "class"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "INHERITS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.LISTENS_ON",
+   "ask": "Which {k} listen or subscribe on the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "LISTENS_ON",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.MENTIONS",
+   "ask": "Which {k} mention the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "section"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "MENTIONS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.OVERRIDE",
+   "ask": "Which {k} override the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "OVERRIDE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.RAISES",
+   "ask": "Which {k} raise the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "RAISES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.REFERENCES_FILE",
+   "ask": "Which {k} refer to by path the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "REFERENCES_FILE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.SEMANTICALLY_RELATED",
+   "ask": "Which {k} relate to in meaning the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "SEMANTICALLY_RELATED",
+    "dir": "out",
+    "both": true
+   }
+  },
+  {
+   "id": "top_degree.out.SIMILAR_TO",
+   "ask": "Which {k} look nearly identical to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "SIMILAR_TO",
+    "dir": "out",
+    "both": true
+   }
+  },
+  {
+   "id": "top_degree.out.SPAWNS",
+   "ask": "Which {k} spawn or start the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function",
+    "module"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "SPAWNS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.TESTS",
+   "ask": "Which {k} test the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "TESTS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.TESTS_FILE",
+   "ask": "Which {k} test the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "TESTS_FILE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.THROWS",
+   "ask": "Which {k} throw the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "file",
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "THROWS",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.USAGE",
+   "ask": "Which {k} use or reference the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "USAGE",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "top_degree.out.WRITES",
+   "ask": "Which {k} write or assign to the most things?",
+   "slots": [
+    "k",
+    "f",
+    "n"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "top_degree",
+    "type": "WRITES",
+    "dir": "out"
+   }
+  },
+  {
+   "id": "none.in.CALLS",
+   "ask": "Which {k} are never called?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "function"
+   ],
+   "fn": {
+    "op": "none_in",
+    "type": "CALLS"
+   }
+  },
+  {
+   "id": "none.in.TESTS",
+   "ask": "Which {k} does no test reach?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "class",
+    "function"
+   ],
+   "fn": {
+    "op": "none_in",
+    "type": "TESTS"
+   }
+  },
+  {
+   "id": "none.in.TESTS_FILE",
+   "ask": "Which {k} have no test file?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "none_in",
+    "type": "TESTS_FILE"
+   }
+  },
+  {
+   "id": "none.in.USAGE",
+   "ask": "Which {k} are never used or referenced?",
+   "slots": [
+    "k",
+    "f"
+   ],
+   "kinds": [
+    "class",
+    "field",
+    "variable"
+   ],
+   "fn": {
+    "op": "none_in",
+    "type": "USAGE"
+   }
+  },
+  {
+   "id": "name.contains",
+   "ask": "Which {k} have names containing {x}?",
+   "slots": [
+    "k",
+    "x",
+    "f"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "name_contains"
+   }
+  },
+  {
+   "id": "project.edges",
+   "ask": "What kinds of relations does the index record, and how many of each?",
+   "slots": [],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "edge_types"
+   }
+  },
+  {
+   "id": "project.labels",
+   "ask": "What kinds of things does the index record, and how many of each?",
+   "slots": [
+    "f"
+   ],
+   "kinds": [
+    "channel",
+    "class",
+    "decorator",
+    "enum",
+    "envvar",
+    "field",
+    "file",
+    "folder",
+    "function",
+    "image",
+    "interface",
+    "macro",
+    "method",
+    "module",
+    "package",
+    "process",
+    "resource",
+    "route",
+    "section",
+    "struct",
+    "variable"
+   ],
+   "fn": {
+    "op": "labels"
+   }
+  },
+  {
+   "id": "project.languages",
+   "ask": "Which languages or file types is the repository written in?",
+   "slots": [
+    "f"
+   ],
+   "kinds": [
+    "file"
+   ],
+   "fn": {
+    "op": "languages"
+   }
+  }
+ ]
+}
