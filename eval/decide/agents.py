@@ -1,0 +1,131 @@
+"""Real-agent ask runs (#1185): agents investigate real open issues with Astrolabe plugged in, and
+every question they put to `query` with `ask` is collected for labelling.
+
+Pi on the local Qwen4: the run starts from a copy of the owner's agent directory (the owner's own
+is not touched) whose only MCP server is Astrolabe with every tool direct, with the injecting
+extension removed and the system prompt's Astrolabe section replaced by a neutral one that says
+what the index records and that `ask` takes a question in any words. Nothing tells the agent how
+to phrase a question. The checkout is the indexed one; after each run its tracked files are
+restored and any file the agent created is removed by exact path.
+
+Usage:
+  python eval/decide/agents.py run <tasks.json> <astrolabe.exe> [first:last]
+  python eval/decide/agents.py extract <out.jsonl>
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe")
+OUT = os.path.join(HOME, "decide", "runs", "pi-qwen4")
+AGENT = os.path.join(HOME, "decide", "agent-ask")
+AGENT_SRC = os.environ.get("ASK_AGENT_SRC", r"C:\code\qwen4\agent")
+CLI = os.path.join(os.environ.get("APPDATA", ""), "npm", "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js")
+SEAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nonet.ts")
+TIMEOUT = int(os.environ.get("ASK_TIMEOUT", "600"))
+
+NEUTRAL = """# Astrolabe (code understanding)
+
+Astrolabe is an index of the repository you are in. It holds the code's recorded structure: what is defined where, what calls, uses, imports, tests, implements, inherits or overrides what, signatures, types, parameters, sizes and complexity, and the files, folders, routes and settings. Its tools answer from those records, each fact with a receipt (`r:xxxx`). `query` with `ask` takes any question about the code in your own words; when the index cannot answer a question, the answer says so. It knows the code as written, not what it does when run.
+
+"""
+
+
+def prepare(exe):
+    if os.path.isdir(AGENT):
+        shutil.rmtree(AGENT)
+    shutil.copytree(AGENT_SRC, AGENT, ignore=shutil.ignore_patterns("sessions", "bg", "memory", "*.bak*", "mcp-auth.json"))
+    os.makedirs(os.path.join(AGENT, "memory"), exist_ok=True)
+    json.dump({"mcpServers": {"astrolabe": {"command": exe.replace("\\", "/"), "exposure": "direct", "timeout": 180}}},
+              open(os.path.join(AGENT, "mcp.json"), "w"), indent=1)
+    for old in ("astrolabe.ts", "astrolabe", "astrolabe.bak"):
+        p = os.path.join(AGENT, "extensions", old)
+        if os.path.isdir(p):
+            shutil.rmtree(p)
+        elif os.path.exists(p):
+            os.remove(p)
+    f = os.path.join(AGENT, "APPEND_SYSTEM.md")
+    text = open(f, encoding="utf-8").read()
+    head = "# Astrolabe (code understanding)"
+    a = text.find(head)
+    if a < 0:
+        raise SystemExit("the system prompt has no Astrolabe section to replace")
+    b = text.find("\n# ", a + len(head))
+    open(f, "w", encoding="utf-8").write(text[:a] + NEUTRAL + (text[b + 1:] if b >= 0 else ""))
+
+
+def prompt(t):
+    return (f"An issue was reported against this repository ({t['repo']} #{t['number']}):\n\n{t['title']}\n\n{t['body']}\n\n"
+            "Investigate the code to find where the behaviour it describes comes from and what is involved. "
+            "Do not change any files. Finish with a short explanation that names the files and functions involved.")
+
+
+def restore(tree):
+    """Tracked files back as they were; files the agent created removed by exact path."""
+    subprocess.run(["git", "-C", tree, "checkout", "--", "."], capture_output=True)
+    out = subprocess.run(["git", "-C", tree, "ls-files", "--others", "--exclude-standard"], capture_output=True, text=True).stdout
+    removed = []
+    for rel in out.splitlines():
+        p = os.path.join(tree, rel)
+        if os.path.isfile(p):
+            os.remove(p)
+            removed.append(rel)
+    return removed
+
+
+def run(tasks_path, exe, span):
+    tasks = json.load(open(tasks_path, encoding="utf-8"))
+    a, b = (int(x) for x in span.split(":")) if span else (0, len(tasks))
+    prepare(exe)
+    os.makedirs(OUT, exist_ok=True)
+    for t in tasks[a:b]:
+        tag = f"{t['project']}-{t['number']}"
+        dest = os.path.join(OUT, tag + ".jsonl")
+        if os.path.exists(dest):
+            continue
+        tree = os.path.join(HOME, "corpus", t["project"].split("-", 1)[1])
+        env = dict(os.environ, PI_CODING_AGENT_DIR=AGENT, PYTHONDONTWRITEBYTECODE="1")
+        log = dest + ".out"
+        t0 = time.time()
+        with open(log, "w", encoding="utf-8") as sink:
+            p = subprocess.Popen(["node", CLI, "--provider", "qwen4", "--model", "qwen4-35b-a3b", "-e", SEAL, "-p", "--yolo", "--no-session", "--mode", "json", prompt(t)],
+                                 cwd=tree, stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.DEVNULL, env=env)
+            try:
+                p.wait(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+                p.wait()
+        ends = [l for l in open(log, encoding="utf-8", errors="replace") if l.startswith('{"type":"message_end"')]
+        open(dest, "w", encoding="utf-8").write("".join(ends))
+        os.remove(log)
+        removed = restore(tree)
+        asks = len(list(asks_in(dest)))
+        print(f"{tag} {time.time() - t0:.0f}s messages {len(ends)} asks {asks} removed {removed}", flush=True)
+
+
+def asks_in(path):
+    for line in open(path, encoding="utf-8"):
+        m = json.loads(line).get("message", {})
+        for c in m.get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "toolCall" and "query" in c.get("name", ""):
+                q = (c.get("arguments") or {}).get("ask")
+                if isinstance(q, str):
+                    yield q
+
+
+def extract(out):
+    with open(out, "w", encoding="utf-8") as f:
+        for name in sorted(os.listdir(OUT)):
+            if name.endswith(".jsonl"):
+                for q in asks_in(os.path.join(OUT, name)):
+                    f.write(json.dumps({"agent": "pi-qwen4", "task": name[:-6], "project": name.split("-")[0] + "-" + name.split("-")[1], "text": q}) + "\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "run":
+        run(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "")
+    else:
+        extract(sys.argv[2])
