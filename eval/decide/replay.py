@@ -87,11 +87,18 @@ def agent_seen(rows, tree):
     return seen, chars
 
 
-def astro_seen(exe, tree, patterns, times=None, scope=""):
+SHAPE = {"find where several names are": "where", "find where a name is": "where", "find with a regex over names": "where",
+         "find a definition": "define", "find who calls something": "callers", "find where a field or flag is read or written": "field",
+         "find the code behind a string or log message": "string", "find the tests that reach some code": "tests"}
+
+
+def astro_seen(exe, tree, patterns, times=None, scope="", job=""):
     seen, chars = {}, 0
     for pat in patterns:
         t0 = time.perf_counter()
         args = {"text": pat, "in": scope} if scope else {"text": pat}
+        if job:
+            args["job"] = job
         out = subprocess.run([exe, "call", "locate", json.dumps(args)], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         if times is not None:
             times.append(time.perf_counter() - t0)
@@ -162,7 +169,11 @@ def by_job(exe, dirs):
                 times = []
                 # The agent's own scope, when it gave one (Grep's path and glob), goes with the text.
                 scope = " ".join(x for x in [inp.get("path", ""), inp.get("glob", "")] if x) if tool == "Grep" and not os.environ.get("REPLAY_NO_SCOPE") else ""
-                s_seen, s_chars = astro_seen(exe, tree, [text], times, scope)
+                # REPLAY_JOB=oracle: the answer shape of the job read from the agent's own pattern
+                # (an upper bound for a job decision model); any other value: that shape for all.
+                shape = os.environ.get("REPLAY_JOB", "")
+                shape = SHAPE.get(job, "") if shape == "oracle" else shape
+                s_seen, s_chars = astro_seen(exe, tree, [text], times, scope, shape)
                 j = per.setdefault(job, {"episodes": 0, "with_need": 0, "needed": 0, "astro": 0, "agent_tok": 0, "astro_tok": 0, "times": [], "missed": []})
                 j["episodes"] += 1
                 j["with_need"] += bool(needed)

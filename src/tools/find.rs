@@ -9,9 +9,10 @@
 //! Every indexed file is read from disk now (so edits since indexing are seen) and each line
 //! holding a term is placed in the function, method or class around it, from the index, with
 //! what kind of occurrence it is: the definition, a call, a member access or write, a comment, or
-//! another use. The answer is grouped by file and enclosing symbol, paths written once. The
-//! budget is spent in this order: every hit line; whole bodies of definitions; whole bodies of
-//! small enclosing functions; a few lines around the other hits. What does not fit is counted.
+//! another use. The answer is grouped by file and enclosing symbol, paths written once: each
+//! hit line under its symbol's first line (the signature). Bodies are not shown by default: on
+//! the recorded agent sessions they added no cited location and held 18% of what agents read
+//! next (#1185). What does not fit the budget is counted by file.
 //! Measured cost of reading every file: curl 2,575 files 0.09 s, django 5,534 files 0.8 s,
 //! kubernetes 23,234 files 5.4 s (cold, Python); a call that replaces several grep and read
 //! round-trips is still the cheaper path.
@@ -264,7 +265,8 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         rows.filter_map(Result::ok).collect()
     };
     let scope = super::scope::Scope::parse(args["in"].as_str(), &p.root);
-    let found = holding(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f))), &terms, true);
+    let tests_only = args["job"].as_str() == Some("tests");
+    let found = holding(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f)) && (!tests_only || is_test(f))), &terms, true);
     if found.is_empty() {
         let Some(sc) = &scope else { return Ok(None) };
         // None inside the scope: said so, with the files outside it that hold the text.
@@ -365,17 +367,34 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     // Then, best groups first: every hit line; then the bodies an agent reads next, which are the
     // definitions of what it searched for and the best few groups (whole when small, else the lines
     // around their hits). Other groups keep their hit lines: more would cost tokens no one reads.
-    let mut upgrades: Vec<(usize, u8)> = order.iter().filter(|&&i| shown[i]).map(|&i| (i, 1)).collect();
+    //
+    // The job the text asks for (#1185 inventory) sets how far each group is shown: `where` the
+    // hit lines only; `define` the definitions whole and the rest as line numbers; `callers` the
+    // lines around each call; `field` the hit lines; `string` and the default as above.
+    let job = args["job"].as_str().unwrap_or("");
+    let is_def = |g: &Group| g.sym.is_some() && g.hits.iter().any(|h| h.kind == "definition");
+    let mut upgrades: Vec<(usize, u8)> = order.iter().filter(|&&i| shown[i] && (job != "define" || is_def(&groups[i]))).map(|&i| (i, 1)).collect();
     let mut others = 0;
     for &i in order.iter().filter(|&&i| shown[i]) {
         let g = &groups[i];
-        let def = g.sym.is_some() && g.hits.iter().any(|h| h.kind == "definition");
+        let def = is_def(g);
         let small = g.sym.as_ref().is_some_and(|s| s.end - s.start < SMALL_BODY);
         others += usize::from(!def);
-        if def || others <= BEST {
-            upgrades.push((i, if def || small { 3 } else { 2 }));
-            upgrades.push((i, 2));
-        }
+        let wanted: &[u8] = match job {
+            "where" | "field" => &[],
+            "define" if def => &[3, 2],
+            "define" => &[],
+            "callers" if g.hits.iter().any(|h| h.kind == "call") => &[2],
+            "callers" => &[],
+            "string" if others <= BEST && !def => if small { &[3, 2] } else { &[2] },
+            "string" => &[],
+            "bodies" if def || others <= BEST => if def || small { &[3, 2] } else { &[2] },
+            // Default: the hit lines and each symbol's signature. Measured on the recorded agent
+            // sessions (#1185): the same cited locations as with bodies, in 30-55% fewer tokens;
+            // the bodies held 18% of the lines agents went on to read.
+            _ => &[],
+        };
+        upgrades.extend(wanted.iter().map(|&l| (i, l)));
     }
     for (i, level) in upgrades {
         let was = groups[i].level as usize;
