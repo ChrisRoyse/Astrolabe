@@ -7,6 +7,7 @@ pub mod explain;
 pub mod history;
 pub mod impact;
 pub mod find;
+pub mod grepterms;
 pub mod locate;
 pub mod open;
 pub mod orient;
