@@ -38,7 +38,7 @@ Every name must appear exactly as written: {names}.{extra}
 Reply with a JSON list of {n} strings and nothing else."""
 
 ACT = """An AI coding agent is working in a code repository. Write {n} different single sentences, as they appear in its reasoning or in the task it was given, each of which {desc}.{perf}
-They mention this code: {names} (each name exactly as written).
+{mention}
 Vary length, tone and wording as real agents and issue writers do. Each sentence must do only that.
 Reply with a JSON list of {n} strings and nothing else."""
 
@@ -59,7 +59,10 @@ def gen(cat_path, out, split, per):
     seen = phrase.done_keys(out)
     sink = open(out, "a", encoding="utf-8")
     jobs = [(f"reason:{e['id']}#{i}", e, None) for e in cat["entries"] for i in range(per)]
-    jobs += [(f"act:{a}:{p}#{i}", a, p) for a in NAMES if a != "ask" for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
+    jobs += [(f"act:{a}:{p}#{i}", a, p) for a in NAMES if a not in ("ask", "other") for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
+    # "other" asked to mention named code came back as claims and plans, and the blind check kept
+    # 0 of 310: its sentences may mention code or not (keys act2:, the first rows kept as they were).
+    jobs += [(f"act2:other:{p}#{i}", "other", p) for p in (0, 1) for i in range(per * (12 if p == 0 else 4))]
     jobs += [(f"act:ask:1#{i}", "ask", 1) for i in range(per * 4)]  # questions about speed: not in the index
     rng.shuffle(jobs)
     t0, kept = time.time(), 0
@@ -84,7 +87,8 @@ def gen(cat_path, out, split, per):
             picks = [slots.any_atom(slots.connect(repo), [rng.choice(["function", "class", "file"])], rng) for _ in range(2)]
             names = ", ".join(f"`{slots.shown(a[:5], rng)}`" for a in picks if a) or "`main`"
             desc = "asks how fast something is, how much memory or time it uses, or what it costs" if what == "ask" else ACTS[what]
-            texts = phrase.parse_list(phrase.ask_model(ACT.format(n=10, desc=desc, perf=PERF if perf and what != "ask" else "", names=names), rng.randrange(1 << 30)))
+            mention = (f"Some of them may mention this code, others none: {names}." if what == "other" else f"They mention this code: {names} (each name exactly as written).")
+            texts = phrase.parse_list(phrase.ask_model(ACT.format(n=10, desc=desc, perf=PERF if perf and what != "ask" else "", mention=mention), rng.randrange(1 << 30)))
             for t in texts:
                 sink.write(json.dumps({"key": key, "split": split, "id": "not_in_corpus", "kind": "none", "repo": repo, "act": what, "perf": perf, "slots": {}, "text": t}) + "\n")
                 kept += 1
