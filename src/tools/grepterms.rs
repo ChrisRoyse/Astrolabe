@@ -203,7 +203,9 @@ pub fn terms(text: &str) -> Vec<Term> {
         let words: Vec<String> = literal.split(|c: char| !ident(c)).filter(|w| w.chars().count() >= 3 && !KEYWORDS.contains(w)).map(String::from).collect();
         let first = literal.split(|c: char| !ident(c)).find(|w| !w.is_empty()).unwrap_or("");
         let t = if DEFINES.contains(&first) {
-            words.last().map(|w| Term { text: w.clone(), define: true, with: words[..words.len() - 1].to_vec(), after: vec![] })
+            // The name defined, read from the syntax, at any length (`enum OS`); else the last word.
+            let name = defined_name(&literal).or_else(|| words.last().cloned());
+            name.map(|n| Term { with: words.iter().filter(|w| **w != n).cloned().collect(), text: n, define: true, after: vec![] })
         } else if !meta && literal.chars().count() >= 2 {
             // Names written among words ("freeze() header from_maybe_shared") are searched for
             // each on its own too; a phrase of plain words (a log message) stays one phrase.

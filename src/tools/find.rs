@@ -143,9 +143,10 @@ fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collectio
             }
         }
         (2, _) => {
-            // A definition too long to show whole: its first lines, as far as a reader needs to see what it does first.
+            // A definition too long to show whole: its outline (members, constants, method
+            // signatures), read from the text.
             if let Some(s) = g.sym.as_ref().filter(|_| g.hits.iter().any(|h| h.kind == "definition")) {
-                for n in s.start..=s.end.min(s.start + 19) {
+                for n in super::extent::outline(lines, s.start, s.end) {
                     show.insert(n, false);
                 }
             }

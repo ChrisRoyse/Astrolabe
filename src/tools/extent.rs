@@ -163,3 +163,38 @@ pub(super) fn merged(mut gs: Vec<Group>) -> Vec<Group> {
     }
     gs
 }
+
+/// The outline of a definition from `start` to `end` (1-based): its first line, then each line
+/// at the body's own indentation that is code (not blank, not a comment or an annotation): an
+/// enum's constants, a class's fields and method signatures, a function's top-level statements;
+/// and its closing line. At most 60 lines.
+pub fn outline(lines: &[&str], start: i64, end: i64) -> Vec<i64> {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let (s, e) = ((start - 1).max(0) as usize, (end as usize).min(lines.len()));
+    let Some(first) = lines.get(s) else { return vec![] };
+    let own = indent(first);
+    let mut out = vec![start];
+    let mut body: Option<usize> = None;
+    for (i, l) in lines.iter().enumerate().take(e).skip(s + 1) {
+        let t = l.trim_start();
+        if t.is_empty() {
+            continue;
+        }
+        let d = indent(l);
+        if d <= own {
+            if i + 1 == e {
+                out.push(i as i64 + 1);
+            }
+            continue;
+        }
+        let level = *body.get_or_insert(d);
+        let code = t.trim_end().trim_end_matches([';', ',']).len() > 1 && !["//", "/*", "*", "#", "@", "--", "\"\"\"", "'''"].iter().any(|p| t.starts_with(p));
+        if d == level && code {
+            out.push(i as i64 + 1);
+            if out.len() >= 60 {
+                break;
+            }
+        }
+    }
+    out
+}
