@@ -27,12 +27,14 @@ pub struct Answer {
     pub items: usize,
     pub total: Option<i64>,
     pub cut: bool,
+    /// Some lines are name-matched call edges: leads to verify, not recorded facts.
+    pub lead: bool,
 }
 
 impl Answer {
     fn of(lines: Vec<String>) -> Answer {
         let items = lines.len();
-        Answer { lines, items, total: None, cut: false }
+        Answer { lines, items, total: None, cut: false, lead: false }
     }
 }
 
@@ -96,7 +98,7 @@ pub fn edges(p: &Project, a: &Atom, ty: &str, out: bool) -> Res<Answer> {
     let arrow = |firm: bool| if firm { "->" } else { "~>" };
     let lines = nbs.iter().map(|n| format!("{} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, rid(n.id))).collect::<Vec<_>>();
     let items = lines.len();
-    Ok(Answer { lines, items, total: Some(total), cut: false })
+    Ok(Answer { lines, items, total: Some(total), cut: false, lead: nbs.iter().any(|n| !n.firm) })
 }
 
 pub fn exists(p: &Project, a: &Atom, b: &Atom, ty: &str) -> Res<Answer> {
@@ -139,7 +141,7 @@ pub fn reach(p: &Project, a: &Atom, ty: &str, down: bool, depth: usize) -> Res<A
     let total = found.len() as i64;
     let lines: Vec<String> = found.iter().take(SHOW).map(|(d, n)| format!("{d}  {}  {}:{}  {}", n.name, n.file, n.start, rid(n.id))).collect();
     let items = lines.len();
-    Ok(Answer { lines, items, total: Some(total), cut })
+    Ok(Answer { lines, items, total: Some(total), cut, lead: false })
 }
 
 /// The shortest chain of one edge type from `a` to `b`, resolver-backed call edges only.
@@ -159,7 +161,7 @@ pub fn path(p: &Project, a: &Atom, b: &Atom, ty: &str) -> Res<Answer> {
     }
     if !prev.contains_key(&b.id) {
         let why = if prev.len() >= VISIT { format!("stopped after visiting {VISIT} nodes") } else { "no recorded chain within 8 steps".into() };
-        return Ok(Answer { lines: vec![format!("no path: {why}")], items: 0, total: Some(0), cut: prev.len() >= VISIT });
+        return Ok(Answer { lines: vec![format!("no path: {why}")], items: 0, total: Some(0), cut: prev.len() >= VISIT, lead: false });
     }
     let mut chain = vec![b.id];
     while *chain.last().unwrap_or(&a.id) != a.id {
@@ -219,7 +221,7 @@ pub fn over_kind(p: &Project, o: &Over) -> Res<Answer> {
     let extra: Vec<&dyn rusqlite::ToSql> = if op == "name_contains" { vec![&needle] } else { vec![] };
     let total = count(p, &count_q, scope, &extra)?;
     if list_q.is_empty() {
-        return Ok(Answer { lines: vec![format!("{total}")], items: 1, total: Some(total), cut: false });
+        return Ok(Answer { lines: vec![format!("{total}")], items: 1, total: Some(total), cut: false, lead: false });
     }
     let found = atoms(p, &list_q, scope, &extra)?;
     let lines = found
@@ -230,7 +232,7 @@ pub fn over_kind(p: &Project, o: &Over) -> Res<Answer> {
         })
         .collect::<Vec<_>>();
     let items = lines.len();
-    Ok(Answer { lines, items, total: Some(total), cut: false })
+    Ok(Answer { lines, items, total: Some(total), cut: false, lead: false })
 }
 
 fn top_degree(p: &Project, ty: &str, incoming: bool, labels: &[String], scope: &str, n: usize) -> Res<Answer> {

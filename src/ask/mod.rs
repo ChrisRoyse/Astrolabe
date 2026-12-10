@@ -189,6 +189,7 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
     if ty == "CALLS" && ans.lines.iter().any(|l| l.starts_with("~>")) {
         body.push_str("~> is a name-matched call edge, not a resolver-backed fact\n");
     }
-    let status = if ans.cut { Status::Partial } else { Status::Exact };
+    // An answer that shows a name-matched edge is a lead, as `trace` says of the same edges.
+    let status = if ans.cut { Status::Partial } else if ans.lead { Status::Candidate } else { Status::Exact };
     Ok(Packet::new(status, ans.items, &p.generation, body).reading(Some(&read)).render_within(budget))
 }
