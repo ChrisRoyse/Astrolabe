@@ -6,6 +6,7 @@ pub mod diagnose;
 pub mod explain;
 pub mod history;
 pub mod impact;
+pub mod find;
 pub mod locate;
 pub mod open;
 pub mod orient;
@@ -65,9 +66,9 @@ pub fn manifest() -> Vec<Value> {
     let i = || json!({"type": "integer"});
     let b = || json!({"type": "boolean"});
     vec![
-        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now (use when it is not indexed, or after edits made answers `stale`).\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), not_in_corpus (index cannot answer), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. `as`: how your input was read (whole, chosen, partial: unused words, pinned; unmeasured: misread rate not shown <=10%); `alt`: other readings, ready to call. Misread? Call again with a receipt or locate `mean`, plus `corrects: u:<id>`; it is kept. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
+        tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel (the few symbols everything else is one step from) or most-called symbols, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), not_in_corpus (index cannot answer), stale (files changed since indexing are named; re-index or read them), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. `as`: how your input was read (whole, chosen, partial: unused words, pinned; unmeasured: misread rate not shown <=10%); `alt`: other readings, ready to call. Misread? Call again with a receipt or locate `mean`, plus `corrects: u:<id>`; it is kept. Shared arguments: `project` (default: the one containing the working directory), `budget_tokens` (default 1500), `format: json`.",
             &[], json!({"area": s(), "refresh": b()})),
-        tool("locate", "Where is the code for this? `text`: a name, words describing it, an error message or a pasted stack trace. Returns atoms with the reason each matched in brackets.",
+        tool("locate", "Use instead of grep and reading files. `text`: what you would grep (names, `a|b`, a string, `func Name`), words describing code, or a stack trace. Every occurrence as the files are now, by file and enclosing function, with whole definitions and small functions: no read needed.",
             &["text"], json!({"text": s(), "limit": i(), "mean": s(), "corrects": s()})),
         tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",
             &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b(), "corrects": s()})),
@@ -87,7 +88,7 @@ pub fn manifest() -> Vec<Value> {
             &[], json!({"text": s(), "kind": s(), "atom": s(), "outcome": s(), "command": s(), "output": s(), "exit": i()})),
         tool("open", "Exact bytes, re-hashed against the index. Pass a receipt `r`, or `file` with optional `start` and `end` lines.",
             &[], json!({"r": s(), "file": s(), "start": i(), "end": i()})),
-        tool("query", "`ask`: any question about the code, in your own words, answered from recorded facts or `not_in_corpus`. `text`: lexical search of names, paths, bodies. `cypher`: base-engine Cypher. Pass one.",
+        tool("query", "`ask`: any question about the code, in your own words, answered from recorded facts or `not_in_corpus`. `cypher`: base-engine Cypher. Pass one.",
             &[], json!({"ask": s(), "text": s(), "cypher": s(), "limit": i()})),
     ]
 }

@@ -319,6 +319,14 @@ pub fn call(args: &Value) -> Res<String> {
         Some(m) => Some((m.trim().trim_matches('"').to_string(), None)),
         None => crate::understand::pin(&p.name, &format!("locate:{}", crate::understand::norm(text)))?.map(|(m, day)| (m, Some(day))),
     };
+    // What an agent would grep (names, `a|b`, a string, a definition pattern): every occurrence
+    // as the files hold it now, with the code around it, in one answer. Text found nowhere is
+    // ranked against the index below.
+    if mean.is_none() {
+        if let Some(out) = super::find::answer(p, text, args, budget)? {
+            return Ok(out);
+        }
+    }
     let (hits, too_common) = match &mean {
         Some((m, _)) => (run_plan(&ctx, m, limit)?, Vec::new()),
         None => search(&ctx, text, limit, true)?,
