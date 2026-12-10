@@ -27,6 +27,8 @@ struct Model {
     tags: Vec<String>,
     classes: Vec<String>,
     kinds: Vec<String>,
+    /// Each catalog question as (operation, relation, direction) indices into the three heads.
+    factors: Vec<[usize; 3]>,
     bags: Vec<Bag>,
 }
 
@@ -57,9 +59,17 @@ fn load() -> Res<Model> {
     let strs = |k: &str| meta[k].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
     let (buckets, dim) = (meta["buckets"].as_u64().unwrap_or(0) as usize, meta["dim"].as_u64().unwrap_or(0) as usize);
     let (tags, classes, kinds) = (strs("tags"), strs("classes"), strs("kinds"));
+    let sizes = [strs("ops").len(), strs("rels").len(), strs("dirs").len()];
+    let factors: Vec<[usize; 3]> = meta["factors"]
+        .as_array()
+        .map(|a| a.iter().map(|f| [0, 1, 2].map(|i| f[i].as_u64().unwrap_or(0) as usize)).collect())
+        .unwrap_or_default();
+    if factors.len() != classes.len() || sizes.contains(&0) {
+        return Err(missing(format!("{} has no factored heads (ops, rels, dirs, factors)", p.display())));
+    }
     let mut off = 12 + n;
     let mut bags = Vec::new();
-    for heads in [vec![tags.len()], vec![classes.len(), kinds.len()]] {
+    for heads in [vec![tags.len()], vec![sizes[0], sizes[1], sizes[2], kinds.len()]] {
         // scale (f32 per row), then int8 rows, then each head's W and b.
         let scale = f32s(&raw, &mut off, buckets)?;
         let q: Vec<i8> = raw.get(off..off + buckets * dim).ok_or_else(|| missing("model file is truncated".into()))?.iter().map(|b| *b as i8).collect();
@@ -76,7 +86,7 @@ fn load() -> Res<Model> {
     if at != raw.len() {
         return Err(missing(format!("model file has {} bytes after the last table", raw.len() - at)));
     }
-    Ok(Model { buckets, dim, tags, classes, kinds, bags })
+    Ok(Model { buckets, dim, tags, classes, kinds, factors, bags })
 }
 
 fn f32s(raw: &[u8], off: &mut usize, count: usize) -> Res<Vec<f32>> {
@@ -208,8 +218,12 @@ fn tag_feats(toks: &[(String, usize, usize)], i: usize, buckets: usize) -> Vec<u
 
 fn intent_feats(words: &[String], buckets: usize) -> Vec<usize> {
     let mut f = vec!["bias".to_string()];
+    let x = words.iter().position(|w| w == "<x>");
     for (i, w) in words.iter().enumerate() {
         f.push(format!("u={w}"));
+        if let Some(x) = x.filter(|x| *x != i) {
+            f.push(format!("{}={w}", if i < x { "L" } else { "R" }));
+        }
         if i > 0 {
             f.push(format!("b={}|{w}", words[i - 1]));
         }
@@ -241,6 +255,12 @@ impl Model {
         let (w, bias, c) = &b.heads[head];
         (0..*c).map(|j| bias[j] + (0..self.dim).map(|d| h[d] * w[d * c + j]).sum::<f32>()).collect()
     }
+}
+
+fn log_softmax(z: &[f32]) -> Vec<f32> {
+    let mx = z.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+    let lse = z.iter().map(|v| (v - mx).exp()).sum::<f32>().ln();
+    z.iter().map(|v| v - mx - lse).collect()
 }
 
 fn argmax(v: &[f32]) -> usize {
@@ -285,8 +305,9 @@ pub fn decide(text: &str) -> Res<Decision> {
         }
     }
     let f = intent_feats(&words, m.buckets);
-    let li = m.logits(1, &f, 0);
-    let lk = m.logits(1, &f, 1);
+    let lp: Vec<Vec<f32>> = (0..3).map(|h| log_softmax(&m.logits(1, &f, h))).collect();
+    let lk = m.logits(1, &f, 3);
+    let li: Vec<f32> = m.factors.iter().map(|[a, b, c]| lp[0][*a] + lp[1][*b] + lp[2][*c]).collect();
     let first = argmax(&li);
     let mut rest = li.clone();
     rest[first] = f32::NEG_INFINITY;
