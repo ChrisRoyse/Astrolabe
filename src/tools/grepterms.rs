@@ -115,6 +115,17 @@ pub fn terms(text: &str) -> Vec<Term> {
         let t = if DEFINES.contains(&first) {
             words.last().map(|w| Term { text: w.clone(), define: true, with: words[..words.len() - 1].to_vec() })
         } else if !meta && literal.chars().count() >= 2 {
+            // Names written among words ("freeze() header from_maybe_shared") are searched for
+            // each on its own too; a phrase of plain words (a log message) stays one phrase.
+            if literal.contains(char::is_whitespace) {
+                let raw: String = alt.iter().map(|(c, _)| *c).collect();
+                for w in raw.split_whitespace().filter_map(code_word) {
+                    let t = Term { text: w, define: false, with: vec![] };
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+            }
             Some(Term { text: literal, define: false, with: vec![] })
         } else {
             for w in words {
@@ -131,4 +142,18 @@ pub fn terms(text: &str) -> Vec<Term> {
     }
     out.truncate(24);
     out
+}
+
+/// A whitespace-separated token that is written as code: called (`name(`), or holding `_`, `::`,
+/// a dot between names, or a lower-to-upper case change; returned without call parentheses or
+/// trailing punctuation.
+fn code_word(tok: &str) -> Option<String> {
+    let called = tok.contains('(');
+    let w: String = tok.split('(').next().unwrap_or("").trim_matches(|c: char| !ident(c)).to_string();
+    if w.chars().count() < 3 || !w.chars().next().is_some_and(ident) {
+        return None;
+    }
+    let humps = w.chars().zip(w.chars().skip(1)).any(|(a, b)| a.is_lowercase() && b.is_uppercase());
+    let dotted = w.contains('.') && w.split('.').all(|p| !p.is_empty() && p.chars().all(ident));
+    (called || w.contains('_') || w.contains("::") || dotted || humps).then_some(w)
 }
