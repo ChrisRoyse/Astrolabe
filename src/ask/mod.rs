@@ -6,6 +6,7 @@
 //! receipts; none: `not_in_index`), and the question's function runs read-only on the base graph.
 //! The catalog is composed from the base schema by `train/decide/catalog.py` and compiled in.
 
+pub mod bert;
 pub mod model;
 pub mod run;
 
@@ -120,6 +121,9 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
     let fnv = &e["fn"];
     let op = fnv["op"].as_str().unwrap_or("");
     let ty = fnv["type"].as_str().unwrap_or("");
+    let mut types = vec![ty];
+    types.extend(fnv["also"].as_array().into_iter().flatten().filter_map(|v| v.as_str()));
+    let rel = run::Rel { types, both: fnv["both"].as_bool().unwrap_or(false) };
     let mut atoms: BTreeMap<&str, Atom> = BTreeMap::new();
     for key in ["x", "y"] {
         let needs = e["slots"].as_array().is_some_and(|s| s.iter().any(|v| v == key)) && !(op == "name_contains" && key == "x");
@@ -164,14 +168,14 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
     let x = atoms.get("x");
     let ans = match (op, x) {
         ("location" | "label" | "qualified_name" | "span" | "source" | "prop", Some(a)) => run::fact(p, op, fnv["key"].as_str().unwrap_or(""), a)?,
-        ("edge_out" | "edge_in", Some(a)) => run::edges(p, a, ty, op == "edge_out")?,
-        ("count_out" | "count_in", Some(a)) => run::degree(p, a, ty, op == "count_out")?,
-        ("exists", Some(a)) => run::exists(p, a, &atoms["y"], ty)?,
-        ("reach", Some(a)) => run::reach(p, a, ty, fnv["dir"] == "down", d.slots.get("n").and_then(|v| v.parse().ok()).unwrap_or(3).clamp(1, 6))?,
-        ("path", Some(a)) => run::path(p, a, &atoms["y"], ty)?,
+        ("edge_out" | "edge_in", Some(a)) => run::edges(p, a, &rel, op == "edge_out")?,
+        ("count_out" | "count_in", Some(a)) => run::degree(p, a, &rel, op == "count_out")?,
+        ("exists", Some(a)) => run::exists(p, a, &atoms["y"], &rel)?,
+        ("reach", Some(a)) => run::reach(p, a, &rel, fnv["dir"] == "down", d.slots.get("n").and_then(|v| v.parse().ok()).unwrap_or(3).clamp(1, 6))?,
+        ("path", Some(a)) => run::path(p, a, &atoms["y"], &rel)?,
         ("languages" | "labels" | "edge_types", _) => run::project(p, op, &within)?,
-        ("name_contains", _) => run::over_kind(p, &run::Over { op, key: d.slots.get("x").map(String::as_str).unwrap_or(""), ty, dir: "", labels: &labels, scope: &within, n })?,
-        (_, _) => run::over_kind(p, &run::Over { op, key: fnv["key"].as_str().unwrap_or(""), ty, dir: fnv["dir"].as_str().unwrap_or(""), labels: &labels, scope: &within, n })?,
+        ("name_contains", _) => run::over_kind(p, &run::Over { op, key: d.slots.get("x").map(String::as_str).unwrap_or(""), rel: &rel, dir: "", labels: &labels, scope: &within, n })?,
+        (_, _) => run::over_kind(p, &run::Over { op, key: fnv["key"].as_str().unwrap_or(""), rel: &rel, dir: fnv["dir"].as_str().unwrap_or(""), labels: &labels, scope: &within, n })?,
     };
     let mut body = String::new();
     if let Some(a) = x {

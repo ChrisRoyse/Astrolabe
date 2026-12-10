@@ -60,9 +60,7 @@ def main():
     groups = {}
     for line in open(src, encoding="utf-8"):
         r = json.loads(line)
-        cid = r["id"]
-        if cid not in by_id and ".in." in cid and cid.replace(".in.", ".out.") in by_id:
-            r["id"] = cid = cid.replace(".in.", ".out.")
+        r["id"] = cid = a1.canon(r["id"], by_id)
         if cid in by_id:
             groups.setdefault(r["key"] + "|" + src, []).append(r)
     done = set()

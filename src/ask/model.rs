@@ -1,17 +1,20 @@
-//! The decision model, arm A1 (#1185): hashed n-gram embedding bags. A mirror of
-//! `train/decide/a1.py` (`tokens`, `shape`, `tag_feats`, `intent_feats`, `Model.decide`); the
-//! probe `astrolabe fsv decide` checks this side against the trainer's own predictions.
+//! The decision model (#1185). The file's magic names the arm: `ASTDEC1` is A1, hashed n-gram
+//! embedding bags, read here as a mirror of `train/decide/a1.py` (`tokens`, `shape`,
+//! `tag_feats`, `intent_feats`, `Model.decide`); `ASTDEC2` is A2, a small fine-tuned encoder,
+//! read in `bert.rs`. The probe `astrolabe fsv decide` checks either against its trainer.
 //!
 //! The weights are a trained artifact under the cache root (`decide/model.bin`), not in the
 //! repository. `train/decide/model.json` (tracked, compiled in) names its SHA-256; a file with
-//! another hash is refused. Read on each call (about 7 MB, int8 rows) and dropped after it, so
-//! the idle server holds none of it. Cost per question: one feature row lookup per token for
-//! the tagger (14 to 16 features) and one per word and character n-gram for the intent heads.
+//! another hash is refused. Read and checked once, then kept while its path, size and
+//! modification time stay the same (A1 about 7 MB, A2 about 20 MB, both int8).
 
 use super::Decision;
 use crate::fail::{Fail, Res};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 const RECORD: &str = include_str!("../../train/decide/model.json");
 
@@ -43,19 +46,45 @@ fn missing(msg: String) -> Fail {
     Fail::new("decide_model_missing", msg, "train it: python train/decide/a1.py train ... then record its hash in train/decide/model.json")
 }
 
-fn load() -> Res<Model> {
+enum Loaded {
+    A1(Model),
+    A2(Box<super::bert::Bert>),
+}
+
+type Key = (PathBuf, u64, Option<SystemTime>);
+
+static CACHE: Mutex<Option<(Key, Arc<Loaded>)>> = Mutex::new(None);
+
+fn loaded() -> Res<Arc<Loaded>> {
     let p = path()?;
-    let raw = std::fs::read(&p).map_err(|e| missing(format!("cannot read the decision model at {}: {e}", p.display())))?;
+    let md = std::fs::metadata(&p).map_err(|e| missing(format!("cannot read the decision model at {}: {e}", p.display())))?;
+    let key: Key = (p.clone(), md.len(), md.modified().ok());
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((k, m)) = cache.as_ref() {
+        if *k == key {
+            return Ok(m.clone());
+        }
+    }
+    let m = Arc::new(load(&p)?);
+    *cache = Some((key, m.clone()));
+    Ok(m)
+}
+
+fn load(p: &std::path::Path) -> Res<Loaded> {
+    let raw = std::fs::read(p).map_err(|e| missing(format!("cannot read the decision model at {}: {e}", p.display())))?;
     let want: serde_json::Value = serde_json::from_str(RECORD).unwrap_or_default();
     let got = crate::base::adapter::hex(&Sha256::digest(&raw));
     if std::env::var_os("ASTROLABE_DECIDE_MODEL").is_none() && want["sha256"].as_str() != Some(got.as_str()) {
         return Err(missing(format!("the decision model at {} has sha256 {}, not the recorded {}", p.display(), &got[..12], want["sha256"].as_str().unwrap_or("(none)"))));
     }
-    if raw.len() < 12 || &raw[..8] != b"ASTDEC1\n" {
+    if raw.len() < 12 || (&raw[..8] != b"ASTDEC1\n" && &raw[..8] != b"ASTDEC2\n") {
         return Err(missing(format!("{} is not a decision model file", p.display())));
     }
     let n = u32::from_le_bytes([raw[8], raw[9], raw[10], raw[11]]) as usize;
     let meta: serde_json::Value = serde_json::from_slice(raw.get(12..12 + n).unwrap_or(&[])).map_err(|e| missing(format!("bad model header: {e}")))?;
+    if &raw[..8] == b"ASTDEC2\n" {
+        return Ok(Loaded::A2(Box::new(super::bert::Bert::parse(&meta, &raw, 12 + n, &missing)?)));
+    }
     let strs = |k: &str| meta[k].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>()).unwrap_or_default();
     let (buckets, dim) = (meta["buckets"].as_u64().unwrap_or(0) as usize, meta["dim"].as_u64().unwrap_or(0) as usize);
     let (tags, classes, kinds) = (strs("tags"), strs("classes"), strs("kinds"));
@@ -86,7 +115,7 @@ fn load() -> Res<Model> {
     if at != raw.len() {
         return Err(missing(format!("model file has {} bytes after the last table", raw.len() - at)));
     }
-    Ok(Model { buckets, dim, tags, classes, kinds, factors, bags })
+    Ok(Loaded::A1(Model { buckets, dim, tags, classes, kinds, factors, bags }))
 }
 
 fn f32s(raw: &[u8], off: &mut usize, count: usize) -> Res<Vec<f32>> {
@@ -257,7 +286,7 @@ impl Model {
     }
 }
 
-fn log_softmax(z: &[f32]) -> Vec<f32> {
+pub(super) fn log_softmax(z: &[f32]) -> Vec<f32> {
     let mx = z.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
     let lse = z.iter().map(|v| (v - mx).exp()).sum::<f32>().ln();
     z.iter().map(|v| v - mx - lse).collect()
@@ -274,7 +303,11 @@ fn argmax(v: &[f32]) -> usize {
 }
 
 pub fn decide(text: &str) -> Res<Decision> {
-    let m = load()?;
+    let l = loaded()?;
+    let m = match l.as_ref() {
+        Loaded::A2(b) => return Ok(b.decide(text)),
+        Loaded::A1(m) => m,
+    };
     let toks = tokens(text);
     let tags: Vec<&str> = (0..toks.len()).map(|i| m.tags[argmax(&m.logits(0, &tag_feats(&toks, i, m.buckets), 0))].as_str()).collect();
     let mut spans: BTreeMap<String, (usize, usize)> = BTreeMap::new();

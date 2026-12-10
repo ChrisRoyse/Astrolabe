@@ -248,6 +248,17 @@ def variants(r):
             yield dict(r, text=text, slots=slots)
 
 
+def canon(cid, classes):
+    """The catalog question a generated label stands for: a symmetric relation has one question for
+    both directions, and an edge type in `schema.SAME` is asked about under the type it means."""
+    from schema import SAME
+    for a, t in SAME.items():
+        cid = cid.replace(f".{a}", f".{t}") if cid.endswith(f".{a}") else cid
+    if cid not in classes and ".in." in cid and cid.replace(".in.", ".out.") in classes:
+        cid = cid.replace(".in.", ".out.")
+    return cid
+
+
 def load(paths, classes, kinds):
     data = []
     for p in paths:
@@ -255,9 +266,7 @@ def load(paths, classes, kinds):
             for r in variants(json.loads(line)):
                 toks = tokens(r["text"])
                 tags = gold_tags(r["text"], toks, r.get("slots", {}))
-                cid = r["id"]
-                if cid not in classes and ".in." in cid and cid.replace(".in.", ".out.") in classes:
-                    cid = cid.replace(".in.", ".out.")  # a symmetric relation: one question for both directions
+                cid = canon(r["id"], classes)
                 if tags is None or not toks or cid not in classes:
                     continue
                 data.append({"text": r["text"], "toks": toks, "tags": tags, "c": classes.index(cid),

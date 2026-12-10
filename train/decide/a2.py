@@ -253,9 +253,7 @@ def train(args):
     for p in paths:
         for line in open(p, encoding="utf-8"):
             for r in a1.variants(json.loads(line)):
-                cid = r["id"]
-                if cid not in classes and ".in." in cid and cid.replace(".in.", ".out.") in classes:
-                    cid = cid.replace(".in.", ".out.")
+                cid = a1.canon(r["id"], classes)
                 g = spans(r["text"], r.get("slots", {}))
                 if cid not in classes or g is None:
                     continue

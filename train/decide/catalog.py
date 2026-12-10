@@ -13,7 +13,7 @@ Usage: python train/decide/catalog.py <out.json>
 import json
 import sys
 
-from schema import COLUMNS, EDGES, KINDS, PLURAL, PROPS, SYMMETRIC
+from schema import COLUMNS, EDGES, KINDS, PLURAL, PROPS, SAME, SYMMETRIC
 
 FAMILY_RANK = ["node", "prop", "edge", "exists", "count_edge", "reach", "path", "list", "count", "filter", "top", "top_degree", "none", "name", "project"]
 
@@ -22,6 +22,9 @@ def entries():
     out = []
 
     def add(id_, ask, slots, kinds, fn):
+        also = sorted(a for a, t in SAME.items() if t == fn.get("type"))
+        if also:  # the same fact recorded under another name is read too
+            fn = dict(fn, also=also)
         out.append({"id": id_, "ask": ask, "slots": slots, "kinds": sorted(set(kinds)), "fn": fn})
 
     every = sorted(KINDS)
@@ -41,6 +44,8 @@ def entries():
             add(f"top.{key}", f"Which {{k}} have the highest {noun}?", ["k", "f", "n"], kinds, {"op": "top", "key": key})
 
     for t, (src, dst, fwd, rev, _grade) in sorted(EDGES.items()):
+        if t in SAME:
+            continue
         if t in SYMMETRIC:  # one question per relation, reading both directions
             both = sorted(set(src) | set(dst))
             add(f"edge.out.{t}", f"What does {{x}} {fwd}?", ["x"], both, {"op": "edge_out", "type": t, "both": True})
@@ -62,8 +67,6 @@ def entries():
         add(f"reach.up.{t}", f"What {rev} {{x}}, directly or indirectly?", ["x", "n"], EDGES[t][1], {"op": "reach", "type": t, "dir": "up"})
         add(f"path.{t}", f"How does {{x}} reach {{y}} through {t.lower()} edges?", ["x", "y"], EDGES[t][0], {"op": "path", "type": t})
 
-    for k in every:
-        pass
     add("list", "List the {k}.", ["k", "f"], every, {"op": "list"})
     add("count", "How many {k} are there?", ["k", "f"], every, {"op": "count"})
     add("name.contains", "Which {k} have names containing {x}?", ["k", "x", "f"], every, {"op": "name_contains"})

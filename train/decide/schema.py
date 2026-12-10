@@ -72,7 +72,7 @@ EDGES = {
     "GRPC_CALLS": (["function", "file"], ["route"], "make gRPC calls to", "makes gRPC calls to", "fact"),
     "ASYNC_CALLS": (["function"], ["route"], "send async messages to", "sends async messages to", "fact"),
     "SPAWNS": (["function", "module"], ["process", "module"], "spawn or start (which processes)", "spawns or starts", "fact"),
-    "THROWS": (["function", "file"], ["class", "field"], "throw", "throws", "fact"),
+    "THROWS": (["function", "file"], ["class", "field"], "raise or throw", "raises or throws", "fact"),
     "RAISES": (["function", "file"], ["class"], "raise", "raises", "fact"),
     "DEPLOYS": (["function", "module"], ["file"], "deploy", "deploys", "fact"),
     "EMITS": (["file"], ["channel"], "publish or emit on", "publishes on", "fact"),
@@ -131,3 +131,7 @@ COLUMNS = {
 
 # Relations that mean the same read either way: a question about them reads both directions.
 SYMMETRIC = {"FILE_CHANGES_WITH", "SIMILAR_TO", "SEMANTICALLY_RELATED"}
+
+# Edge types the base records for one fact an asker cannot tell apart (flask has both RAISES and
+# THROWS for raised exceptions): the key has no questions of its own; the value's questions read both.
+SAME = {"RAISES": "THROWS"}

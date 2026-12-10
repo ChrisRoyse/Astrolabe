@@ -12,9 +12,9 @@ use serde_json::{json, Value};
 
 pub fn run(args: &[String]) -> Res<Value> {
     let (Some(project), Some(selfcheck)) = (args.first(), args.get(1)) else {
-        return Err(Fail::new("bad_args", "usage: fsv decide <project> <selfcheck.jsonl>", "write the self-check with a1.py selfcheck"));
+        return Err(Fail::new("bad_args", "usage: fsv decide <project> <selfcheck.jsonl>", "write the self-check with a1.py or a2x.py selfcheck"));
     };
-    let text = std::fs::read_to_string(selfcheck).map_err(|e| io("probe_input", selfcheck, e, "write the self-check with a1.py selfcheck"))?;
+    let text = std::fs::read_to_string(selfcheck).map_err(|e| io("probe_input", selfcheck, e, "write the self-check with a1.py or a2x.py selfcheck"))?;
     let cases: Vec<Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
     let mut checks = Vec::new();
 
@@ -54,7 +54,7 @@ pub fn run(args: &[String]) -> Res<Value> {
         )
         .map_err(|e| sql("readback pick", e))?;
     let a = crate::atom::by_id(&p, id)?.ok_or_else(|| Fail::new("probe_input", "the picked atom vanished", "re-run"))?;
-    let ans = crate::ask::run::edges(&p, &a, "CALLS", false)?;
+    let ans = crate::ask::run::edges(&p, &a, &crate::ask::run::Rel { types: vec!["CALLS"], both: false }, false)?;
     checks.push(check("callers_total_matches_sql", ans.total == Some(want) && ans.items == (want as usize).min(crate::ask::run::SHOW), json!({"atom": name, "answer_total": ans.total, "answer_items": ans.items}), json!({"sql_count": want})));
     drop(p);
 
@@ -81,7 +81,24 @@ pub fn run(args: &[String]) -> Res<Value> {
     };
     srv.stop();
     checks.push(check("serving_peak_mb", peak > 0 && crate::os::mb(peak) <= 150.0, json!({"peak_mb": crate::os::mb(peak), "statuses": statuses}), json!("<= 150 MB")));
-    checks.push(check("callers_question_answers_exact", status_of(&callers) == "exact" && callers.contains(&crate::atom::rid(id)), json!(callers.lines().take(4).collect::<Vec<_>>()), json!("status exact, about the picked atom")));
+    // A caller reached only through name-matched call edges makes the answer a lead (candidate),
+    // as `trace` says of the same edges; counted here on the separate connection.
+    let name_matched: i64 = other
+        .query_row(
+            "select count(*) from (select e.source_id, max(case when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' \
+             or json_extract(e.properties,'$.strategy') = 'import_map' then 1 else 0 end) f from edges e \
+             where e.target_id = ?1 and e.type = 'CALLS' group by e.source_id) where f = 0",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(|e| sql("readback name-matched", e))?;
+    let want_status = if name_matched > 0 { "candidate" } else { "exact" };
+    checks.push(check(
+        "callers_question_answered",
+        status_of(&callers) == want_status && callers.contains(&crate::atom::rid(id)) && callers.contains("edge.in.CALLS"),
+        json!(callers.lines().take(4).collect::<Vec<_>>()),
+        json!({"reading": "edge.in.CALLS about the picked atom", "status": want_status, "name_matched_callers": name_matched}),
+    ));
     checks.push(check("empty_question_refused", empty.contains("bad_args"), json!(empty.lines().next()), json!("bad_args")));
     checks.push(check("unknown_name_not_in_index", status_of(&unknown) == "not_in_index", json!(unknown.lines().take(3).collect::<Vec<_>>()), json!("not_in_index")));
     checks.push(check("shared_name_ambiguous", amb.is_some() && status_of(&ambiguous) == "ambiguous", json!({"name": amb, "packet": ambiguous.lines().take(3).collect::<Vec<_>>()}), json!("ambiguous with receipts")));

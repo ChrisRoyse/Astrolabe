@@ -1161,20 +1161,6 @@
    }
   },
   {
-   "id": "edge.in.RAISES",
-   "ask": "What raises {x}?",
-   "slots": [
-    "x"
-   ],
-   "kinds": [
-    "class"
-   ],
-   "fn": {
-    "op": "edge_in",
-    "type": "RAISES"
-   }
-  },
-  {
    "id": "edge.in.REFERENCES_FILE",
    "ask": "What refers to by path {x}?",
    "slots": [
@@ -1235,7 +1221,7 @@
   },
   {
    "id": "edge.in.THROWS",
-   "ask": "What throws {x}?",
+   "ask": "What raises or throws {x}?",
    "slots": [
     "x"
    ],
@@ -1245,7 +1231,10 @@
    ],
    "fn": {
     "op": "edge_in",
-    "type": "THROWS"
+    "type": "THROWS",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -1641,21 +1630,6 @@
    }
   },
   {
-   "id": "edge.out.RAISES",
-   "ask": "What does {x} raise?",
-   "slots": [
-    "x"
-   ],
-   "kinds": [
-    "file",
-    "function"
-   ],
-   "fn": {
-    "op": "edge_out",
-    "type": "RAISES"
-   }
-  },
-  {
    "id": "edge.out.REFERENCES_FILE",
    "ask": "What does {x} refer to by path?",
    "slots": [
@@ -1744,7 +1718,7 @@
   },
   {
    "id": "edge.out.THROWS",
-   "ask": "What does {x} throw?",
+   "ask": "What does {x} raise or throw?",
    "slots": [
     "x"
    ],
@@ -1754,7 +1728,10 @@
    ],
    "fn": {
     "op": "edge_out",
-    "type": "THROWS"
+    "type": "THROWS",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -2171,22 +2148,6 @@
    }
   },
   {
-   "id": "exists.RAISES",
-   "ask": "Does {x} raise {y}?",
-   "slots": [
-    "x",
-    "y"
-   ],
-   "kinds": [
-    "file",
-    "function"
-   ],
-   "fn": {
-    "op": "exists",
-    "type": "RAISES"
-   }
-  },
-  {
    "id": "exists.REFERENCES_FILE",
    "ask": "Does {x} refer to by path {y}?",
    "slots": [
@@ -2281,7 +2242,7 @@
   },
   {
    "id": "exists.THROWS",
-   "ask": "Does {x} throw {y}?",
+   "ask": "Does {x} raise or throw {y}?",
    "slots": [
     "x",
     "y"
@@ -2292,7 +2253,10 @@
    ],
    "fn": {
     "op": "exists",
-    "type": "THROWS"
+    "type": "THROWS",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -2680,20 +2644,6 @@
    }
   },
   {
-   "id": "count_edge.in.RAISES",
-   "ask": "How many things raises {x}?",
-   "slots": [
-    "x"
-   ],
-   "kinds": [
-    "class"
-   ],
-   "fn": {
-    "op": "count_in",
-    "type": "RAISES"
-   }
-  },
-  {
    "id": "count_edge.in.REFERENCES_FILE",
    "ask": "How many things refers to by path {x}?",
    "slots": [
@@ -2754,7 +2704,7 @@
   },
   {
    "id": "count_edge.in.THROWS",
-   "ask": "How many things throws {x}?",
+   "ask": "How many things raises or throws {x}?",
    "slots": [
     "x"
    ],
@@ -2764,7 +2714,10 @@
    ],
    "fn": {
     "op": "count_in",
-    "type": "THROWS"
+    "type": "THROWS",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -3160,21 +3113,6 @@
    }
   },
   {
-   "id": "count_edge.out.RAISES",
-   "ask": "How many things does {x} raise?",
-   "slots": [
-    "x"
-   ],
-   "kinds": [
-    "file",
-    "function"
-   ],
-   "fn": {
-    "op": "count_out",
-    "type": "RAISES"
-   }
-  },
-  {
    "id": "count_edge.out.REFERENCES_FILE",
    "ask": "How many things does {x} refer to by path?",
    "slots": [
@@ -3263,7 +3201,7 @@
   },
   {
    "id": "count_edge.out.THROWS",
-   "ask": "How many things does {x} throw?",
+   "ask": "How many things does {x} raise or throw?",
    "slots": [
     "x"
    ],
@@ -3273,7 +3211,10 @@
    ],
    "fn": {
     "op": "count_out",
-    "type": "THROWS"
+    "type": "THROWS",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -4386,23 +4327,6 @@
    }
   },
   {
-   "id": "top_degree.in.RAISES",
-   "ask": "Which {k} have the most incoming raises edges (what is raises most)?",
-   "slots": [
-    "k",
-    "f",
-    "n"
-   ],
-   "kinds": [
-    "class"
-   ],
-   "fn": {
-    "op": "top_degree",
-    "type": "RAISES",
-    "dir": "in"
-   }
-  },
-  {
    "id": "top_degree.in.REFERENCES_FILE",
    "ask": "Which {k} have the most incoming references file edges (what is refers to by path most)?",
    "slots": [
@@ -4475,7 +4399,7 @@
   },
   {
    "id": "top_degree.in.THROWS",
-   "ask": "Which {k} have the most incoming throws edges (what is throws most)?",
+   "ask": "Which {k} have the most incoming throws edges (what is raises or throws most)?",
    "slots": [
     "k",
     "f",
@@ -4488,7 +4412,10 @@
    "fn": {
     "op": "top_degree",
     "type": "THROWS",
-    "dir": "in"
+    "dir": "in",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {
@@ -4965,24 +4892,6 @@
    }
   },
   {
-   "id": "top_degree.out.RAISES",
-   "ask": "Which {k} raise the most things?",
-   "slots": [
-    "k",
-    "f",
-    "n"
-   ],
-   "kinds": [
-    "file",
-    "function"
-   ],
-   "fn": {
-    "op": "top_degree",
-    "type": "RAISES",
-    "dir": "out"
-   }
-  },
-  {
    "id": "top_degree.out.REFERENCES_FILE",
    "ask": "Which {k} refer to by path the most things?",
    "slots": [
@@ -5089,7 +4998,7 @@
   },
   {
    "id": "top_degree.out.THROWS",
-   "ask": "Which {k} throw the most things?",
+   "ask": "Which {k} raise or throw the most things?",
    "slots": [
     "k",
     "f",
@@ -5102,7 +5011,10 @@
    "fn": {
     "op": "top_degree",
     "type": "THROWS",
-    "dir": "out"
+    "dir": "out",
+    "also": [
+     "RAISES"
+    ]
    }
   },
   {

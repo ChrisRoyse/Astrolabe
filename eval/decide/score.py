@@ -7,7 +7,7 @@ pre-registered there. Every rate carries a Wilson 95% interval and a verdict: me
   D4 slot strings exactly right, on items with slots                                 lower >= 0.90
   D5 question and every slot string right (same function, same input, same output)   lower >= 0.85
 
-Arms: a model file (A1), and A0, the lexical baseline: nearest catalog question by TF-IDF over
+Arms: a model file (A1 `.bin`, A2 `.pt`, which needs the training venv), and A0, the lexical baseline: nearest catalog question by TF-IDF over
 words with slot words as placeholders; slots are identifier-shaped tokens in order; kind by the
 plural nouns in the catalog. Controls: a label-permuted model and an untrained one must score no
 better than the majority class on D1.
@@ -130,9 +130,18 @@ def score(arm, cases, cat):
 def main():
     cat = json.load(open(sys.argv[1], encoding="utf-8"))
     cases = [json.loads(l) for l in open(sys.argv[2], encoding="utf-8")]
+    ids = {e["id"] for e in cat["entries"]}
+    for c in cases:  # labels written before a catalog change are read as the question they now are
+        c["id"] = a1.canon(c["id"], ids) if c["id"] != "not_in_corpus" else c["id"]
     out = {"test": sys.argv[2], "n": len(cases), "arms": {}}
     for arm in sys.argv[4:]:
-        model = Lexical(cat) if arm == "A0" else a1.Model(arm)
+        if arm == "A0":
+            model = Lexical(cat)
+        elif arm.endswith(".pt"):  # arm A2; torch only when it is asked for
+            import a2
+            model = a2.Model(arm, os.environ.get("ASTROLABE_DECIDE_HF", os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "decide", "hf", "minilm")))
+        else:
+            model = a1.Model(arm)
         name = "A0" if arm == "A0" else os.path.basename(arm)
         out["arms"][name] = score(model, cases, cat)
         r = out["arms"][name]

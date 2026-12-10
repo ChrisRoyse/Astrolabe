@@ -46,6 +46,39 @@ fn in_list(labels: &[String]) -> String {
     labels.iter().map(|l| format!("'{}'", l.replace('\'', ""))).collect::<Vec<_>>().join(",")
 }
 
+/// The edge types a question reads (its own, plus any name the base records the same fact under)
+/// and whether it reads both directions: a symmetric relation is stored once per pair.
+pub struct Rel<'a> {
+    pub types: Vec<&'a str>,
+    pub both: bool,
+}
+
+impl Rel<'_> {
+    /// The types as an SQL list; they come from the compiled-in catalog, never from the question.
+    fn sql(&self) -> String {
+        self.types.iter().map(|t| format!("'{}'", t.replace('\'', ""))).collect::<Vec<_>>().join(",")
+    }
+    fn dirs(&self, out: bool) -> Vec<bool> {
+        if self.both {
+            vec![true, false]
+        } else {
+            vec![out]
+        }
+    }
+    fn name(&self) -> String {
+        self.types.join("|")
+    }
+    fn degree(&self, p: &Project, id: i64, out: bool) -> Res<i64> {
+        let mut n = 0;
+        for d in self.dirs(out) {
+            for t in &self.types {
+                n += atom::degree(p, id, t, d)?;
+            }
+        }
+        Ok(n)
+    }
+}
+
 /// `and` clause narrowing node rows `n` to a folder or file, bound as ?3.
 const SCOPED: &str = "and (?3 = '' or n.file_path = ?3 or substr(n.file_path, 1, length(?3) + 1) = ?3 || '/')";
 
@@ -92,31 +125,39 @@ fn source(p: &Project, a: &Atom) -> Res<Vec<String>> {
 }
 
 /// Neighbours over one edge type. Name-matched call edges are kept and marked `~>`.
-pub fn edges(p: &Project, a: &Atom, ty: &str, out: bool) -> Res<Answer> {
-    let total = atom::degree(p, a.id, ty, out)?;
-    let nbs = atom::neighbours(p, a.id, &[ty], out, SHOW, false)?;
+pub fn edges(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
+    let total = r.degree(p, a.id, out)?;
+    let mut nbs: Vec<atom::Nb> = Vec::new();
+    for d in r.dirs(out) {
+        for nb in atom::neighbours(p, a.id, &r.types, d, SHOW, false)? {
+            if !nbs.iter().any(|n| n.id == nb.id) {
+                nbs.push(nb);
+            }
+        }
+    }
+    nbs.truncate(SHOW);
     let arrow = |firm: bool| if firm { "->" } else { "~>" };
     let lines = nbs.iter().map(|n| format!("{} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, rid(n.id))).collect::<Vec<_>>();
     let items = lines.len();
     Ok(Answer { lines, items, total: Some(total), cut: false, lead: nbs.iter().any(|n| !n.firm) })
 }
 
-pub fn exists(p: &Project, a: &Atom, b: &Atom, ty: &str) -> Res<Answer> {
-    let n: i64 = p
-        .con
-        .query_row("select count(*) from edges where source_id = ?1 and target_id = ?2 and type = ?3", params![a.id, b.id, ty], |r| r.get(0))
-        .map_err(|e| sql("ask", e))?;
+pub fn exists(p: &Project, a: &Atom, b: &Atom, r: &Rel) -> Res<Answer> {
+    let q = format!("select count(*) from edges where type in ({}) and ((source_id = ?1 and target_id = ?2) or (?3 and source_id = ?2 and target_id = ?1))", r.sql());
+    let n: i64 = p.con.query_row(&q, params![a.id, b.id, r.both], |row| row.get(0)).map_err(|e| sql("ask", e))?;
     let verdict = if n > 0 { "yes" } else { "no: no such edge is recorded" };
-    Ok(Answer::of(vec![format!("{verdict}  {} -[{ty}]-> {}  ({} {}, {} {})", a.full(), b.full(), rid(a.id), a.file, rid(b.id), b.file)]))
+    let arrow = if r.both { "-" } else { "->" };
+    Ok(Answer::of(vec![format!("{verdict}  {} -[{}]{arrow} {}  ({} {}, {} {})", a.full(), r.name(), b.full(), rid(a.id), a.file, rid(b.id), b.file)]))
 }
 
-pub fn degree(p: &Project, a: &Atom, ty: &str, out: bool) -> Res<Answer> {
-    let n = atom::degree(p, a.id, ty, out)?;
-    Ok(Answer::of(vec![format!("{n}  {} edges {} {}  {}", ty, if out { "from" } else { "into" }, a.full(), rid(a.id))]))
+pub fn degree(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
+    let n = r.degree(p, a.id, out)?;
+    let way = if r.both { "touching" } else if out { "from" } else { "into" };
+    Ok(Answer::of(vec![format!("{n}  {} edges {way} {}  {}", r.name(), a.full(), rid(a.id))]))
 }
 
 /// Breadth-first over one edge type to `depth`, resolver-backed call edges only.
-pub fn reach(p: &Project, a: &Atom, ty: &str, down: bool, depth: usize) -> Res<Answer> {
+pub fn reach(p: &Project, a: &Atom, r: &Rel, down: bool, depth: usize) -> Res<Answer> {
     let mut seen: HashMap<i64, usize> = HashMap::from([(a.id, 0)]);
     let mut queue = VecDeque::from([(a.id, 0usize)]);
     let mut found: Vec<(usize, atom::Nb)> = Vec::new();
@@ -125,7 +166,7 @@ pub fn reach(p: &Project, a: &Atom, ty: &str, down: bool, depth: usize) -> Res<A
         if d >= depth {
             continue;
         }
-        for nb in atom::neighbours(p, id, &[ty], down, 200, ty == "CALLS")? {
+        for nb in atom::neighbours(p, id, &r.types, down, 200, r.types.contains(&"CALLS"))? {
             if seen.len() >= VISIT {
                 cut = true;
                 break;
@@ -145,14 +186,14 @@ pub fn reach(p: &Project, a: &Atom, ty: &str, down: bool, depth: usize) -> Res<A
 }
 
 /// The shortest chain of one edge type from `a` to `b`, resolver-backed call edges only.
-pub fn path(p: &Project, a: &Atom, b: &Atom, ty: &str) -> Res<Answer> {
+pub fn path(p: &Project, a: &Atom, b: &Atom, r: &Rel) -> Res<Answer> {
     let mut prev: HashMap<i64, i64> = HashMap::from([(a.id, a.id)]);
     let mut queue = VecDeque::from([(a.id, 0usize)]);
     while let Some((id, d)) = queue.pop_front() {
         if id == b.id || d >= 8 || prev.len() >= VISIT {
             break;
         }
-        for nb in atom::neighbours(p, id, &[ty], true, 500, ty == "CALLS")? {
+        for nb in atom::neighbours(p, id, &r.types, true, 500, r.types.contains(&"CALLS"))? {
             prev.entry(nb.id).or_insert_with(|| {
                 queue.push_back((nb.id, d + 1));
                 id
@@ -182,7 +223,7 @@ pub fn path(p: &Project, a: &Atom, b: &Atom, ty: &str) -> Res<Answer> {
 pub struct Over<'a> {
     pub op: &'a str,
     pub key: &'a str,
-    pub ty: &'a str,
+    pub rel: &'a Rel<'a>,
     pub dir: &'a str,
     pub labels: &'a [String],
     pub scope: &'a str,
@@ -191,10 +232,10 @@ pub struct Over<'a> {
 
 /// Questions over every node of some kinds, narrowed by a folder or file.
 pub fn over_kind(p: &Project, o: &Over) -> Res<Answer> {
-    let Over { op, key, ty, dir, labels, scope, n } = *o;
+    let Over { op, key, rel, dir, labels, scope, n } = *o;
     let kinds = in_list(labels);
     let base = format!("from nodes n where n.project = ?1 and n.label in ({kinds}) {SCOPED}");
-    let none_test = if ty == "TESTS" { "and coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and substr(n.name,1,4) <> 'test'" } else { "" };
+    let none_test = if rel.types.contains(&"TESTS") { "and coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and substr(n.name,1,4) <> 'test'" } else { "" };
     let (list_q, count_q, value): (String, String, Option<String>) = match op {
         "list" => (format!("select n.id {base} order by n.file_path, n.start_line limit ?2"), format!("select count(*) {base}"), None),
         "count" => (String::new(), format!("select count(*) {base}"), None),
@@ -207,14 +248,14 @@ pub fn over_kind(p: &Project, o: &Over) -> Res<Answer> {
             (format!("select n.id {base} and {v} is not null order by {v} desc, n.id limit {n}"), format!("select count(*) {base} and {v} is not null"), Some(key.into()))
         }
         "none_in" => {
-            let w = format!("and not exists (select 1 from edges e where e.target_id = n.id and e.type = '{ty}') {none_test}");
+            let w = format!("and not exists (select 1 from edges e where e.target_id = n.id and e.type in ({})) {none_test}", rel.sql());
             (format!("select n.id {base} {w} order by n.file_path, n.start_line limit ?2"), format!("select count(*) {base} {w}"), None)
         }
         "name_contains" => {
             let w = "and instr(lower(n.name), lower(?4)) > 0";
             (format!("select n.id {base} {w} order by length(n.name), n.id limit ?2"), format!("select count(*) {base} {w}"), None)
         }
-        "top_degree" => return top_degree(p, ty, dir == "in", labels, scope, n),
+        "top_degree" => return top_degree(p, rel, dir == "in", labels, scope, n),
         _ => return Ok(Answer::of(vec![format!("unknown operation {op}")])),
     };
     let needle = key.to_string();
@@ -235,16 +276,17 @@ pub fn over_kind(p: &Project, o: &Over) -> Res<Answer> {
     Ok(Answer { lines, items, total: Some(total), cut: false, lead: false })
 }
 
-fn top_degree(p: &Project, ty: &str, incoming: bool, labels: &[String], scope: &str, n: usize) -> Res<Answer> {
-    let (here, _) = if incoming { ("target_id", "source_id") } else { ("source_id", "target_id") };
+fn top_degree(p: &Project, rel: &Rel, incoming: bool, labels: &[String], scope: &str, n: usize) -> Res<Answer> {
+    let here = if rel.both { "n.id in (e.source_id, e.target_id)" } else if incoming { "n.id = e.target_id" } else { "n.id = e.source_id" };
     let q = format!(
-        "select n.id, count(*) c from edges e join nodes n on n.id = e.{here} where e.project = ?1 and e.type = ?4 \
-         and n.label in ({}) {SCOPED} group by n.id order by c desc, n.id limit {}",
+        "select n.id, count(*) c from edges e join nodes n on {here} where e.project = ?1 and e.type in ({}) \
+         and n.label in ({}) {SCOPED} and ?2 > 0 group by n.id order by c desc, n.id limit {}",
+        rel.sql(),
         in_list(labels),
         n.min(SHOW)
     );
     let mut st = p.con.prepare(&q).map_err(|e| sql("ask", e))?;
-    let rows: Vec<(i64, i64)> = st.query_map(params![p.name, SHOW as i64, scope, ty], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("ask", e))?.filter_map(Result::ok).collect();
+    let rows: Vec<(i64, i64)> = st.query_map(params![p.name, SHOW as i64, scope], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("ask", e))?.filter_map(Result::ok).collect();
     let mut lines = Vec::new();
     for (id, c) in rows {
         if let Some(a) = atom::by_id(p, id)? {

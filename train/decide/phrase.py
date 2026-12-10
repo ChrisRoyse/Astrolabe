@@ -132,8 +132,10 @@ def main():
     sink = open(out, "a", encoding="utf-8")
     jobs = []
     if mode == "pos":
+        first = int(os.environ.get("PHRASE_FROM", "0"))  # a later round adds atoms under new keys
         for e in cat["entries"]:
-            for i in range(per):
+            # a question over a kind is asked once for every kind it allows, the others `per` times
+            for i in range(first, first + max(per, len(e["kinds"]) if "k" in e["slots"] else 0)):
                 jobs.append((f"{e['id']}#{i}", e, e["kinds"][i % len(e["kinds"])]))
     else:
         for c, cat_text in enumerate(NEG_CATS):
