@@ -5,7 +5,7 @@ use super::find::{strength, Group, MAX_BODY};
 use super::grepterms::{ident, DEFINES};
 
 /// The last line of a definition the index did not record, from the text: braces counted from
-/// the definition line (a `{` on it or within the next two lines), or, for a line ending in `:`,
+/// the definition line (a `{` on it or within the next eight lines), or, for a line ending in `:`,
 /// the lines indented deeper than it.
 pub fn body_end(lines: &[&str], start: i64) -> i64 {
     let at = (start - 1) as usize;
@@ -41,7 +41,9 @@ pub fn body_end(lines: &[&str], start: i64) -> i64 {
         if opened && depth <= 0 {
             return i as i64 + 1;
         }
-        if !opened && i > at + 2 {
+        // The opening brace may follow a long signature or `where` clause; a `;` first means a
+        // declaration with no body.
+        if !opened && (i > at + 8 || l.trim_end().ends_with(';')) {
             return start;
         }
     }

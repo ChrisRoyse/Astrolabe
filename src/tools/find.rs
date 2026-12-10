@@ -59,8 +59,16 @@ type Found = (String, String, Vec<(i64, usize, usize)>);
 
 fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
     let t = line.trim_start();
+    if ["#include", "#import"].iter().any(|p| t.starts_with(p)) {
+        return "import";
+    }
     if ["//", "#", "/*", "* ", "--", "<!--", ";"].iter().any(|p| t.starts_with(p)) || t == "*" {
         return "comment";
+    }
+    // An import names the term and nothing an agent follows it for: ranked with comments.
+    let lead = t.split(|c: char| !ident(c)).next().unwrap_or("");
+    if ["use", "import", "from", "require", "using", "package"].contains(&lead) && !t.contains(" fn ") {
+        return "import";
     }
     if let Some(s) = sym {
         if (s.name == term || term.ends_with(&format!(".{}", s.name))) && n >= s.start && n <= s.start + 2 {
@@ -312,7 +320,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         ts.sort_unstable();
         ts.dedup();
         let score: f64 = ts.iter().map(|&k| weight[k]).sum();
-        (g.hits.iter().all(|h| h.kind != "definition"), g.hits.iter().all(|h| h.kind == "comment"), u64::MAX - (score * 1e6) as u64, is_test(&g.file), usize::MAX - g.hits.len())
+        (g.hits.iter().all(|h| h.kind != "definition"), g.hits.iter().all(|h| h.kind == "comment" || h.kind == "import"), u64::MAX - (score * 1e6) as u64, is_test(&g.file), usize::MAX - g.hits.len())
     };
     let mut order: Vec<usize> = (0..groups.len()).collect();
     order.sort_by_key(|&i| rank(&groups[i]));
