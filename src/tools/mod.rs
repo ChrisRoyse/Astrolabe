@@ -52,7 +52,10 @@ fn tool(name: &str, description: &str, required: &[&str], props: Value) -> Value
     let mut p: Map<String, Value> = props.as_object().cloned().unwrap_or_default();
     p.insert("project".into(), json!({"type": "string"}));
     p.insert("budget_tokens".into(), json!({"type": "integer"}));
-    json!({"name": name, "description": description, "inputSchema": {"type": "object", "required": required, "properties": p}})
+    // `anthropic/alwaysLoad`: Claude Code (2.1.285 and later) loads the tool with the session
+    // instead of deferring it behind a tool search; a deferred tool is one round-trip further
+    // away than the built-in search and read tools. Clients keep `_meta`; the model never sees it.
+    json!({"name": name, "description": description, "inputSchema": {"type": "object", "required": required, "properties": p}, "_meta": {"anthropic/alwaysLoad": true}})
 }
 
 /// Every tool with its description and input schema. The packet format and the shared

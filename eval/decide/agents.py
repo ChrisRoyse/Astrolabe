@@ -116,7 +116,7 @@ def run(tasks_path, exe, span):
 def claude(tasks_path, exe, model, span):
     tasks = json.load(open(tasks_path, encoding="utf-8"))
     a, b = (int(x) for x in span.split(":")) if span else (0, len(tasks))
-    out_dir = os.path.join(HOME, "decide", "runs", "claude-code")
+    out_dir = os.path.join(HOME, "decide", "runs", os.environ.get("ASK_RUN_TAG", "claude-code"))
     os.makedirs(out_dir, exist_ok=True)
     cfg = os.path.join(out_dir, "mcp.json")
     json.dump({"mcpServers": {"astrolabe": {"command": exe.replace("\\", "/"), "args": [], "env": {"ASTROLABE_DECIDE_MODEL": model}}}}, open(cfg, "w"), indent=1)
@@ -162,7 +162,7 @@ def asks_in(path):
 
 def extract(out):
     with open(out, "w", encoding="utf-8") as f:
-        for agent in ("pi-qwen4", "claude-code"):
+        for agent in sorted(x for x in os.listdir(os.path.join(HOME, "decide", "runs")) if os.path.isdir(os.path.join(HOME, "decide", "runs", x))):
             d = os.path.join(HOME, "decide", "runs", agent)
             for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
                 if name.endswith(".jsonl"):

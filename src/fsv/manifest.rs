@@ -13,8 +13,14 @@ pub fn run() -> Res<Value> {
     let tools = listed["tools"].as_array().cloned().unwrap_or_default();
     let mut rows = Vec::new();
     let mut total_bytes = 0usize;
+    let mut meta_bytes = 0usize;
     for t in &tools {
-        let bytes = t.to_string().len();
+        // `_meta` is for the client (e.g. whether to load the tool upfront); it is not given to the model.
+        let mut shown = t.clone();
+        if let Some(o) = shown.as_object_mut() {
+            meta_bytes += o.remove("_meta").map(|m| m.to_string().len() + "\"_meta\":,".len()).unwrap_or(0);
+        }
+        let bytes = shown.to_string().len();
         total_bytes += bytes;
         rows.push(json!({"name": t["name"], "bytes": bytes, "tokens_estimate": tokens(bytes)}));
     }
@@ -23,5 +29,5 @@ pub fn run() -> Res<Value> {
         check("tool count", !tools.is_empty() && tools.len() <= MAX_TOOLS, json!(tools.len()), json!(format!("1..={MAX_TOOLS}"))),
         check("manifest tokens (bytes / 3, rounded up)", est <= MAX_MANIFEST_TOKENS, json!(est), json!(MAX_MANIFEST_TOKENS)),
     ];
-    Ok(record("manifest", checks, json!({"source": "tools/list over stdio from a spawned server", "bytes": total_bytes, "tools": rows})))
+    Ok(record("manifest", checks, json!({"source": "tools/list over stdio from a spawned server", "bytes": total_bytes, "meta_bytes_not_shown_to_the_model": meta_bytes, "tools": rows})))
 }
