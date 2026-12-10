@@ -31,6 +31,10 @@ const MAX_FILE: u64 = 4 << 20;
 /// A body longer than this is shown around its hits, not whole.
 const SMALL_BODY: i64 = 40;
 const MAX_BODY: i64 = 90;
+/// Hit line numbers listed for a group shown without its lines.
+const LIST: usize = 12;
+/// How many of the best groups that are not definitions get the code around their hits.
+const BEST: usize = 3;
 
 struct Sym {
     id: i64,
@@ -152,13 +156,16 @@ fn render(g: &Group, lines: &[&str], level: u8) -> String {
             kinds.sort_by_key(|k| std::cmp::Reverse(strength(k)));
             kinds.dedup();
             let receipt = if s.id > 0 { format!("  {}", rid(s.id)) } else { String::new() };
-            out.push_str(&format!("  {} {}  {}-{}{receipt}  {}", s.label, s.name, s.start, s.end, kinds.join(",")));
+            // With lines shown, the symbol's first line (its signature) is among them and names it.
+            let name = if level == 0 { format!(" {}", s.name) } else { String::new() };
+            out.push_str(&format!("  {}{name}  {}-{}{receipt}  {}", s.label, s.start, s.end, kinds.join(",")));
         }
         None => out.push_str("  (outside any symbol)"),
     }
     if level == 0 {
-        let ns: Vec<String> = g.hits.iter().map(|h| h.line.to_string()).collect();
-        out.push_str(&format!(": lines {}\n", ns.join(" ")));
+        let ns: Vec<String> = g.hits.iter().take(LIST).map(|h| h.line.to_string()).collect();
+        let more = if g.hits.len() > LIST { format!(" (+{} more)", g.hits.len() - LIST) } else { String::new() };
+        out.push_str(&format!(": lines {}{more}\n", ns.join(" ")));
         return out;
     }
     out.push('\n');
@@ -185,18 +192,26 @@ fn render(g: &Group, lines: &[&str], level: u8) -> String {
         }
         _ => {}
     }
+    if let Some(s) = &g.sym {
+        show.entry(s.start).or_insert(false);
+    }
     for h in &g.hits {
         show.insert(h.line, true);
     }
-    let mut last = 0;
+    // Line numbers show the gaps, so none are marked. Hit lines alone (level 1) that read the same
+    // are written once, after all their numbers.
+    let mut rows: Vec<(String, String)> = Vec::new();
     for (&n, _) in show.iter() {
         let Some(text) = lines.get((n - 1) as usize) else { continue };
-        if last != 0 && n > last + 1 {
-            out.push_str("    ...\n");
-        }
         let t: String = text.trim_end().chars().take(200).collect();
-        out.push_str(&format!("    {n} {}\n", if level == 1 { t.trim_start() } else { t.as_str() }));
-        last = n;
+        let t = if level == 1 { t.trim_start().to_string() } else { t };
+        match rows.iter_mut().find(|r| level == 1 && r.1 == t) {
+            Some(r) => r.0.push_str(&format!(",{n}")),
+            None => rows.push((n.to_string(), t)),
+        }
+    }
+    for (ns, t) in rows {
+        out.push_str(&format!("    {ns} {t}\n"));
     }
     if let (3, Some(s)) = (level, &g.sym) {
         if s.end > s.start + MAX_BODY - 1 {
@@ -206,27 +221,15 @@ fn render(g: &Group, lines: &[&str], level: u8) -> String {
     out
 }
 
-/// The occurrence answer, or None when no term is found in any file (the caller then ranks atoms).
-pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) -> Res<Option<String>> {
-    let terms = terms(text);
-    if terms.is_empty() {
-        return Ok(None);
-    }
-    let t0 = std::time::Instant::now();
-    let files: Vec<String> = {
-        let mut st = p.con.prepare_cached("select file_path from nodes where project = ?1 and label = 'File' order by file_path").map_err(|e| sql("list files", e))?;
-        let rows = st.query_map([&p.name], |r| r.get::<_, String>(0)).map_err(|e| sql("list files", e))?;
-        rows.filter_map(Result::ok).collect()
-    };
-    let mut read = 0usize;
-    let mut found: Vec<Found> = Vec::new();
-    for f in &files {
+/// The files that hold a term, read from disk now, with each hit when `lines` is set.
+fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[super::grepterms::Term], lines: bool) -> Vec<Found> {
+    let mut found = Vec::new();
+    for f in files {
         let path = p.root.join(f);
         if std::fs::metadata(&path).map(|m| m.len() > MAX_FILE).unwrap_or(true) {
             continue;
         }
         let Ok(bytes) = std::fs::read(&path) else { continue };
-        read += 1;
         if bytes.iter().take(8000).any(|b| *b == 0) {
             continue;
         }
@@ -235,21 +238,45 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
             continue;
         }
         let mut hits = Vec::new();
-        for (i, line) in body.lines().enumerate() {
+        for (i, line) in body.lines().enumerate().filter(|_| lines) {
             for (k, t) in terms.iter().enumerate() {
-                if let Some(at) = line.find(t.text.as_str()) {
+                if let Some(at) = t.find_in(line) {
                     hits.push((i as i64 + 1, k, at));
                 }
             }
         }
-        if !hits.is_empty() {
+        if !lines || !hits.is_empty() {
             found.push((f.clone(), body.into_owned(), hits));
         }
     }
-    if found.is_empty() {
+    found
+}
+
+/// The occurrence answer, or None when no term is found in any file (the caller then ranks atoms).
+pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) -> Res<Option<String>> {
+    let terms = terms(text);
+    if terms.is_empty() {
         return Ok(None);
     }
-    let ms = t0.elapsed().as_millis();
+    let files: Vec<String> = {
+        let mut st = p.con.prepare_cached("select file_path from nodes where project = ?1 and label = 'File' order by file_path").map_err(|e| sql("list files", e))?;
+        let rows = st.query_map([&p.name], |r| r.get::<_, String>(0)).map_err(|e| sql("list files", e))?;
+        rows.filter_map(Result::ok).collect()
+    };
+    let scope = super::scope::Scope::parse(args["in"].as_str(), &p.root);
+    let found = holding(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f))), &terms, true);
+    if found.is_empty() {
+        let Some(sc) = &scope else { return Ok(None) };
+        // None inside the scope: said so, with the files outside it that hold the text.
+        let outside = holding(p, files.iter().filter(|f| !sc.holds(f)), &terms, false);
+        let list: Vec<String> = outside.iter().take(20).map(|f| f.0.clone()).collect();
+        let body = format!(
+            "no occurrence in `{}`{}\n",
+            args["in"].as_str().unwrap_or_default(),
+            if list.is_empty() { " nor anywhere else in the repository".to_string() } else { format!("; outside it, in {} files: {}{}", outside.len(), list.join(", "), if outside.len() > 20 { ", ..." } else { "" }) }
+        );
+        return Ok(Some(Packet::new(Status::Exact, 0, &p.generation, body).emit(args, budget)));
+    }
     // Each file's hits, placed in the smallest symbol around them.
     let mut groups: Vec<Group> = Vec::new();
     let mut count = vec![0usize; terms.len()];
@@ -298,12 +325,16 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         groups.extend(by_sym.into_values().filter(|g| !g.hits.is_empty()));
         texts.insert(file, body);
     }
-    // Rank: definitions, then where more of the agent's terms meet, then code before tests, then hits.
+    // Rank: definitions, then code before comments, then where more of the agent's terms meet, a
+    // rare term counting for more than a common one (weight 1 / ln(e + its hits)), then code
+    // before tests, then hits.
+    let weight: Vec<f64> = count.iter().map(|&n| 1.0 / (std::f64::consts::E + n as f64).ln()).collect();
     let rank = |g: &Group| {
         let mut ts: Vec<usize> = g.hits.iter().map(|h| h.term).collect();
         ts.sort_unstable();
         ts.dedup();
-        (g.hits.iter().all(|h| h.kind != "definition"), usize::MAX - ts.len(), is_test(&g.file), usize::MAX - g.hits.len())
+        let score: f64 = ts.iter().map(|&k| weight[k]).sum();
+        (g.hits.iter().all(|h| h.kind != "definition"), g.hits.iter().all(|h| h.kind == "comment"), u64::MAX - (score * 1e6) as u64, is_test(&g.file), usize::MAX - g.hits.len())
     };
     let mut order: Vec<usize> = (0..groups.len()).collect();
     order.sort_by_key(|&i| rank(&groups[i]));
@@ -319,23 +350,33 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     let split: BTreeMap<&String, Vec<&str>> = texts.iter().map(|(f, t)| (f, t.lines().collect())).collect();
     let sizes: Vec<[usize; 4]> = groups.iter().map(|g| [0u8, 1, 2, 3].map(|l| render(g, &split[&g.file], l).len())).collect();
     // Every group's line numbers first, best groups first; what does not fit even so is counted.
-    let mut used: usize = file_rank.keys().map(|f| f.len() + 1).sum();
+    // A file's path is paid for once, with its first group shown.
+    let mut used = 0usize;
+    let mut paid: std::collections::BTreeSet<&String> = std::collections::BTreeSet::new();
     let mut shown: Vec<bool> = vec![false; groups.len()];
     for &i in &order {
-        if used + sizes[i][0] <= cap {
-            used += sizes[i][0];
+        let path = if paid.contains(&groups[i].file) { 0 } else { groups[i].file.len() + 1 };
+        if used + path + sizes[i][0] <= cap {
+            used += path + sizes[i][0];
+            paid.insert(&groups[i].file);
             shown[i] = true;
         }
     }
-    // Then, best groups first: the hit lines; then definitions and small bodies whole; then lines around the rest.
+    // Then, best groups first: every hit line; then the bodies an agent reads next, which are the
+    // definitions of what it searched for and the best few groups (whole when small, else the lines
+    // around their hits). Other groups keep their hit lines: more would cost tokens no one reads.
     let mut upgrades: Vec<(usize, u8)> = order.iter().filter(|&&i| shown[i]).map(|&i| (i, 1)).collect();
+    let mut others = 0;
     for &i in order.iter().filter(|&&i| shown[i]) {
         let g = &groups[i];
         let def = g.sym.is_some() && g.hits.iter().any(|h| h.kind == "definition");
         let small = g.sym.as_ref().is_some_and(|s| s.end - s.start < SMALL_BODY);
-        upgrades.push((i, if def || small { 3 } else { 2 }));
+        others += usize::from(!def);
+        if def || others <= BEST {
+            upgrades.push((i, if def || small { 3 } else { 2 }));
+            upgrades.push((i, 2));
+        }
     }
-    upgrades.extend(order.iter().filter(|&&i| shown[i]).map(|&i| (i, 2)));
     for (i, level) in upgrades {
         let was = groups[i].level as usize;
         let more = sizes[i][level as usize].saturating_sub(sizes[i][was]);
@@ -345,9 +386,9 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         }
     }
     let mut body = String::new();
-    let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.text, if t.define { " (definitions shown)" } else { "" })).collect();
+    let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();
     let nfiles = groups.iter().map(|g| &g.file).collect::<std::collections::BTreeSet<_>>().len();
-    body.push_str(&format!("{} · in {nfiles} files · {read} files read now in {ms} ms\n", counts.join(" · ")));
+    body.push_str(&format!("{} · in {nfiles} files\n", counts.join(" · ")));
     let mut last = String::new();
     let mut items = 0;
     for &i in place.iter().filter(|&&i| shown[i]) {

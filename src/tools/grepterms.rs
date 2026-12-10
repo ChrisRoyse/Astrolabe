@@ -16,6 +16,89 @@ pub struct Term {
     /// Other names the pattern put on the definition line (a receiver or owner type, as in
     /// `func (s *store) restore`): a definition counts only when its line holds each as a word.
     pub with: Vec<String>,
+    /// Further pieces that must follow `text` on the same line, in this order: what a pattern
+    /// such as `assertEquals\(.*Object expected` asks between its gaps.
+    pub after: Vec<String>,
+}
+
+impl Term {
+    pub fn plain(text: String) -> Term {
+        Term { text, define: false, with: vec![], after: vec![] }
+    }
+
+    /// Where the term starts on the line, when the whole of it is there.
+    pub fn find_in(&self, line: &str) -> Option<usize> {
+        let mut from = 0;
+        while let Some(i) = line[from..].find(self.text.as_str()) {
+            let at = from + i;
+            let mut end = at + self.text.len();
+            if self.after.iter().all(|piece| match line[end..].find(piece.as_str()) {
+                Some(j) => {
+                    end += j + piece.len();
+                    true
+                }
+                None => false,
+            }) {
+                return Some(at);
+            }
+            from = at + self.text.chars().next().map_or(1, char::len_utf8);
+        }
+        None
+    }
+
+    /// The term as the answer names it: its pieces joined by `…`.
+    pub fn shown(&self) -> String {
+        std::iter::once(self.text.as_str()).chain(self.after.iter().map(String::as_str)).collect::<Vec<_>>().join("…")
+    }
+}
+
+/// The literal pieces of one alternative, cut where pattern syntax stands: `.`, `*`, `+`, `?`,
+/// a class (`[...]`, `\w`), a count (`{2,3}`), anchors. A character made optional by `?`, `*` or a
+/// count is left out. Pieces with no letter or digit are dropped.
+fn pieces(alt: &[(char, bool)]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut i = 0;
+    let cut = |cur: &mut String, out: &mut Vec<String>| {
+        let t = cur.trim().to_string();
+        if t.chars().any(char::is_alphanumeric) {
+            out.push(t);
+        }
+        cur.clear();
+    };
+    while i < alt.len() {
+        let (c, esc) = alt[i];
+        if esc {
+            cur.push(c);
+        } else {
+            match c {
+                '(' | ')' => {}
+                '?' | '*' => {
+                    cur.pop();
+                    cut(&mut cur, &mut out);
+                }
+                '{' => {
+                    cur.pop();
+                    cut(&mut cur, &mut out);
+                    while i < alt.len() && alt[i] != ('}', false) {
+                        i += 1;
+                    }
+                }
+                '[' => {
+                    cut(&mut cur, &mut out);
+                    while i < alt.len() && alt[i] != (']', false) {
+                        i += 1;
+                    }
+                }
+                '.' | '+' | '^' | '$' | ']' | '}' => cut(&mut cur, &mut out),
+                ' ' if alt.get(i + 1).is_some_and(|n| !n.1 && "*+?".contains(n.0)) => cut(&mut cur, &mut out),
+                _ => cur.push(c),
+            }
+        }
+        i += 1;
+    }
+    cut(&mut cur, &mut out);
+    out
 }
 
 pub fn ident(c: char) -> bool {
@@ -96,13 +179,20 @@ pub fn terms(text: &str) -> Vec<Term> {
             match it.next() {
                 Some(n) if n.is_ascii_alphanumeric() => {
                     regex = true;
-                    cs.push((' ', false));
+                    cs.push(('.', false));
                 }
                 Some(n) => cs.push((n, true)),
                 None => {}
             }
         } else {
             cs.push((c, false));
+        }
+    }
+    // Basic grep syntax (`a\|b`, `\(x\)`): there the escaped `|`, `(` and `)` are the operators and
+    // the bare ones are literal characters.
+    if cs.iter().any(|&(c, esc)| esc && c == '|') {
+        for x in cs.iter_mut().filter(|x| "|()".contains(x.0)) {
+            x.1 = !x.1;
         }
     }
     let mut out: Vec<Term> = Vec::new();
@@ -113,23 +203,26 @@ pub fn terms(text: &str) -> Vec<Term> {
         let words: Vec<String> = literal.split(|c: char| !ident(c)).filter(|w| w.chars().count() >= 3 && !KEYWORDS.contains(w)).map(String::from).collect();
         let first = literal.split(|c: char| !ident(c)).find(|w| !w.is_empty()).unwrap_or("");
         let t = if DEFINES.contains(&first) {
-            words.last().map(|w| Term { text: w.clone(), define: true, with: words[..words.len() - 1].to_vec() })
+            words.last().map(|w| Term { text: w.clone(), define: true, with: words[..words.len() - 1].to_vec(), after: vec![] })
         } else if !meta && literal.chars().count() >= 2 {
             // Names written among words ("freeze() header from_maybe_shared") are searched for
             // each on its own too; a phrase of plain words (a log message) stays one phrase.
             if literal.contains(char::is_whitespace) {
                 let raw: String = alt.iter().map(|(c, _)| *c).collect();
                 for w in raw.split_whitespace().filter_map(code_word) {
-                    let t = Term { text: w, define: false, with: vec![] };
+                    let t = Term::plain(w);
                     if !out.contains(&t) {
                         out.push(t);
                     }
                 }
             }
-            Some(Term { text: literal, define: false, with: vec![] })
+            Some(Term::plain(literal))
+        } else if let Some((first, rest)) = pieces(&alt).split_first().filter(|(f, _)| f.chars().count() >= 3) {
+            // Pattern syntax between literal pieces: a line holding the pieces in order.
+            Some(Term { text: first.clone(), define: false, with: vec![], after: rest.to_vec() })
         } else {
             for w in words {
-                let t = Term { text: w, define: false, with: vec![] };
+                let t = Term::plain(w);
                 if !out.contains(&t) {
                     out.push(t);
                 }

@@ -10,12 +10,22 @@ Tokens: bytes / 3 for both sides, the server's own estimator.
 Pre-registered (#1185 comment, before the run): Astrolabe coverage >= 0.9 x the agent's own
 grep+read coverage, in no more tokens, in fewer calls.
 
-Usage: python eval/decide/replay.py <astrolabe.exe> <run dir> [<run dir> ...]
+Per job (`--jobs`, pre-registered on #1185 before the run): each search episode of a session (a
+search and the reads after it of files it hit, as eval/decide/jobs.py cuts them) is replayed as one
+`locate` call with the same search text. Needed: the cited locations the episode's own results
+held. A job is met when, over its episodes, `locate` holds >= 95% of the needed locations, in no
+more tokens than the episodes spent, with p95 latency <= 2 s; underpowered below 10 episodes with
+a needed location.
+
+Usage: python eval/decide/replay.py [--jobs] <astrolabe.exe> <run dir> [<run dir> ...]
 """
+import time
 import json
 import os
 import subprocess
 import sys
+
+import jobs
 
 CORPUS = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "corpus")
 
@@ -65,7 +75,7 @@ def agent_seen(rows, tree):
                 head = line.strip().split("\t", 1)[0].split("→", 1)[0].strip()
                 if head.isdigit():
                     seen.setdefault(f, set()).add(int(head))
-        elif tool == "Grep":
+        elif tool in ("Grep", "Bash"):
             chars += len(text)
             base = inp.get("path", "")
             for line in text.split("\n"):
@@ -77,19 +87,23 @@ def agent_seen(rows, tree):
     return seen, chars
 
 
-def astro_seen(exe, tree, patterns):
+def astro_seen(exe, tree, patterns, times=None, scope=""):
     seen, chars = {}, 0
     for pat in patterns:
-        out = subprocess.run([exe, "call", "locate", json.dumps({"text": pat})], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        t0 = time.perf_counter()
+        args = {"text": pat, "in": scope} if scope else {"text": pat}
+        out = subprocess.run([exe, "call", "locate", json.dumps(args)], cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        if times is not None:
+            times.append(time.perf_counter() - t0)
         chars += len(out)
         cur = None
         for line in out.split("\n")[2:]:
             if line and not line.startswith(" "):
                 cur = line.strip()
             elif cur and line.startswith("    "):
-                head = line.strip().split(" ", 1)[0]
-                if head.isdigit():
-                    seen.setdefault(cur, set()).add(int(head))
+                for head in line.strip().split(" ", 1)[0].split(","):  # `n,n,n text`: one line text at several numbers
+                    if head.isdigit():
+                        seen.setdefault(cur, set()).add(int(head))
             elif cur and line.startswith("  ") and ": lines " in line:  # a symbol with only its hit line numbers
                 for n in line.split(": lines ", 1)[1].split():
                     if n.isdigit():
@@ -117,7 +131,65 @@ def session(path):
     return rows, final
 
 
+def search_text(tool, inp):
+    if tool == "Grep":
+        return inp.get("pattern", "")
+    if tool == "Bash":
+        return jobs.bash_job(inp.get("command", ""))[1] or ""
+    return inp.get("text", "")
+
+
+def by_job(exe, dirs):
+    per = {}
+    for d in dirs:
+        for name in sorted(os.listdir(d)):
+            if not name.endswith(".jsonl"):
+                continue
+            rows, final = session(os.path.join(d, name))
+            tree = os.path.join(CORPUS, name.split("-")[1])
+            files = [f for f in subprocess.run(["git", "-C", tree, "ls-files"], capture_output=True, text=True).stdout.split("\n") if f]
+            cites = cited(final, files)
+            if not cites:
+                continue
+            for ep in jobs.episodes(jobs.classify(rows)):
+                tool, inp, _ = ep["rows"][0]
+                text = search_text(tool, inp)
+                if not text:
+                    continue
+                job = jobs.grep_job(text, "") if ep["job"].startswith("astrolabe") else ep["job"]
+                a_seen, _ = agent_seen(ep["rows"], tree)
+                needed = [c for c in cites if covered(c, a_seen)]
+                times = []
+                # The agent's own scope, when it gave one (Grep's path and glob), goes with the text.
+                scope = " ".join(x for x in [inp.get("path", ""), inp.get("glob", "")] if x) if tool == "Grep" and not os.environ.get("REPLAY_NO_SCOPE") else ""
+                s_seen, s_chars = astro_seen(exe, tree, [text], times, scope)
+                j = per.setdefault(job, {"episodes": 0, "with_need": 0, "needed": 0, "astro": 0, "agent_tok": 0, "astro_tok": 0, "times": [], "missed": []})
+                j["episodes"] += 1
+                j["with_need"] += bool(needed)
+                j["needed"] += len(needed)
+                got = [c for c in needed if covered(c, s_seen)]
+                j["astro"] += len(got)
+                j["agent_tok"] += ep["tokens"]
+                j["astro_tok"] += -(-s_chars // 3)
+                j["times"] += times
+                j["missed"] += [f"{name}: {text[:60]} -> {c[0]}:{c[1]}" for c in needed if c not in got]
+    for job, j in sorted(per.items(), key=lambda kv: -kv[1]["episodes"]):
+        t = sorted(j["times"])
+        p95 = t[int(0.95 * (len(t) - 1))] if t else 0
+        cov = j["astro"] / max(j["needed"], 1)
+        if j["with_need"] < 10:
+            verdict = "underpowered"
+        else:
+            verdict = "met" if cov >= 0.95 and j["astro_tok"] <= j["agent_tok"] and p95 <= 2 else "missed"
+        print(f"{job:46s} eps {j['episodes']:3d} need {j['with_need']:3d}/{j['needed']:3d} covered {j['astro']:3d} ({cov:.3f}) "
+              f"tokens {j['astro_tok']:6d} vs {j['agent_tok']:6d}  p95 {p95:.2f}s  {verdict}")
+        for m in j["missed"]:
+            print("      missed", m)
+
+
 def main():
+    if sys.argv[1] == "--jobs":
+        return by_job(sys.argv[2], sys.argv[3:])
     exe = sys.argv[1]
     total = {"cites": 0, "agent": 0, "astro": 0, "agent_tok": 0, "astro_tok": 0, "agent_calls": 0, "astro_calls": 0, "sessions": 0}
     per = []

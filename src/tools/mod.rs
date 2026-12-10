@@ -8,6 +8,7 @@ pub mod history;
 pub mod impact;
 pub mod find;
 pub mod grepterms;
+pub mod scope;
 pub mod locate;
 pub mod open;
 pub mod orient;
@@ -65,7 +66,7 @@ fn tool(name: &str, description: &str, required: &[&str], props: Value) -> Value
 /// What every session is told once, at `initialize` (MCP `instructions`): which tool does the
 /// work of grep and file reads, and the answer format all tools share. Counted with the tool
 /// descriptions against `MAX_MANIFEST_TOKENS`.
-pub const INSTRUCTIONS: &str = "Astrolabe indexes this repository. Use `locate` instead of grep and file reads: one call gives every occurrence as the files are now, by enclosing function, with whole definitions.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), not_in_corpus (index cannot answer), stale (the named files changed since indexing), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. `as`: how your input was read (whole, chosen, partial, pinned, unmeasured); `alt`: other readings, ready to call. Misread? Call again with a receipt or locate `mean`, plus `corrects: u:<id>`; it is kept. Shared arguments: `project` (default: the working directory's), `budget_tokens` (default 1500), `format: json`.";
+pub const INSTRUCTIONS: &str = "Astrolabe indexes this repository. Use `locate` instead of grep and file reads: one call gives every occurrence as the files are now, by enclosing function, with whole definitions.\nAll Astrolabe tools: answers start `status <s> · <n> items · <t> tok · index <id> (clean|stale:<n>)`. Statuses: exact (recorded facts), candidate (leads to verify), ambiguous (pick one and call again), not_in_index (absent from the index; do not invent it), not_in_corpus (index cannot answer), stale (the named files changed since indexing), partial (search was cut off), busy (retry), error (follow the `fix` line). `r:xxxx` is a receipt: pass it wherever an atom is expected. `as`: how your input was read; `alt`: other readings, ready to call. Misread? Call again with a receipt or locate `mean`, plus `corrects: u:<id>`; it is kept. Shared arguments: `project` (default: the working directory's), `budget_tokens` (default 1500), `format: json`.";
 
 pub fn manifest() -> Vec<Value> {
     let s = || json!({"type": "string"});
@@ -74,8 +75,8 @@ pub fn manifest() -> Vec<Value> {
     vec![
         tool("orient", "Start here. What the repository is: size, languages, likely build commands, areas, entry points, the kernel symbols (everything else is one step from them) or most-called ones, most-changed files. `area`: a folder to zoom into, or `index` for index freshness; with `refresh: true` it indexes the repository now.",
             &[], json!({"area": s(), "refresh": b()})),
-        tool("locate", "Every occurrence, by enclosing function, with whole definitions and small functions. `text`: what you would grep (names, `a|b`, a string, `func Name`), words describing code, or a stack trace.",
-            &["text"], json!({"text": s(), "limit": i(), "mean": s(), "corrects": s()})),
+        tool("locate", "Every occurrence, by enclosing function, with whole definitions and small functions. `text`: what you would grep (names, `a|b`, a string, `func Name`), words describing code, or a stack trace. `in`: file, folder or glob.",
+            &["text"], json!({"text": s(), "in": s(), "limit": i(), "mean": s(), "corrects": s()})),
         tool("explain", "One symbol or file: signature, doc line, what it uses, who uses it, tests, implementations. A `?` after a line label marks name-matched (unverified) call edges. `atom`: receipt, name, `Type.method` or file path. `detail`: 0 name, 1 signature, 2 neighbours (default), 3 with body.",
             &["atom"], json!({"atom": s(), "file": s(), "detail": i(), "resend": b(), "corrects": s()})),
         tool("context", "Before starting a task: what to read, in order. `task`: what you are about to do, in words. `focus`: atoms you already know matter. Returns the best-matching code with bodies for the top ones, atoms joined to it by calls, the tests that reach it, files that change with it, and a recipe when past commits made the same kind of change.",
