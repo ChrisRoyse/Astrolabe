@@ -24,6 +24,8 @@ pub struct Nb {
     pub start: i64,
     pub n: i64,
     pub firm: bool,
+    /// The line of the call (or other use) the edge records, in the source atom's file.
+    pub at: Option<i64>,
 }
 
 pub enum Found {
@@ -266,7 +268,7 @@ pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, f
                 when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
                 when json_extract(e.properties,'$.strategy') = 'import_map' then 1 else 0 end";
     let q = format!(
-        "select n.id, n.name, n.file_path, n.start_line, {firm} from edges e join nodes n on n.id = e.{there} \
+        "select n.id, n.name, n.file_path, n.start_line, {firm}, json_extract(e.properties,'$.line') from edges e join nodes n on n.id = e.{there} \
          where e.{here} = ?1 and e.type = ?2 {} limit ?3",
         if firm_only { format!("and ({firm}) = 1") } else { String::new() }
     );
@@ -289,6 +291,7 @@ pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, f
                 start: r.get(3).map_err(|e| sql("read neighbours", e))?,
                 n: 1,
                 firm: is_firm,
+                at: r.get::<_, Option<i64>>(5).ok().flatten(),
             });
         }
     }

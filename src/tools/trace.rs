@@ -33,6 +33,8 @@ struct Step {
     line: i64,
     firm: bool,
     depth: u32,
+    /// Where the call is: the file and line of the call site (in the caller), when recorded.
+    site: Option<(String, i64)>,
 }
 
 fn one(ctx: &Ctx, reference: &str, args: &Value, cap: usize, budget: usize) -> Res<Result<(Box<Atom>, atom::Choice), String>> {
@@ -114,7 +116,10 @@ pub fn call(args: &Value) -> Res<String> {
                 capped = true;
                 break 'bfs;
             }
-            seen.insert(nb.id, Step { parent: id, name: nb.name, file: nb.file, line: nb.start, firm: nb.firm, depth: d + 1 });
+            // The call site is in the caller: the neighbour going up, the atom expanded going down.
+            let caller_file = if !down { nb.file.clone() } else if id == start.id { start.file.clone() } else { seen.get(&id).map(|s| s.file.clone()).unwrap_or_default() };
+            let site = nb.at.map(|l| (caller_file, l));
+            seen.insert(nb.id, Step { parent: id, name: nb.name, file: nb.file, line: nb.start, firm: nb.firm, depth: d + 1, site });
             order.push(nb.id);
             if goal.as_ref().map(|g| g.id == nb.id).unwrap_or(false) {
                 found = true;
@@ -130,7 +135,18 @@ pub fn call(args: &Value) -> Res<String> {
         (false, true) => "<-",
         (false, false) => "<~",
     };
-    let hop = |id: i64, s: &Step, indent: usize| format!("{}{} {}  {}:{}  {}\n", "  ".repeat(indent), arrow(s.firm), s.name, s.file, s.line, rid(id));
+    // Each hop with the line that makes the call, read from the file now: the order of calls
+    // inside a function, and what is passed, are then seen without opening it.
+    let mut texts: HashMap<String, Vec<String>> = HashMap::new();
+    let mut site_of = |s: &Step| -> String {
+        let Some((f, l)) = &s.site else { return String::new() };
+        let lines = texts.entry(f.clone()).or_insert_with(|| std::fs::read(ctx.p.root.join(f)).map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect()).unwrap_or_default());
+        match lines.get((*l - 1).max(0) as usize) {
+            Some(t) => format!("  · {} {l}: {}", if down { "called at" } else { "calls at" }, t.trim().chars().take(100).collect::<String>()),
+            None => String::new(),
+        }
+    };
+    let mut hop = |id: i64, s: &Step, indent: usize| format!("{}{} {}  {}:{}  {}{}\n", "  ".repeat(indent), arrow(s.firm), s.name, s.file, s.line, rid(id), site_of(s));
     let scope = format!("{via} edges, depth {depth}{}", if guess { ", name-matched edges included (~)" } else { ", resolver-backed edges only" });
     let mut body = card::head(&start, 1);
     let mut any_soft = false;
@@ -172,6 +188,10 @@ pub fn call(args: &Value) -> Res<String> {
     let mut kids: HashMap<i64, Vec<i64>> = HashMap::new();
     for id in &order {
         kids.entry(seen[id].parent).or_default().push(*id);
+    }
+    // Siblings in the order their calls stand in the code, where the lines are recorded.
+    for k in kids.values_mut() {
+        k.sort_by_key(|id| seen[id].site.as_ref().map(|s| s.1).unwrap_or(i64::MAX));
     }
     let mut stack: Vec<i64> = kids.get(&start.id).cloned().unwrap_or_default();
     stack.reverse();
