@@ -250,3 +250,32 @@ fn code_word(tok: &str) -> Option<String> {
     let dotted = w.contains('.') && w.split('.').all(|p| !p.is_empty() && p.chars().all(ident));
     (called || w.contains('_') || w.contains("::") || dotted || humps).then_some(w)
 }
+
+/// The spellings of `name` that differ from it only in ASCII case, as whole words, in the files
+/// (read from disk now), most frequent first.
+pub fn case_variants<'a>(p: &crate::base::adapter::Project, files: impl Iterator<Item = &'a String>, name: &str) -> Vec<String> {
+    let low = name.to_ascii_lowercase();
+    let mut seen: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for f in files {
+        let Ok(bytes) = std::fs::read(p.root.join(f)) else { continue };
+        if bytes.len() > 4 << 20 || bytes.iter().take(8000).any(|b| *b == 0) {
+            continue;
+        }
+        let body = String::from_utf8_lossy(&bytes);
+        let folded = body.to_ascii_lowercase();
+        let mut from = 0;
+        while let Some(i) = folded[from..].find(&low) {
+            let at = from + i;
+            let end = at + low.len();
+            let word = &body[at..end];
+            let whole = body[..at].chars().last().is_none_or(|c| !ident(c)) && body[end..].chars().next().is_none_or(|c| !ident(c));
+            if whole && word != name {
+                *seen.entry(word.to_string()).or_insert(0) += 1;
+            }
+            from = end;
+        }
+    }
+    let mut v: Vec<(String, usize)> = seen.into_iter().collect();
+    v.sort_by_key(|(w, n)| (std::cmp::Reverse(*n), w.clone()));
+    v.into_iter().take(3).map(|(w, _)| w).collect()
+}

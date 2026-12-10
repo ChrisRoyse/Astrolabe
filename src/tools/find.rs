@@ -282,6 +282,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     // Each file's hits, placed in the smallest symbol around them.
     let mut groups: Vec<Group> = Vec::new();
     let mut count = vec![0usize; terms.len()];
+    let mut defs = vec![0usize; terms.len()];
     let mut stale: Vec<String> = Vec::new();
     let mut texts: BTreeMap<String, String> = BTreeMap::new();
     for (file, body, hits) in found {
@@ -308,6 +309,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
                 continue;
             }
             count[k] += 1;
+            defs[k] += 1;
             // A definition the index did not record gets its own group, its extent read from the text.
             let unrecorded = kind == "definition" && around.is_none_or(|s| s.start != n && !terms[k].text.ends_with(s.name.as_str()));
             let key = if unrecorded { Some(-n) } else { around.map(|s| s.id) };
@@ -404,6 +406,28 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
             groups[i].level = level;
         }
     }
+    // A definition pattern that matched no definition: the same name written in another case
+    // (`syncPod` for `SyncPod`) is searched instead, and the answer says so.
+    if args["case_of"].is_null() {
+        let missing: Vec<&str> = terms.iter().zip(&defs).filter(|(t, d)| t.define && **d == 0).map(|(t, _)| t.text.as_str()).collect();
+        let mut text2 = text.to_string();
+        let mut said = Vec::new();
+        for name in missing {
+            let spellings = super::grepterms::case_variants(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f))), name);
+            if !spellings.is_empty() {
+                text2 = text2.replace(name, &format!("({})", spellings.join("|")));
+                said.push(format!("no definition of `{name}`; searched as {}, which differ{} only in case", spellings.iter().map(|w| format!("`{w}`")).collect::<Vec<_>>().join(", "), if spellings.len() == 1 { "s" } else { "" }));
+            }
+        }
+        if !said.is_empty() {
+            let mut a2 = args.clone();
+            a2["case_of"] = serde_json::Value::Bool(true);
+            if let Some(out) = answer(p, &text2, &a2, budget)? {
+                let (head, rest) = out.split_once('\n').unwrap_or((&out, ""));
+                return Ok(Some(format!("{head}\n{}\n{rest}", said.join("; "))));
+            }
+        }
+    }
     let mut body = String::new();
     let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();
     let nfiles = groups.iter().map(|g| &g.file).collect::<std::collections::BTreeSet<_>>().len();
@@ -425,8 +449,21 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
         for g in groups.iter().enumerate().filter(|(i, _)| !shown[*i]).map(|(_, g)| g) {
             *rest.entry(g.file.as_str()).or_insert(0) += g.hits.len();
         }
-        let list: Vec<String> = rest.iter().take(20).map(|(f, n)| format!("{f} ({n})")).collect();
-        body.push_str(&format!("left out for the budget: {} lines in {} files: {}{}\n", rest.values().sum::<usize>(), rest.len(), list.join(", "), if rest.len() > 20 { ", ..." } else { "" }));
+        // As many of the files as the budget still holds, those with most lines first.
+        let mut by_n: Vec<(&str, usize)> = rest.iter().map(|(f, n)| (*f, *n)).collect();
+        by_n.sort_by_key(|(f, n)| (std::cmp::Reverse(*n), *f));
+        let mut room = bytes_for(budget).saturating_sub(OVERHEAD + body.len() + 80);
+        let mut list: Vec<String> = Vec::new();
+        for (f, n) in &by_n {
+            let item = format!("{f} ({n})");
+            if item.len() + 2 > room {
+                break;
+            }
+            room -= item.len() + 2;
+            list.push(item);
+        }
+        let more = if list.len() < by_n.len() { format!(", and {} more files", by_n.len() - list.len()) } else { String::new() };
+        body.push_str(&format!("left out for the budget: {} lines in {} files: {}{more}\n", rest.values().sum::<usize>(), rest.len(), list.join(", ")));
     }
     let status = if stale.is_empty() { Status::Exact } else { Status::Stale };
     let mut pk = Packet::new(status, items, &p.generation, body);
