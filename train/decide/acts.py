@@ -94,6 +94,19 @@ def gen(cat_path, out, split, per):
     print("done", kept)
 
 
+def pairs(text):
+    """The `[[number, 0 or 1], ...]` reply of CHECK. (phrase.parse_list keeps only strings, and
+    read every such reply as empty: the first act check kept nothing.)"""
+    if not text:
+        return []
+    a, b = text.find("["), text.rfind("]")
+    try:
+        got = json.loads(text[a:b + 1])
+    except Exception:
+        return []
+    return [g for g in got if isinstance(g, list) and len(g) == 2]
+
+
 def check(src, out):
     """Each group is labelled again blind; a row is kept when the act and the speed flag agree."""
     groups = {}
@@ -110,7 +123,7 @@ def check(src, out):
         items = "\n".join(f"{i + 1}. {r['text']}" for i, r in enumerate(rows))
         got = None
         for attempt in range(3):
-            got = phrase.parse_list(phrase.ask_model(CHECK.format(items=items, acts=acts), 7 + attempt, temperature=0.0))
+            got = pairs(phrase.ask_model(CHECK.format(items=items, acts=acts), 7 + attempt, temperature=0.0))
             if len(got) == len(rows):
                 break
         for i, r in enumerate(rows):
