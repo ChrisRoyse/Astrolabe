@@ -46,8 +46,15 @@ def is_type(g):
 
 
 def allowed(g):
+    """Add-only (#1185 amendment 7607615886): every group shows at least its statements; the model
+    chooses only statement, outline (a type with a body) or whole (a body)."""
     body = g["end"] > g["start"]
-    return [True, True, True, body and is_type(g), body]
+    return [False, False, True, body and is_type(g), body]
+
+
+def add_only(y):
+    """A five-way need as the add-only choice: none, count and statement all become statement."""
+    return max(y, 2)
 
 
 def text(ep, g):
@@ -73,7 +80,7 @@ def train_rows(path):
             if g.get("kept"):
                 # Bytes shown at each decision (none shows nothing; count..whole are the four level texts).
                 sizes = [0] + [len(x.encode("utf-8")) for x in g["levels"]]
-                out.append((ep["repo"], text(ep, g), NAMES.index(g["need"]), allowed(g), sizes))
+                out.append((ep["repo"], text(ep, g), add_only(NAMES.index(g["need"])), allowed(g), sizes))
     return out
 
 
@@ -146,8 +153,8 @@ def report(name, logits, val):
     # show (87,122 / 77,757, the agent's tokens over the oracle's).
     oracle = sum(r[4][r[2]] for r in val)
     best = None
-    for b in np.arange(-2, 6.01, 0.5):
-        for b2 in np.arange(-2, 6.01, 0.5):
+    for b in [0.0]:  # add-only: every allowed level shows text, so only the bias toward more matters
+        for b2 in np.arange(-20, 6.01, 0.25):
             ps = [pick(z + b * SHOW + b2 * MORE, r[3]) for z, r in zip(Z, val)]
             u = sum(rank[p] < rank[y] for p, y in zip(ps, golds) if y >= 2)
             cost = sum(r[4][p] for p, r in zip(ps, val))
@@ -321,7 +328,7 @@ def score(model, gold, hf=None):
     key = lambda ep, g: (ep["session"], ep["episode"], g["rank"])
     choice = {key(ep, g): decide(t, ok) - 1 for ep, g, t, _, ok in rows}
     per = (time.perf_counter() - t0) / max(len(rows), 1)
-    golds = [y for _, _, _, y, _ in rows]
+    golds = [add_only(y) for _, _, _, y, _ in rows]
     preds = [choice[key(ep, g)] + 1 for ep, g, _, _, _ in rows]
     fs = []
     for c in range(5):

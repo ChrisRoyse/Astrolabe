@@ -53,9 +53,11 @@ pub fn is_type(f: &Facts) -> bool {
 }
 
 /// The entries syntax allows for a group: `outline` for a type with a body, `whole` with a body.
+/// Add-only (#1185 amendment): every group shows at least its statements; the model chooses only
+/// statement, outline (a type with a body) or whole (a body).
 pub fn allowed(f: &Facts) -> [bool; 5] {
     let body = f.end > f.start;
-    [true, true, true, body && is_type(f), body]
+    [false, false, true, body && is_type(f), body]
 }
 
 /// The one line every arm reads (`needmodel.text`).
