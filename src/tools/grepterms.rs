@@ -198,6 +198,18 @@ pub fn terms(text: &str) -> Vec<Term> {
     let mut out: Vec<Term> = Vec::new();
     for alt in alternatives(&cs) {
         let meta = regex || alt.iter().any(|(c, esc)| !esc && ".*+?[]^${}".contains(*c));
+        if meta && alt.iter().any(|(c, _)| c.is_whitespace()) {
+            // Names listed with spaces (`chunk.moduleIds styles.get`): each name is also its own
+            // pattern, read as grep reads it, beside the whole text.
+            let raw: String = alt.iter().map(|(c, _)| *c).collect();
+            for w in raw.split_whitespace().filter(|w| code_word(w).as_deref() == Some(*w)) {
+                for t in terms(w) {
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+            }
+        }
         let literal: String = alt.iter().filter(|(c, esc)| *esc || !"()".contains(*c)).map(|(c, _)| *c).collect();
         let literal = literal.trim().to_string();
         let words: Vec<String> = literal.split(|c: char| !ident(c)).filter(|w| w.chars().count() >= 3 && !KEYWORDS.contains(w)).map(String::from).collect();
@@ -239,6 +251,28 @@ pub fn terms(text: &str) -> Vec<Term> {
         }
     }
     out
+}
+
+/// A text that lists names (some written as code, so `terms` split it) may also hold names spelled
+/// as plain words (`maxdownload`): each such word that the index holds as a symbol name is a term
+/// too. Whether a word is a name is read from the index, not from its spelling.
+pub fn named_words(p: &crate::base::adapter::Project, text: &str, out: &mut Vec<Term>) {
+    let Some(phrase) = out.iter().position(|t| t.text == text.trim()) else { return };
+    if out.len() < 2 {
+        return;
+    }
+    let Ok(mut st) = p.con.prepare_cached("select 1 from nodes where project = ?1 and name = ?2 limit 1") else { return };
+    let mut add = Vec::new();
+    for w in text.split_whitespace() {
+        let known = out.iter().chain(&add).any(|t: &Term| t.text == w);
+        if known || w.chars().count() < 3 || !w.chars().all(ident) || KEYWORDS.contains(&w) {
+            continue;
+        }
+        if st.exists(rusqlite::params![&p.name, w]).unwrap_or(false) {
+            add.push(Term::plain(w.to_string()));
+        }
+    }
+    out.splice(phrase..phrase, add);
 }
 
 /// A whitespace-separated token that is written as code: called (`name(`), or holding `_`, `::`,

@@ -100,6 +100,9 @@ def fnv(s):
     return h % BUCKETS
 
 
+CWPOW = 1.0  # class weight = (inverse frequency) ** CWPOW; set by --cw, chosen on held training repos only
+
+
 def pick(z, ok):
     z = np.where(ok, z, -1e30)
     return int(np.argmax(z))
@@ -138,7 +141,7 @@ def train_h(path, out, permute=False, hold=()):
     lr, l2, t = 0.05, 1e-6, 0
     # Classes weighted by inverse frequency: `none` is most groups and would swamp the rest.
     freq = np.bincount(y, minlength=5) + 1
-    cw = (len(y) / (5 * freq)).astype(np.float32)
+    cw = ((len(y) / (5 * freq)) ** CWPOW).astype(np.float32)
     for ep in range(12):
         tot = 0.0
         for i in rng.permutation(len(rows)):
@@ -216,7 +219,7 @@ def train_a2(path, hf, out, layers, permute=False, epochs=4, hold=()):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     net.to(dev)
     freq = np.bincount(y, minlength=5) + 1
-    cw = torch.tensor(len(y) / (5 * freq), dtype=torch.float32, device=dev)
+    cw = torch.tensor((len(y) / (5 * freq)) ** CWPOW, dtype=torch.float32, device=dev)
     body = [p for n, p in net.named_parameters() if not n.startswith(("tag", "heads"))]
     top = [p for n, p in net.named_parameters() if n.startswith("heads")]
     opt = torch.optim.AdamW([{"params": body, "lr": 5e-5}, {"params": top, "lr": 1e-3}], weight_decay=0.01)
@@ -342,6 +345,7 @@ def mirror(model, exe, data):
 if __name__ == "__main__":
     opt = {a.split("=")[0]: (a.split("=", 1)[1] if "=" in a else True) for a in sys.argv if a.startswith("--")}
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    CWPOW = float(opt.get("--cw", 1.0))
     if args[0] == "h":
         hold = tuple(opt["--hold"].split(",")) if opt.get("--hold") else ()
         train_h(args[1], args[2], bool(opt.get("--permute")), hold)

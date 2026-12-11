@@ -221,6 +221,10 @@ fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[su
         if !terms.iter().any(|t| body.contains(t.text.as_str())) {
             continue;
         }
+        // Without lines wanted, a file still counts only where a line holds a term as the search reads it.
+        if !lines && !body.lines().any(|l| terms.iter().any(|t| t.find_in(l).is_some())) {
+            continue;
+        }
         let mut hits = Vec::new();
         for (i, line) in body.lines().enumerate().filter(|_| lines) {
             for (k, t) in terms.iter().enumerate() {
@@ -240,7 +244,8 @@ fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[su
 pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget: usize) -> Res<Option<String>> {
     // No budget unless the agent set one: the answer carries what the job needs.
     let budget = args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize);
-    let terms = terms(text);
+    let mut terms = terms(text);
+    super::grepterms::named_words(p, text, &mut terms);
     if terms.is_empty() {
         return Ok(None);
     }
@@ -256,11 +261,17 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
         let Some(sc) = &scope else { return Ok(None) };
         // None inside the scope: said so, with the files outside it that hold the text.
         let outside = holding(p, files.iter().filter(|f| !sc.holds(f)), &terms, false);
-        let list: Vec<String> = outside.iter().take(20).map(|f| f.0.clone()).collect();
+        // Every file outside, each folder named once with its file names.
+        let mut by_dir: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for f in &outside {
+            let (d, n) = f.0.rsplit_once('/').unwrap_or(("", f.0.as_str()));
+            by_dir.entry(d).or_default().push(n);
+        }
+        let list: Vec<String> = by_dir.iter().map(|(d, ns)| if d.is_empty() { ns.join(" ") } else { format!("{d}/ {}", ns.join(" ")) }).collect();
         let body = format!(
             "no occurrence in `{}`{}\n",
             args["in"].as_str().unwrap_or_default(),
-            if list.is_empty() { " nor anywhere else in the repository".to_string() } else { format!("; outside it, in {} files: {}{}", outside.len(), list.join(", "), if outside.len() > 20 { ", ..." } else { "" }) }
+            if list.is_empty() { " nor anywhere else in the repository".to_string() } else { format!("; outside it, in {} files:\n  {}", outside.len(), list.join("\n  ")) }
         );
         return Ok(Some(Packet::new(Status::Exact, 0, &p.generation, body).emit(args, budget)));
     }
