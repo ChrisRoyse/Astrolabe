@@ -192,7 +192,36 @@ fn outside(p: &Project) -> String {
     if hidden.is_empty() {
         return "  and no text file outside the index sits where tests sit\n".into();
     }
-    format!("  outside the index, where tests sit ({}; `locate` searches their text): {}\n", many(hidden.len(), "text file"), hidden.join(" "))
+    // By folder (through its first test folder) and kind: nextflow's 306 `tests/checks/x.nf/.checks`
+    // paths named one by one cost 2,800 tokens and said no more than the counts.
+    let mut by: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for f in &hidden {
+        let parts: Vec<&str> = f.split('/').collect();
+        let cut = parts.iter().position(|c| matches!(c.to_lowercase().as_str(), "test" | "tests" | "testing" | "__tests__" | "spec" | "e2e" | "testdata")).unwrap_or(parts.len().saturating_sub(2));
+        let key = if cut + 1 >= parts.len() { String::new() } else { format!("{}/", parts[..=cut].join("/")) };
+        by.entry(key).or_default().push(f);
+    }
+    let groups: Vec<String> = by
+        .into_iter()
+        .flat_map(|(dir, files)| {
+            if dir.is_empty() || files.len() == 1 {
+                return files.into_iter().map(str::to_string).collect::<Vec<_>>();
+            }
+            let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+            for f in &files {
+                let name = f.rsplit('/').next().unwrap_or(f);
+                let kind = match name.rfind('.') {
+                    Some(i) if i > 0 => name[i..].to_string(),
+                    _ => name.to_string(),
+                };
+                *kinds.entry(kind).or_default() += 1;
+            }
+            let mut kinds: Vec<(String, usize)> = kinds.into_iter().collect();
+            kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+            vec![format!("{dir} {} ({})", files.len(), kinds.iter().map(|(k, n)| format!("{k} {n}")).collect::<Vec<_>>().join(", "))]
+        })
+        .collect();
+    format!("  outside the index, where tests sit ({}; `locate` searches their text): {}\n", many(hidden.len(), "text file"), groups.join(" · "))
 }
 
 /// `1 caller`, `3 callers`.
