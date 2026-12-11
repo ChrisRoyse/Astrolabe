@@ -5959,3 +5959,135 @@ bool cbm_registry_is_import_reachable(const char *candidate_qn, const char **imp
                                       int import_count) {
     return is_import_reachable(candidate_qn, import_vals, import_count);
 }
+
+/* #1185: a member call whose receiver is a parameter of the enclosing function
+ * with a declared type (`void submit(TaskHandler handler) { handler.submit() }`)
+ * is a call of that type's method. Groovy has no type resolver, so such a call
+ * went by name alone: with many candidates no edge at all, and in a method of
+ * the same name the enclosing method itself, a self edge that is dropped
+ * (nextflow TaskPollingMonitor.submit). The type is read from the enclosing
+ * function's stored signature; the pick is made only when a method of that
+ * name is defined on a type of that simple name that the caller can see. */
+static bool ptp_owner_is(const char *qn, const char *type, size_t tlen) {
+    const char *last = strrchr(qn, '.');
+    if (!last || last == qn) {
+        return false;
+    }
+    const char *seg = last;
+    while (seg > qn && seg[-1] != '.') {
+        seg--;
+    }
+    return (size_t)(last - seg) == tlen && strncmp(seg, type, tlen) == 0;
+}
+
+static bool ptp_word(char c) {
+    return isalnum((unsigned char)c) || c == '_';
+}
+
+/* The caller can see the candidate's type: the file imports that name and the
+ * candidate's QN holds the imported path (`import nextflow.processor.TaskHandler`
+ * -> `...nextflow.processor.TaskHandler.TaskHandler.submit`), or, with no such
+ * import, the type sits in the caller's own package (same directory: the
+ * module QN without its last segment, then `<File>.<Type>.<method>`). Read
+ * from the import text, not the import map: the map can bind an outside import
+ * to a project type by its last name (nextflow `import java.nio.file.Path` to
+ * its own `nextflow.script.types.shim.Path`). */
+static bool ptp_visible(const char *cand, const char *type, size_t tlen, const char *module_qn,
+                        const CBMImport *imps, int n) {
+    for (int i = 0; i < n; i++) {
+        const char *ln = imps[i].local_name;
+        const char *mp = imps[i].module_path;
+        if (!ln || !mp || strlen(ln) != tlen || strncmp(ln, type, tlen) != 0) {
+            continue;
+        }
+        size_t ml = strlen(mp);
+        for (const char *h = strstr(cand, mp); h; h = strstr(h + 1, mp)) {
+            if ((h == cand || h[-1] == '.') && h[ml] == '.') {
+                return true;
+            }
+        }
+        return false;
+    }
+    const char *last = module_qn ? strrchr(module_qn, '.') : NULL;
+    if (!last) {
+        return false;
+    }
+    size_t dl = (size_t)(last - module_qn);
+    if (strncmp(cand, module_qn, dl) != 0 || cand[dl] != '.') {
+        return false;
+    }
+    int dots = 0;
+    for (const char *c = cand + dl + 1; *c; c++) {
+        dots += *c == '.';
+    }
+    return dots == 2;
+}
+
+bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, const char *callee,
+                                  const char *source_props, const char *module_qn,
+                                  const CBMImport *imps, int imp_count, cbm_resolution_t *res) {
+    if (lang != CBM_LANG_GROOVY || !r || !callee || !source_props || !res) {
+        return false;
+    }
+    const char *dot = strchr(callee, '.');
+    if (!dot || dot == callee || strchr(dot + 1, '.') || !dot[1]) {
+        return false;
+    }
+    size_t rl = (size_t)(dot - callee);
+    if ((rl == 4 && strncmp(callee, "this", 4) == 0) || (rl == 5 && strncmp(callee, "super", 5) == 0)) {
+        return false;
+    }
+    const char *sig = strstr(source_props, "\"signature\":\"");
+    if (!sig) {
+        return false;
+    }
+    sig += 13;
+    const char *end = strchr(sig, '"');
+    if (!end) {
+        return false;
+    }
+    for (const char *p = sig; p + rl <= end; p++) {
+        if (strncmp(p, callee, rl) != 0 || (p > sig && ptp_word(p[-1])) ||
+            (p + rl < end && ptp_word(p[rl]))) {
+            continue;
+        }
+        /* The type before the name: skip blanks, `[]` and one generic list. */
+        const char *q = p - 1;
+        while (q >= sig && (*q == ' ' || *q == ']' || *q == '[')) {
+            q--;
+        }
+        if (q >= sig && *q == '>') {
+            int depth = 0;
+            for (; q >= sig; q--) {
+                depth += *q == '>' ? 1 : *q == '<' ? -1 : 0;
+                if (depth == 0) {
+                    break;
+                }
+            }
+            q--;
+        }
+        const char *tend = q + 1;
+        while (q >= sig && ptp_word(*q)) {
+            q--;
+        }
+        const char *tstart = q + 1;
+        if (tstart >= tend || !isupper((unsigned char)*tstart)) {
+            return false;
+        }
+        const char **cands = NULL;
+        int n = 0;
+        cbm_registry_find_by_name(r, dot + 1, &cands, &n);
+        for (int i = 0; i < n; i++) {
+            if (ptp_owner_is(cands[i], tstart, (size_t)(tend - tstart)) &&
+                ptp_visible(cands[i], tstart, (size_t)(tend - tstart), module_qn, imps, imp_count)) {
+                res->qualified_name = cands[i];
+                res->strategy = "param_type";
+                res->confidence = 0.8;
+                res->candidate_count = n;
+                return true;
+            }
+        }
+        return false;
+    }
+    return false;
+}

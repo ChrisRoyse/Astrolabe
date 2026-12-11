@@ -640,6 +640,12 @@ int cbm_registry_find_by_name(const cbm_registry_t *r, const char *name, const c
 
 bool cbm_registry_has_type_named(const cbm_registry_t *r, const char *name);
 
+/* A member call on a typed parameter of the enclosing function resolves to
+ * that type's method (Groovy). Returns true when it set `res`. */
+bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, const char *callee,
+                                  const char *source_props, const char *module_qn,
+                                  const CBMImport *imps, int imp_count, cbm_resolution_t *res);
+
 /* Return total number of entries. */
 int cbm_registry_size(const cbm_registry_t *r);
 
