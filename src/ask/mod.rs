@@ -9,6 +9,7 @@
 pub mod bert;
 pub mod model;
 pub mod run;
+pub mod shape;
 
 use crate::atom::{self, Atom, Found};
 use crate::base::adapter::Project;

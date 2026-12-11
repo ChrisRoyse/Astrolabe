@@ -15,6 +15,7 @@ use crate::base::adapter::Project;
 use crate::fail::{sql, Res};
 use rusqlite::params;
 use serde_json::Value;
+use super::shape;
 use std::collections::{HashMap, VecDeque};
 
 /// The SQL row limit bound as ?2: none.
@@ -67,6 +68,18 @@ impl Rel<'_> {
     }
     fn name(&self) -> String {
         self.types.join("|")
+    }
+    /// An answer about what reaches an atom (`out` false) is shaped: product rows listed, tests
+    /// counted per folder. A question about tests themselves, or a symmetric one, is listed whole.
+    fn shaped(&self, out: bool) -> bool {
+        !out && !self.both && !self.types.iter().any(|t| t.starts_with("TESTS"))
+    }
+    /// What the rows are, for the totals line.
+    fn noun(&self) -> String {
+        match self.types.first().copied().unwrap_or("") {
+            "CALLS" => "callers".into(),
+            t => format!("{} sources", t.to_lowercase()),
+        }
     }
     fn degree(&self, p: &Project, id: i64, out: bool) -> Res<i64> {
         let mut n = 0;
@@ -129,12 +142,23 @@ fn source(p: &Project, a: &Atom) -> Res<Vec<String>> {
 pub fn edges(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
     let edges = r.degree(p, a.id, out)?;
     let mut nbs: Vec<atom::Nb> = Vec::new();
+    let mut have = std::collections::HashSet::new();
     for d in r.dirs(out) {
         for nb in atom::neighbours(p, a.id, &r.types, d, usize::MAX, false)? {
-            if !nbs.iter().any(|n| n.id == nb.id) {
+            if have.insert(nb.id) {
                 nbs.push(nb);
             }
         }
+    }
+    let lead = nbs.iter().any(|n| !n.firm);
+    if r.shaped(out) {
+        let items = nbs.len();
+        let rows: Vec<shape::Row> = nbs.into_iter().map(|nb| shape::Row { depth: 1, nb, via: None, root: false }).collect();
+        let mut lines = shape::reaching(p, a, &rows, &r.noun(), false);
+        if edges as usize != items {
+            lines.push(format!("{edges} {} edges join these {items}", r.name()));
+        }
+        return Ok(Answer { lines, items, total: Some(items as i64), cut: false, lead });
     }
     let arrow = |firm: bool| if firm { "->" } else { "~>" };
     let mut lines = nbs.iter().map(|n| format!("{} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, rid(n.id))).collect::<Vec<_>>();
@@ -143,7 +167,7 @@ pub fn edges(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
     if edges as usize != items {
         lines.push(format!("{edges} {} edges join these {items}", r.name()));
     }
-    Ok(Answer { lines, items, total: Some(items as i64), cut: false, lead: nbs.iter().any(|n| !n.firm) })
+    Ok(Answer { lines, items, total: Some(items as i64), cut: false, lead })
 }
 
 pub fn exists(p: &Project, a: &Atom, b: &Atom, r: &Rel) -> Res<Answer> {
@@ -165,22 +189,35 @@ pub fn degree(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
 pub fn reach(p: &Project, a: &Atom, r: &Rel, down: bool, depth: Option<usize>) -> Res<Answer> {
     let mut seen: HashMap<i64, usize> = HashMap::from([(a.id, 0)]);
     let mut queue = VecDeque::from([(a.id, 0usize)]);
-    let mut found: Vec<(usize, atom::Nb)> = Vec::new();
+    let mut found: Vec<(usize, atom::Nb, i64)> = Vec::new();
+    let mut ends = std::collections::HashSet::new();
     while let Some((id, d)) = queue.pop_front() {
         if depth.is_some_and(|m| d >= m) {
             continue;
         }
-        for nb in atom::neighbours(p, id, &r.types, down, usize::MAX, r.types.contains(&"CALLS"))? {
+        let nbs = atom::neighbours(p, id, &r.types, down, usize::MAX, r.types.contains(&"CALLS"))?;
+        if nbs.is_empty() {
+            ends.insert(id);
+        }
+        for nb in nbs {
             if seen.contains_key(&nb.id) {
                 continue;
             }
             seen.insert(nb.id, d + 1);
             queue.push_back((nb.id, d + 1));
-            found.push((d + 1, nb));
+            found.push((d + 1, nb, id));
         }
     }
     let total = found.len() as i64;
-    let lines: Vec<String> = found.iter().map(|(d, n)| format!("{d}  {}  {}:{}  {}", n.name, n.file, n.start, rid(n.id))).collect();
+    if r.shaped(down) {
+        let rows: Vec<shape::Row> = found
+            .into_iter()
+            .map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id), via: (from != a.id).then_some(from), depth, nb })
+            .collect();
+        let lines = shape::reaching(p, a, &rows, &r.noun(), true);
+        return Ok(Answer { lines, items: rows.len(), total: Some(total), cut: false, lead: false });
+    }
+    let lines: Vec<String> = found.iter().map(|(d, n, _)| format!("{d}  {}  {}:{}  {}", n.name, n.file, n.start, rid(n.id))).collect();
     let items = lines.len();
     Ok(Answer { lines, items, total: Some(total), cut: false, lead: false })
 }

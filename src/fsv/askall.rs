@@ -33,7 +33,7 @@ fn one(db: &Connection, q: &str, args: &[Value]) -> Res<Option<i64>> {
 
 /// The receipts in an answer's body, the `about` line left out.
 fn receipts(pk: &str) -> BTreeSet<String> {
-    body(pk).iter().flat_map(|l| l.split_whitespace().filter(|w| w.starts_with("r:")).map(String::from).collect::<Vec<_>>()).collect()
+    body(pk).iter().filter(|l| !l.starts_with("  @ ")).flat_map(|l| l.split_whitespace().filter(|w| w.starts_with("r:")).map(String::from).collect::<Vec<_>>()).collect()
 }
 
 fn body(pk: &str) -> Vec<&str> {
@@ -42,6 +42,34 @@ fn body(pk: &str) -> Vec<&str> {
 
 fn first_number(pk: &str) -> Option<f64> {
     body(pk).first().and_then(|l| l.split_whitespace().next()).and_then(|w| w.parse().ok())
+}
+
+/// A shaped answer (`ask/shape.rs`) against SQL's rows: the totals line, every product row's
+/// receipt, and each test folder's count. Test or product is read from the path by the same
+/// syntax rule the index uses (`pathkind::is_test`).
+fn shaped(db: &Connection, pk: &str, want: &[i64], about: i64) -> Res<(bool, Value)> {
+    let (mut product, mut folders) = (BTreeSet::new(), BTreeMap::<String, usize>::new());
+    for &id in want.iter().filter(|&&i| i != about) {
+        let file: String = db.query_row("select file_path from nodes where id = ?1", [id], |r| r.get(0)).map_err(|e| sql("askall", e))?;
+        if crate::pathkind::is_test(&file) {
+            *folders.entry(format!("{}/", crate::pathkind::dir(&file))).or_default() += 1;
+        } else {
+            product.insert(rid(id));
+        }
+    }
+    let lines = body(pk);
+    let tests_at = lines.iter().position(|l| l.starts_with("tests: ")).unwrap_or(lines.len());
+    let mut got: BTreeSet<String> = lines[..tests_at].iter().flat_map(|l| l.split_whitespace().filter(|w| w.starts_with("r:")).map(String::from).collect::<Vec<_>>()).collect();
+    got.remove(&rid(about));
+    let mut got_folders = BTreeMap::new();
+    for l in lines[tests_at..].iter().skip(1).take_while(|l| l.starts_with("  ") && !l.starts_with("  @ ")) {
+        if let Some((n, d)) = l.trim().split_once("  ") {
+            got_folders.insert(d.to_string(), n.parse::<usize>().unwrap_or(0));
+        }
+    }
+    let total = want.iter().filter(|&&i| i != about).count();
+    let ok = got == product && got_folders == folders && first_number(pk) == Some(total as f64) && !pk.contains("left out");
+    Ok((ok, json!({"total_line": lines.first(), "product": [got.len(), product.len()], "test_folders": [got_folders.len(), folders.len()], "tests": [got_folders.values().sum::<usize>(), folders.values().sum::<usize>()]})))
 }
 
 fn set(v: &[i64]) -> BTreeSet<String> {
@@ -127,6 +155,9 @@ fn one_case(p: &crate::base::adapter::Project, db: &Connection, c: &Case) -> Res
             let pk = ask(&[("x", rid(id))])?;
             if op.starts_with("count") {
                 (first_number(&pk) == Some(total as f64), json!(body(&pk).first()), json!(total))
+            } else if !out && !both && !c.types.contains("'TESTS") {
+                let (ok, d) = shaped(db, &pk, &nb, id)?;
+                (ok, d, json!("shaped: product rows listed, tests counted per folder"))
             } else {
                 let mut got = receipts(&pk);
                 got.remove(&rid(id));
@@ -155,6 +186,10 @@ fn one_case(p: &crate::base::adapter::Project, db: &Connection, c: &Case) -> Res
             let Some(id) = one(db, &edge_pick(down), &[proj])? else { return Ok((None, json!("no such edge"))) };
             let want = ids(db, &format!("with recursive r(id) as (select ?1 union select e.{to} from edges e join r on e.{from} = r.id where e.type in ({}) {firm}) select id from r where id <> ?1", c.types), &[json!(id)])?;
             let pk = ask(&[("x", rid(id))])?;
+            if !down && !c.types.contains("'TESTS") && f["both"].as_bool() != Some(true) {
+                let (ok, d) = shaped(db, &pk, &want, id)?;
+                return Ok((Some(ok), d));
+            }
             let mut got = receipts(&pk);
             got.remove(&rid(id));
             (got == set(&want) && !pk.contains("left out"), json!({"receipts": got.len()}), json!({"reachable": want.len()}))
