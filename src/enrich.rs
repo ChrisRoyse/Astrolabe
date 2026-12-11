@@ -160,6 +160,40 @@ fn facts(p: &Project, side: &Connection) -> Res<()> {
     Ok(())
 }
 
+/// Text files in the repository the index holds nothing for (no parser for their language, or
+/// ignored by the base), by extension: text search reads them, the graph does not. Computed at
+/// a full enrich only: a patch changes no file's place in or out of the index.
+fn unread(p: &Project, side: &Connection) -> Res<()> {
+    let mut put = side.prepare("insert into facts(kind, rank, key, n, node_id) values (?1, ?2, ?3, ?4, ?5)").map_err(|e| w("write facts", e))?;
+    let mut st = p.con.prepare("select rel_path from file_hashes where project = ?1").map_err(|e| r("list files", e))?;
+    let indexed: Vec<String> = st.query_map([&p.name], |row| row.get(0)).map_err(|e| r("list files", e))?.filter_map(Result::ok).collect();
+    let mut by_ext: std::collections::BTreeMap<String, i64> = Default::default();
+    for f in crate::tools::scope::unindexed(&p.root, &indexed) {
+        if is_binary(&p.root.join(&f)) {
+            continue;
+        }
+        let name = f.rsplit('/').next().unwrap_or(&f);
+        let ext = name.rsplit_once('.').filter(|(stem, _)| !stem.is_empty()).map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| "(none)".into());
+        *by_ext.entry(ext).or_default() += 1;
+    }
+    let mut v: Vec<(String, i64)> = by_ext.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    for (rank, (ext, n)) in v.into_iter().enumerate() {
+        put.execute(params!["unread", rank as i64 + 1, ext, n, Option::<i64>::None]).map_err(|e| w("write facts", e))?;
+    }
+    Ok(())
+}
+
+/// A file whose first 8 KB hold a NUL byte (an image, an archive) has no text to search.
+fn is_binary(path: &std::path::Path) -> bool {
+    use std::io::Read;
+    let mut buf = [0u8; 8192];
+    match std::fs::File::open(path).and_then(|mut f| f.read(&mut buf)) {
+        Ok(n) => buf[..n].contains(&0),
+        Err(_) => true,
+    }
+}
+
 /// Builds the sidecar for one project into a temporary file, then swaps it in.
 pub fn run(p: &Project) -> Res<Enriched> {
     let _held = lease::admit_index(DECLARED_PEAK_MB, paths::base_index_max_mb().max(DECLARED_PEAK_MB))?;
@@ -175,6 +209,7 @@ pub fn run(p: &Project) -> Res<Enriched> {
         side.execute_batch("begin").map_err(|e| w("begin", e))?;
         spans(p, &side, &mut out)?;
         facts(p, &side)?;
+        unread(p, &side)?;
         out.history = crate::history::run(&p.root, &side)?;
         out.kernel = crate::kernel::run(p, &side)?;
         out.motifs = crate::motifs::run(p, &side)?;

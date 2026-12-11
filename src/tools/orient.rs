@@ -103,6 +103,12 @@ fn overview(p: &Project, side: &Side) -> Res<(String, usize)> {
     }
     let langs: Vec<Fact> = side.facts("lang", 15)?.into_iter().filter(|f| !f.key.contains('/')).collect();
     b.push_str(&format!("langs{}\n", list(&langs, false, 8)));
+    let unread = side.facts("unread", 1000)?;
+    if !unread.is_empty() {
+        let total: i64 = unread.iter().map(|f| f.n).sum();
+        let more = if unread.len() > 8 { format!("  +{} more kinds", unread.len() - 8) } else { String::new() };
+        b.push_str(&format!("unread  {total} files with no symbols in the index:{}{more} · `locate` searches their text; trace, impact and the counts above do not see them\n", list(&unread, false, 8)));
+    }
     let build: Vec<&str> = MARKERS.iter().filter(|(m, _)| has_file(p, m)).map(|(_, c)| *c).take(3).collect();
     if !build.is_empty() {
         b.push_str(&format!("build  likely: {}\n", build.join(" | ")));
