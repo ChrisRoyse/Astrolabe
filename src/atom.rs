@@ -194,12 +194,14 @@ fn resolve(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<
     // `render/json.go:AsciiJSON.Render`: the form agents write for a symbol in a file. The left
     // side is a path when it holds a `/` or an extension; `a::b` (Rust, C++) is not split.
     // `file.fs:271` (or `gin.go:250-255`) is the innermost symbol whose span holds the (first)
-    // line; `bytesconv.go::BytesToString` is split at the `::` that follows the path.
+    // line; `bytesconv.go::BytesToString` is split at the `::` that follows the path, and
+    // `src/utils/get-selected-text.ts#getSelectedText` at the `#` (#1185: read whole, it was
+    // "not in index" and impact said nothing depends on it).
     if file.is_none() {
         let path_like = |left: &str| left.contains(['/', '\\']) || left.rsplit_once('.').is_some_and(|(_, ext)| !ext.is_empty() && ext.len() <= 5);
         let split = match reference.split_once("::") {
             Some((left, right)) if path_like(left) => Some((left, right)),
-            _ => reference.rsplit_once(':'),
+            _ => reference.rsplit_once(':').or_else(|| reference.rsplit_once('#')),
         };
         if let Some((left, right)) = split {
             if path_like(left) && !left.ends_with(':') && !right.is_empty() && !right.starts_with(':') {

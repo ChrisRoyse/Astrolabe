@@ -132,6 +132,8 @@ pub fn call(args: &Value) -> Res<String> {
     for f in files.iter().filter(|f| !indexed.contains(f)) {
         unknown.push(format!("{f} (file not in index)"));
     }
+    // Nothing of the change found: what depends on it was not looked up, so it is not "nothing".
+    let found_any = !changed.is_empty() || !whole.is_empty() || !indexed.is_empty();
     let mut body = String::new();
     let mut items = 0usize;
     let section = |title: &str, lines: Vec<String>, body: &mut String, items: &mut usize, share: usize| {
@@ -279,8 +281,10 @@ pub fn call(args: &Value) -> Res<String> {
     for u in &unknown {
         body.push_str(&format!("skipped  {u}\n"));
     }
-    if items == 0 {
+    if items == 0 && found_any {
         body.push_str("nothing in the index depends on this change\n");
+    } else if items == 0 {
+        body.push_str("none of the change was found, so what depends on it is unknown: name it as `locate` finds it\n");
     }
     let status = if items == 0 && !unknown.is_empty() {
         Status::NotInIndex
