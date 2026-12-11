@@ -56,6 +56,15 @@ fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'st
     if ["#include", "#import"].iter().any(|p| t.starts_with(p)) {
         return "import";
     }
+    // A preprocessor line is code: `#define NAME` defines NAME, any other directive uses it.
+    if let Some(d) = t.strip_prefix('#') {
+        let mut w = d.trim_start().split(|c: char| !ident(c)).filter(|w| !w.is_empty());
+        match w.next() {
+            Some("define") if w.next() == Some(term) => return "definition",
+            Some("define" | "undef" | "if" | "ifdef" | "ifndef" | "elif" | "else" | "endif" | "pragma" | "error") => return "use",
+            _ => {}
+        }
+    }
     if ["//", "#", "/*", "* ", "--", "<!--", ";"].iter().any(|p| t.starts_with(p)) || t == "*" {
         return "comment";
     }
@@ -112,7 +121,7 @@ pub(super) struct Group {
 /// as its whole statement (a call written over several lines in full), under the symbol's
 /// signature; 2 a type's outline (members, constants, method signatures) with its hits; 3 the
 /// whole definition or block. Blank lines inside are left out: the numbers show them.
-fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collections::BTreeSet<i64>>) -> String {
+pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collections::BTreeSet<i64>>) -> String {
     let mut out = String::new();
     match &g.sym {
         Some(s) => {
@@ -383,10 +392,18 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
             let mut a2 = args.clone();
             a2["case_of"] = serde_json::Value::Bool(true);
             if let Some(out) = answer(p, &text2, &a2, budget)? {
+                if args["groups"].as_bool() == Some(true) {
+                    return Ok(Some(out));
+                }
                 let (head, rest) = out.split_once('\n').unwrap_or((&out, ""));
                 return Ok(Some(format!("{head}\n{}\n{rest}", said.join("; "))));
             }
         }
+    }
+    if args["groups"].as_bool() == Some(true) {
+        let levels: Vec<u8> = groups.iter().map(|g| g.level).collect();
+        let names: Vec<String> = terms.iter().map(|t| t.shown()).collect();
+        return Ok(Some(super::findgroups::dump(&groups, &levels, &order, &texts, &names, &count)));
     }
     let mut body = String::new();
     let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();

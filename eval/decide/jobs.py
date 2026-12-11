@@ -88,6 +88,62 @@ def bash_job(cmd):
     return "other shell", None
 
 
+def bash_scope(cmd, tree):
+    """The files, folders and `--include` globs a shell grep was limited to, relative to the tree."""
+    import shlex
+    rel = ""
+    c = cmd.strip()
+    if c.startswith("cd "):
+        d = c[3:].split("&&")[0].split(";")[0].strip().strip('"').replace("\\", "/")
+        if d.startswith("/c/"):
+            d = "C:/" + d[3:]
+        t = tree.replace("\\", "/")
+        rel = d[len(t) + 1:] if d.lower().startswith(t.lower() + "/") else ""
+    low = c.lower()
+    at = min((low.index(g) + len(g) for g in ("grep ", "rg ") if g in low), default=-1)
+    if at < 0:
+        return ""
+    try:
+        lex = shlex.shlex(c[at:], posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        words = []
+        for w in lex:  # quoted `a|b` stays one word; a bare `|`, `;` or `&&` ends the grep
+            if w in ("|", ";", "&&", "||", "&", ">", "2>&1"):
+                break
+            words.append(w)
+    except ValueError:
+        return ""
+    out, pat, i = [], None, 0
+    while i < len(words):
+        w = words[i]
+        if w.startswith("--include="):
+            out.append(w.split("=", 1)[1])
+        elif w in ("-e", "-f", "-A", "-B", "-C", "-m", "--include"):
+            if w == "-e":
+                pat = words[i + 1] if i + 1 < len(words) else ""
+            if w == "--include" and i + 1 < len(words):
+                out.append(words[i + 1])
+            i += 1
+        elif w.startswith("-"):
+            pass
+        elif pat is None:
+            pat = w
+        else:
+            p = w.rstrip("/")
+            out.append((rel + "/" + p if rel and p != "." else (rel if p == "." else p)) or ".")
+        i += 1
+    return " ".join(x for x in out if x and x != ".")
+
+
+def scope_of(tool, inp, tree):
+    """The agent's own limit on a search: Grep's path and glob, or a shell grep's files and globs."""
+    if tool == "Grep":
+        return " ".join(x for x in [inp.get("path", ""), inp.get("glob", "")] if x)
+    if tool == "Bash":
+        return bash_scope(inp.get("command", ""), tree)
+    return inp.get("in", "")
+
+
 def session(path):
     rows, pending = [], {}
     for l in open(path, encoding="utf-8"):

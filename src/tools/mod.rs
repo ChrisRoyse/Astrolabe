@@ -8,6 +8,7 @@ pub mod extent;
 pub mod history;
 pub mod impact;
 pub mod find;
+pub mod findgroups;
 pub mod grepterms;
 pub mod scope;
 pub mod locate;

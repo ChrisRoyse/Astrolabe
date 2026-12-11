@@ -168,7 +168,7 @@ def by_job(exe, dirs):
                 needed = [c for c in cites if covered(c, a_seen)]
                 times = []
                 # The agent's own scope, when it gave one (Grep's path and glob), goes with the text.
-                scope = " ".join(x for x in [inp.get("path", ""), inp.get("glob", "")] if x) if tool == "Grep" and not os.environ.get("REPLAY_NO_SCOPE") else ""
+                scope = jobs.scope_of(tool, inp, tree) if not os.environ.get("REPLAY_NO_SCOPE") else ""
                 # REPLAY_JOB=oracle: the answer shape of the job read from the agent's own pattern
                 # (an upper bound for a job decision model); any other value: that shape for all.
                 shape = os.environ.get("REPLAY_JOB", "")
@@ -184,6 +184,10 @@ def by_job(exe, dirs):
                 j["astro_tok"] += -(-s_chars // 3)
                 j["times"] += times
                 j["missed"] += [f"{name}: {text[:60]} -> {c[0]}:{c[1]}" for c in needed if c not in got]
+                if os.environ.get("REPLAY_DUMP"):  # one row per episode, for the decision model's gold and diagnosis
+                    with open(os.environ["REPLAY_DUMP"], "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"session": name, "job": job, "text": text, "scope": scope, "agent_tok": ep["tokens"], "astro_tok": -(-s_chars // 3),
+                                            "needed": [list(c) for c in needed], "got": [list(c) for c in got], "secs": times[-1] if times else 0}) + "\n")
     for job, j in sorted(per.items(), key=lambda kv: -kv[1]["episodes"]):
         t = sorted(j["times"])
         p95 = t[int(0.95 * (len(t) - 1))] if t else 0
