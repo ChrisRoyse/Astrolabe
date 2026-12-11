@@ -139,7 +139,11 @@ pub fn call(args: &Value) -> Res<String> {
         if d >= depth {
             continue;
         }
-        for nb in atom::neighbours(&ctx.p, id, types, down, usize::MAX, !guess)? {
+        // Going up, as the walk without `depth` (reach.rs): the direct callers name-matched too,
+        // call references and the callers of an overridden method included (#1185 p3r12: with
+        // `depth` set, `submitPendingTasks` answered "nothing reaches it"; without, 8 callers).
+        let nbs = if down { atom::neighbours(&ctx.p, id, types, down, usize::MAX, !guess)? } else { super::reach::callers(&ctx.p, id, types, d > 0 && !guess)? };
+        for nb in nbs {
             if nb.id == start.id || seen.contains_key(&nb.id) {
                 continue;
             }
@@ -178,7 +182,14 @@ pub fn call(args: &Value) -> Res<String> {
         }
     };
     let mut hop = |id: i64, s: &Step, indent: usize| format!("{}{} {}  {}:{}  {}{}\n", "  ".repeat(indent), arrow(s.firm), s.name, s.file, s.line, rid(id), site_of(s));
-    let scope = format!("{via} edges, depth {depth}{}", if guess { ", name-matched edges included (~)" } else { ", resolver-backed edges only" });
+    let scope = format!(
+        "{via} edges, depth {depth}{}",
+        match (guess, down) {
+            (true, _) => ", name-matched edges included (~)",
+            (false, true) => ", resolver-backed edges only",
+            (false, false) => ", the direct callers name-matched too (<~), past them resolver-backed edges only",
+        }
+    );
     let mut body = card::head(&start, 1);
     let mut any_soft = false;
 
