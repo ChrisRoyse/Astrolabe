@@ -925,6 +925,28 @@ TSNode cbm_ocaml_module_binding_name(CBMLanguage lang, TSNode node) {
     return cbm_find_child_by_kind(node, "module_name");
 }
 
+TSNode cbm_r_arg_name_kept(CBMLanguage lang, TSNode name_node, const char *source) {
+    if (lang != CBM_LANG_R || ts_node_is_null(name_node) || !source) {
+        return name_node;
+    }
+    TSNode arg = ts_node_parent(name_node);
+    if (ts_node_is_null(arg) || strcmp(ts_node_type(arg), "argument") != 0) {
+        return name_node;
+    }
+    TSNode call = ts_node_parent(arg);
+    while (!ts_node_is_null(call) && strcmp(ts_node_type(call), "call") != 0) {
+        call = ts_node_parent(call);
+    }
+    TSNode fn = ts_node_is_null(call) ? call : ts_node_child_by_field_name(call, TS_FIELD("function"));
+    if (!ts_node_is_null(fn)) {
+        uint32_t b = ts_node_start_byte(fn), e = ts_node_end_byte(fn);
+        if (e - b == 4 && memcmp(source + b, "list", 4) == 0) {
+            return name_node;
+        }
+    }
+    return (TSNode){0};
+}
+
 TSNode cbm_zig_container_name(CBMLanguage lang, TSNode node) {
     if (lang != CBM_LANG_ZIG) {
         return (TSNode){0};

@@ -301,6 +301,12 @@ TSNode cbm_ocaml_module_binding_name(CBMLanguage lang, TSNode node);
  * the call-scope side alike. */
 TSNode cbm_zig_container_name(CBMLanguage lang, TSNode node);
 
+/* R: a function named by the argument it is passed as keeps that name only
+ * when the call is `list(...)` (R6 `public = list(m = function() ...)`, a
+ * handler list); a handler of `tryCatch(error = function(e) ...)` is part of
+ * the function around it. Returns `name_node`, or a null node. */
+TSNode cbm_r_arg_name_kept(CBMLanguage lang, TSNode name_node, const char *source);
+
 // Free the calling thread's cbm_kind_in_set bitset cache (call at thread/process
 // teardown so the thread-local cache is not reported as a leak).
 void cbm_kind_in_set_free_cache(void);

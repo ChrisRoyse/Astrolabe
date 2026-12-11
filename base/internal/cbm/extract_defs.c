@@ -650,6 +650,15 @@ static TSNode resolve_r_func_name(TSNode node) {
             return lhs;
         }
     }
+    /* A function passed as a named argument is named by it: the methods of an
+     * R6 class (`R6Class("Rep", public = list(start = function() ...))`, called
+     * as `self$start()`) and a list of handlers (`list(on_a = function(x) ...)`). */
+    if (!ts_node_is_null(parent) && strcmp(ts_node_type(parent), "argument") == 0) {
+        TSNode an = ts_node_child_by_field_name(parent, TS_FIELD("name"));
+        if (!ts_node_is_null(an)) {
+            return an;
+        }
+    }
     TSNode null_node = {0};
     return null_node;
 }
@@ -8614,7 +8623,8 @@ static bool ruby_def_is_singleton(TSNode node) {
 static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *spec) {
     CBMArena *a = ctx->arena;
 
-    TSNode name_node = cbm_resolve_func_name(node, ctx->language);
+    TSNode name_node = cbm_r_arg_name_kept(ctx->language, cbm_resolve_func_name(node, ctx->language),
+                                           ctx->source);
     if (ctx->language == CBM_LANG_C && ctx->test_declarations &&
         ctx->test_declarations_raw_source) {
         TSNode candidate_name, candidate_body;
