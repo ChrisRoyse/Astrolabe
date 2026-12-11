@@ -317,8 +317,10 @@ def score(model, gold, hf=None):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "eval", "decide"))
     ev = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ev)
-    if model == "untrained":
-        decide = lambda t, ok: 0
+    if model == "untrained":  # the add-only control: statements for every group
+        decide = lambda t, ok: pick(np.zeros(5, np.float32), ok)
+    elif model == "hand":  # the hand rule made add-only: its level, never less than statements
+        decide = None
     else:
         m = H(model) if model.endswith(".bin") else A2(model, hf)
         decide = lambda t, ok: pick(m.logits(t), ok)
@@ -326,7 +328,7 @@ def score(model, gold, hf=None):
     rows = gold_rows(gold)
     t0 = time.perf_counter()
     key = lambda ep, g: (ep["session"], ep["episode"], g["rank"])
-    choice = {key(ep, g): decide(t, ok) - 1 for ep, g, t, _, ok in rows}
+    choice = {key(ep, g): (max(g["hand"], 1) if decide is None else decide(t, ok) - 1) for ep, g, t, _, ok in rows}
     per = (time.perf_counter() - t0) / max(len(rows), 1)
     golds = [add_only(y) for _, _, _, y, _ in rows]
     preds = [choice[key(ep, g)] + 1 for ep, g, _, _, _ in rows]
