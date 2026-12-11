@@ -209,7 +209,10 @@ pub fn terms(text: &str) -> Vec<Term> {
         } else if !meta && literal.chars().count() >= 2 {
             // Names written among words ("freeze() header from_maybe_shared") are searched for
             // each on its own too; a phrase of plain words (a log message) stays one phrase.
-            if literal.contains(char::is_whitespace) {
+            // A code fragment (`void f(Object a, Object b`: a comma, `;`, `=`, or brackets holding
+            // something) is one literal, as grep reads it; only words are split.
+            let fragment = literal.contains([',', ';', '=']) || literal.split('(').skip(1).any(|r| !r.starts_with(')'));
+            if literal.contains(char::is_whitespace) && !fragment {
                 let raw: String = alt.iter().map(|(c, _)| *c).collect();
                 for w in raw.split_whitespace().filter_map(code_word) {
                     let t = Term::plain(w);
