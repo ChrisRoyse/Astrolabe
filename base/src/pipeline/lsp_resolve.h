@@ -232,6 +232,50 @@ static inline bool cbm_pipeline_groovy_method_pointer(CBMLanguage lang, const CB
            cbm_pipeline_node_is_callable_target(tgt);
 }
 
+/* The parent_class value of a node's properties, and its length (0 when none). */
+static inline size_t cbm_pipeline_parent_class(const char *props, const char **out) {
+    static const char key[] = "\"parent_class\":\"";
+    const char *p = props ? strstr(props, key) : NULL;
+    if (!p) {
+        return 0;
+    }
+    p += sizeof(key) - 1;
+    const char *e = strchr(p, '"');
+    *out = p;
+    return e ? (size_t)(e - p) : 0;
+}
+
+/* A bare call (`m()`, `this.m()`) in a language whose method bodies call their
+ * own class's methods without a receiver, bound by name to a Method of the
+ * caller's own class: the class binds it, not the name, and the edge says so
+ * with strategy `same_class`. Only name strategies are replaced. A call bound to
+ * a Variable or Field of the class (`inner[0]`) or to a method of another class
+ * (an inherited one the guess placed in a subclass) keeps its guess. MUST be
+ * applied in pass_calls.c and pass_parallel.c alike. */
+static inline bool cbm_pipeline_same_class_call(CBMLanguage lang, const char *callee,
+                                                const char *strategy,
+                                                const cbm_gbuf_node_t *src,
+                                                const cbm_gbuf_node_t *tgt) {
+    if (!(lang == CBM_LANG_GROOVY || lang == CBM_LANG_JAVA || lang == CBM_LANG_KOTLIN ||
+          lang == CBM_LANG_SCALA || lang == CBM_LANG_DART || lang == CBM_LANG_CRYSTAL) ||
+        !callee || !strategy || !src || !tgt || !tgt->label || strcmp(tgt->label, "Method") != 0) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "same_module") != 0 && strcmp(strategy, "import_scope") != 0) {
+        return false;
+    }
+    const char *bare = strncmp(callee, "this.", 5) == 0 ? callee + 5 : callee;
+    if (strchr(bare, '.')) {
+        return false;
+    }
+    const char *a = NULL;
+    const char *b = NULL;
+    size_t al = cbm_pipeline_parent_class(src->properties_json, &a);
+    size_t bl = cbm_pipeline_parent_class(tgt->properties_json, &b);
+    return al > 0 && al == bl && strncmp(a, b, al) == 0;
+}
+
 /* The Kotlin resolver claims a property READ on a typed receiver with an exact
  * row (lsp_kt_property_ref) so that the raw-name fallback cannot borrow a
  * same-named function. That row names a property, never a function value. Its

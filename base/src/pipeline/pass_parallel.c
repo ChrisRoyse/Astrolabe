@@ -4310,6 +4310,10 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
             }
             continue;
         }
+        if (cbm_pipeline_same_class_call(lang, call->callee_name, res.strategy, source_node,
+                                         target_node)) {
+            res.strategy = "same_class";
+        }
         site_evidence->candidate_qn = target_node->qualified_name;
         _rc_t0 = extract_now_ns();
         site_evidence->calls_emitted |=

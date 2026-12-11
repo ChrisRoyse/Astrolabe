@@ -1499,6 +1499,10 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
                                        res.strategy, target_node->label)) {
         return 0;
     }
+    if (cbm_pipeline_same_class_call(lang, call->callee_name, res.strategy, source_node,
+                                     target_node)) {
+        res.strategy = "same_class";
+    }
     evidence->candidate_qn = target_node->qualified_name;
     evidence->calls_emitted |=
         emit_classified_edge(ctx, call, source_node, target_node, &res, module_qn, imp_keys,
