@@ -311,7 +311,9 @@ fn code_word(tok: &str) -> Option<String> {
     }
     let humps = w.chars().zip(w.chars().skip(1)).any(|(a, b)| a.is_lowercase() && b.is_uppercase());
     let dotted = w.contains('.') && w.split('.').all(|p| !p.is_empty() && p.chars().all(ident));
-    (called || w.contains('_') || w.contains("::") || dotted || humps).then_some(w)
+    // A kebab-case name (`cluster-announce-hostname`, `--dry-run`): config keys, flags, CSS names.
+    let kebab = w.split('-').count() > 1 && w.split('-').all(|p| !p.is_empty() && p.chars().all(ident));
+    (called || w.contains('_') || w.contains("::") || dotted || humps || kebab).then_some(w)
 }
 
 /// The spellings of `name` that differ from it only in ASCII case, as whole words, in the files
