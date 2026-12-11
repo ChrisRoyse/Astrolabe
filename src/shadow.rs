@@ -50,7 +50,8 @@ fn is_word(c: char) -> bool {
 fn binds(line: &str, name: &str, header: bool) -> bool {
     let words: Vec<(usize, &str)> = word_spans(line);
     for (k, &(pos, w)) in words.iter().enumerate() {
-        if w != name {
+        // A name inside a string binds nothing (Zig's `test "name" {` header).
+        if w != name || line[..pos].matches('"').count() % 2 == 1 {
             continue;
         }
         let mut j = k;
