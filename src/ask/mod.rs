@@ -126,8 +126,13 @@ fn plan(d: &Decision) -> String {
 }
 
 pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
-    let d = model::decide(text)?;
-    let mut read = Reading::new("query", plan(&d));
+    answer(p, &model::decide(text)?, text, budget)
+}
+
+/// The answer to a decided question: slot words resolved, the catalog function run. `fsv askall`
+/// calls this with a decision it writes itself, to check every catalog question against SQL.
+pub fn answer(p: &Project, d: &Decision, text: &str, budget: usize) -> Res<String> {
+    let mut read = Reading::new("query", plan(d));
     if let Some(second) = d.second.as_ref().filter(|s| s.as_str() != d.id) {
         read.alts.push(format!("ask={text:?} read as {second}"));
     }
@@ -167,10 +172,10 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
             }
             Slot::Many(v) => {
                 let mut body = format!("`{word}` names {} things; ask again with the receipt of the one you mean in its place\n", v.len());
-                for a in v.iter().take(run::SHOW) {
+                for a in &v {
                     body.push_str(&format!("{}\n", run::line(a)));
                 }
-                return Ok(Packet::new(Status::Ambiguous, v.len().min(run::SHOW), &p.generation, body).reading(Some(&read)).render_within(budget));
+                return Ok(Packet::new(Status::Ambiguous, v.len(), &p.generation, body).reading(Some(&read)).render_within(budget));
             }
         }
     }
@@ -184,7 +189,7 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
         },
         None => String::new(),
     };
-    let n = d.slots.get("n").and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(10).clamp(1, run::SHOW);
+    let n = d.slots.get("n").and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(10).max(1);
     let kinds = e["kinds"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>()).unwrap_or_default();
     let kind = if kinds.contains(&d.kind.as_str()) { d.kind.clone() } else { kinds.first().map(|s| s.to_string()).unwrap_or_default() };
     let labels = labels_of(&kind);
@@ -194,7 +199,7 @@ pub fn call(p: &Project, text: &str, budget: usize) -> Res<String> {
         ("edge_out" | "edge_in", Some(a)) => run::edges(p, a, &rel, op == "edge_out")?,
         ("count_out" | "count_in", Some(a)) => run::degree(p, a, &rel, op == "count_out")?,
         ("exists", Some(a)) => run::exists(p, a, &atoms["y"], &rel)?,
-        ("reach", Some(a)) => run::reach(p, a, &rel, fnv["dir"] == "down", d.slots.get("n").and_then(|v| v.parse().ok()).unwrap_or(3).clamp(1, 6))?,
+        ("reach", Some(a)) => run::reach(p, a, &rel, fnv["dir"] == "down", d.slots.get("n").and_then(|v| v.trim().parse::<usize>().ok()).map(|n| n.max(1)))?,
         ("path", Some(a)) => run::path(p, a, &atoms["y"], &rel)?,
         ("languages" | "labels" | "edge_types", _) => run::project(p, op, &within)?,
         ("name_contains", _) => run::over_kind(p, &run::Over { op, key: d.slots.get("x").map(String::as_str).unwrap_or(""), rel: &rel, dir: "", labels: &labels, scope: &within, n })?,

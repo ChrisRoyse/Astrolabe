@@ -123,7 +123,8 @@ pub fn call(args: &Value) -> Res<String> {
                 return Err(Fail::new("bad_args", "`ask` is empty", "ask a question about the code in words"));
             }
             let p = base::resolve(args["project"].as_str())?;
-            crate::ask::call(&p, q, budget)
+            // An `ask` answer is cut only by a budget the agent passes (#1185: no default cap).
+            crate::ask::call(&p, q, args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize))
         }
         (None, Some(t), None) => text_search(args, t, budget),
         (None, None, Some(c)) => graph(args, c, budget),

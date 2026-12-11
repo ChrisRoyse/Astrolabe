@@ -40,14 +40,14 @@ pub fn run(args: &[String]) -> Res<Value> {
     let p95 = times.get(times.len() * 95 / 100).copied().unwrap_or(f64::MAX);
     checks.push(check("decide_p95_ms", p95 <= 20.0, json!({"p95_ms": p95, "max_ms": times.last()}), json!("<= 20 ms per question, model load included")));
 
-    // 2. Readback: the callers answer for the most-called atom with a unique name, against a count
-    //    read through a separate read-only connection.
+    // 2. Readback: the callers answer for the most-called atom with a unique name, against the
+    //    count of distinct callers read through a separate read-only connection; every one listed.
     let p = crate::base::resolve(Some(project))?;
     let db = crate::paths::base_store()?.join(format!("{project}.db"));
     let other = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| sql("open for readback", e))?;
     let (id, name, want): (i64, String, i64) = other
         .query_row(
-            "select n.id, n.name, count(*) c from edges e join nodes n on n.id = e.target_id where e.type = 'CALLS' and n.label in ('Function','Method') \
+            "select n.id, n.name, count(distinct e.source_id) c from edges e join nodes n on n.id = e.target_id where e.type = 'CALLS' and n.label in ('Function','Method') \
              and (select count(*) from nodes m where m.name = n.name) = 1 group by n.id order by c desc limit 1",
             [],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
@@ -55,7 +55,7 @@ pub fn run(args: &[String]) -> Res<Value> {
         .map_err(|e| sql("readback pick", e))?;
     let a = crate::atom::by_id(&p, id)?.ok_or_else(|| Fail::new("probe_input", "the picked atom vanished", "re-run"))?;
     let ans = crate::ask::run::edges(&p, &a, &crate::ask::run::Rel { types: vec!["CALLS"], both: false }, false)?;
-    checks.push(check("callers_total_matches_sql", ans.total == Some(want) && ans.items == (want as usize).min(crate::ask::run::SHOW), json!({"atom": name, "answer_total": ans.total, "answer_items": ans.items}), json!({"sql_count": want})));
+    checks.push(check("callers_total_matches_sql", ans.total == Some(want) && ans.items == want as usize, json!({"atom": name, "answer_total": ans.total, "answer_items": ans.items}), json!({"sql_count": want})));
     drop(p);
 
     // 3. The real server: questions answered, memory read from outside the process.

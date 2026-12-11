@@ -1,6 +1,7 @@
 //! Full State Verification probes. Each runs the real binary on the real path, reads the
 //! source of truth back through a different route, and prints a JSON record with verdicts.
 
+mod askall;
 mod budget;
 mod checksprobe;
 mod decideprobe;
@@ -50,7 +51,8 @@ pub fn run(args: &[String]) -> i32 {
         "understand" => understandprobe::run(),
         "decide" => decideprobe::run(rest),
         "need" => needprobe::run(rest),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, decide, need")),
+        "askall" => askall::run(rest),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, decide, need, askall")),
     };
     match result {
         Ok(record) => {

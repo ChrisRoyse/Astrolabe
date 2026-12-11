@@ -1,12 +1,14 @@
 //! The functions behind the catalog: one per kind of question, each a read-only query on the
-//! base graph. Every list is capped and states its total; nothing reads a hub's whole edge list.
+//! base graph. No list is capped (#1185: answers carry full meaning); only the agent's
+//! `budget_tokens` cuts an answer, and the answer then says what it left out.
 //!
 //! Cost against the largest qualification repository (kubernetes: 340,000 nodes, 1.6 million
 //! edges), measured by `astrolabe fsv ask`: an atom's facts and edges are index ranges on
 //! `(source_id, type)` / `(target_id, type)`; `top_degree` groups one edge type's index range
 //! (at most 591,482 rows for USAGE); `none_in`, `filter`, `top`, `list`, `count` and
 //! `name_contains` read the node rows of the asked kinds once (at most 117,084 for Variable),
-//! narrowed by a folder when one is given. Reach and path visit at most `VISIT` nodes.
+//! narrowed by a folder when one is given. Reach and path walk the whole graph they can reach,
+//! unless the question names a depth.
 
 use crate::atom::{self, rid, Atom};
 use crate::base::adapter::Project;
@@ -15,10 +17,8 @@ use rusqlite::params;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 
-/// Most rows one answer lists.
-pub const SHOW: usize = 40;
-/// Most nodes a reach or path search visits.
-pub const VISIT: usize = 20_000;
+/// The SQL row limit bound as ?2: none.
+const ALL: i64 = i64::MAX;
 
 /// One answer: lines of text, how many items they list, the total that exists, and whether a
 /// search stopped at its cap.
@@ -84,7 +84,7 @@ const SCOPED: &str = "and (?3 = '' or n.file_path = ?3 or substr(n.file_path, 1,
 
 fn atoms(p: &Project, q: &str, scope: &str, extra: &[&dyn rusqlite::ToSql]) -> Res<Vec<Atom>> {
     let mut st = p.con.prepare(q).map_err(|e| sql("ask", e))?;
-    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&p.name, &(SHOW as i64), &scope];
+    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&p.name, &ALL, &scope];
     args.extend_from_slice(extra);
     let ids: Vec<i64> = st.query_map(args.as_slice(), |r| r.get(0)).map_err(|e| sql("ask", e))?.filter_map(Result::ok).collect();
     let mut out = Vec::new();
@@ -95,7 +95,7 @@ fn atoms(p: &Project, q: &str, scope: &str, extra: &[&dyn rusqlite::ToSql]) -> R
 }
 
 fn count(p: &Project, q: &str, scope: &str, extra: &[&dyn rusqlite::ToSql]) -> Res<i64> {
-    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&p.name, &(SHOW as i64), &scope];
+    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&p.name, &ALL, &scope];
     args.extend_from_slice(extra);
     p.con.query_row(q, args.as_slice(), |r| r.get(0)).map_err(|e| sql("ask", e))
 }
@@ -104,7 +104,8 @@ fn count(p: &Project, q: &str, scope: &str, extra: &[&dyn rusqlite::ToSql]) -> R
 pub fn fact(p: &Project, op: &str, key: &str, a: &Atom) -> Res<Answer> {
     Ok(Answer::of(match op {
         "location" | "label" => vec![line(a)],
-        "qualified_name" => vec![format!("{}  {}", a.full(), rid(a.id))],
+        "qualified_name" if a.full() != a.qn => vec![format!("{}  {}", a.qn, rid(a.id)), format!("as Type.member: {}", a.full())],
+        "qualified_name" => vec![format!("{}  {}", a.qn, rid(a.id))],
         "span" => vec![format!("{} lines  {}:{}-{}  {}", a.end - a.start + 1, a.file, a.start, a.end, rid(a.id))],
         "source" => source(p, a)?,
         _ => match &a.props[key] {
@@ -120,26 +121,29 @@ fn source(p: &Project, a: &Atom) -> Res<Vec<String>> {
     let path = p.root.join(&a.file);
     let text = std::fs::read_to_string(&path).map_err(|e| crate::fail::io("file_unreadable", &path.display().to_string(), e, "re-index the project"))?;
     let mut out = vec![line(a)];
-    out.extend(text.lines().skip((a.start - 1).max(0) as usize).take((a.end - a.start + 1).clamp(1, 400) as usize).map(str::to_string));
+    out.extend(text.lines().skip((a.start - 1).max(0) as usize).take((a.end - a.start + 1).max(1) as usize).map(str::to_string));
     Ok(out)
 }
 
 /// Neighbours over one edge type. Name-matched call edges are kept and marked `~>`.
 pub fn edges(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
-    let total = r.degree(p, a.id, out)?;
+    let edges = r.degree(p, a.id, out)?;
     let mut nbs: Vec<atom::Nb> = Vec::new();
     for d in r.dirs(out) {
-        for nb in atom::neighbours(p, a.id, &r.types, d, SHOW, false)? {
+        for nb in atom::neighbours(p, a.id, &r.types, d, usize::MAX, false)? {
             if !nbs.iter().any(|n| n.id == nb.id) {
                 nbs.push(nb);
             }
         }
     }
-    nbs.truncate(SHOW);
     let arrow = |firm: bool| if firm { "->" } else { "~>" };
-    let lines = nbs.iter().map(|n| format!("{} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, rid(n.id))).collect::<Vec<_>>();
+    let mut lines = nbs.iter().map(|n| format!("{} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, rid(n.id))).collect::<Vec<_>>();
     let items = lines.len();
-    Ok(Answer { lines, items, total: Some(total), cut: false, lead: nbs.iter().any(|n| !n.firm) })
+    // Every neighbour is listed; a pair joined by several edges (one per import line, say) is one row.
+    if edges as usize != items {
+        lines.push(format!("{edges} {} edges join these {items}", r.name()));
+    }
+    Ok(Answer { lines, items, total: Some(items as i64), cut: false, lead: nbs.iter().any(|n| !n.firm) })
 }
 
 pub fn exists(p: &Project, a: &Atom, b: &Atom, r: &Rel) -> Res<Answer> {
@@ -156,21 +160,17 @@ pub fn degree(p: &Project, a: &Atom, r: &Rel, out: bool) -> Res<Answer> {
     Ok(Answer::of(vec![format!("{n}  {} edges {way} {}  {}", r.name(), a.full(), rid(a.id))]))
 }
 
-/// Breadth-first over one edge type to `depth`, resolver-backed call edges only.
-pub fn reach(p: &Project, a: &Atom, r: &Rel, down: bool, depth: usize) -> Res<Answer> {
+/// Breadth-first over one edge type, to `depth` when the question names one, resolver-backed
+/// call edges only.
+pub fn reach(p: &Project, a: &Atom, r: &Rel, down: bool, depth: Option<usize>) -> Res<Answer> {
     let mut seen: HashMap<i64, usize> = HashMap::from([(a.id, 0)]);
     let mut queue = VecDeque::from([(a.id, 0usize)]);
     let mut found: Vec<(usize, atom::Nb)> = Vec::new();
-    let mut cut = false;
     while let Some((id, d)) = queue.pop_front() {
-        if d >= depth {
+        if depth.is_some_and(|m| d >= m) {
             continue;
         }
-        for nb in atom::neighbours(p, id, &r.types, down, 200, r.types.contains(&"CALLS"))? {
-            if seen.len() >= VISIT {
-                cut = true;
-                break;
-            }
+        for nb in atom::neighbours(p, id, &r.types, down, usize::MAX, r.types.contains(&"CALLS"))? {
             if seen.contains_key(&nb.id) {
                 continue;
             }
@@ -180,29 +180,29 @@ pub fn reach(p: &Project, a: &Atom, r: &Rel, down: bool, depth: usize) -> Res<An
         }
     }
     let total = found.len() as i64;
-    let lines: Vec<String> = found.iter().take(SHOW).map(|(d, n)| format!("{d}  {}  {}:{}  {}", n.name, n.file, n.start, rid(n.id))).collect();
+    let lines: Vec<String> = found.iter().map(|(d, n)| format!("{d}  {}  {}:{}  {}", n.name, n.file, n.start, rid(n.id))).collect();
     let items = lines.len();
-    Ok(Answer { lines, items, total: Some(total), cut, lead: false })
+    Ok(Answer { lines, items, total: Some(total), cut: false, lead: false })
 }
 
 /// The shortest chain of one edge type from `a` to `b`, resolver-backed call edges only.
 pub fn path(p: &Project, a: &Atom, b: &Atom, r: &Rel) -> Res<Answer> {
     let mut prev: HashMap<i64, i64> = HashMap::from([(a.id, a.id)]);
-    let mut queue = VecDeque::from([(a.id, 0usize)]);
-    while let Some((id, d)) = queue.pop_front() {
-        if id == b.id || d >= 8 || prev.len() >= VISIT {
+    let mut queue = VecDeque::from([a.id]);
+    while let Some(id) = queue.pop_front() {
+        if id == b.id {
             break;
         }
-        for nb in atom::neighbours(p, id, &r.types, true, 500, r.types.contains(&"CALLS"))? {
+        for nb in atom::neighbours(p, id, &r.types, true, usize::MAX, r.types.contains(&"CALLS"))? {
             prev.entry(nb.id).or_insert_with(|| {
-                queue.push_back((nb.id, d + 1));
+                queue.push_back(nb.id);
                 id
             });
         }
     }
     if !prev.contains_key(&b.id) {
-        let why = if prev.len() >= VISIT { format!("stopped after visiting {VISIT} nodes") } else { "no recorded chain within 8 steps".into() };
-        return Ok(Answer { lines: vec![format!("no path: {why}")], items: 0, total: Some(0), cut: prev.len() >= VISIT, lead: false });
+        let why = format!("no recorded chain; searched all {} nodes {} reaches", prev.len() - 1, a.full());
+        return Ok(Answer { lines: vec![format!("no path: {why}")], items: 0, total: Some(0), cut: false, lead: false });
     }
     let mut chain = vec![b.id];
     while *chain.last().unwrap_or(&a.id) != a.id {
@@ -283,10 +283,10 @@ fn top_degree(p: &Project, rel: &Rel, incoming: bool, labels: &[String], scope: 
          and n.label in ({}) {SCOPED} and ?2 > 0 group by n.id order by c desc, n.id limit {}",
         rel.sql(),
         in_list(labels),
-        n.min(SHOW)
+        n
     );
     let mut st = p.con.prepare(&q).map_err(|e| sql("ask", e))?;
-    let rows: Vec<(i64, i64)> = st.query_map(params![p.name, SHOW as i64, scope], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("ask", e))?.filter_map(Result::ok).collect();
+    let rows: Vec<(i64, i64)> = st.query_map(params![p.name, ALL, scope], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("ask", e))?.filter_map(Result::ok).collect();
     let mut lines = Vec::new();
     for (id, c) in rows {
         if let Some(a) = atom::by_id(p, id)? {
@@ -305,7 +305,7 @@ pub fn project(p: &Project, op: &str, scope: &str) -> Res<Answer> {
     };
     let mut st = p.con.prepare(&q).map_err(|e| sql("ask", e))?;
     let lines: Vec<String> = st
-        .query_map(params![p.name, SHOW as i64, scope], |r| Ok(format!("{}  {}", r.get::<_, i64>(1)?, r.get::<_, String>(0)?)))
+        .query_map(params![p.name, ALL, scope], |r| Ok(format!("{}  {}", r.get::<_, i64>(1)?, r.get::<_, String>(0)?)))
         .map_err(|e| sql("ask", e))?
         .filter_map(Result::ok)
         .collect();

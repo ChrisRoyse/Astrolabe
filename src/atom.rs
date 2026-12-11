@@ -277,16 +277,18 @@ pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, f
     );
     let mut st = p.con.prepare_cached(&q).map_err(|e| sql("read neighbours", e))?;
     let mut all: Vec<Nb> = Vec::new();
+    let mut at: std::collections::HashMap<i64, usize> = std::collections::HashMap::new();
     for t in types {
         let mut rows = st.query(params![id, t, cap as i64]).map_err(|e| sql("read neighbours", e))?;
         while let Some(r) = rows.next().map_err(|e| sql("read neighbours", e))? {
             let nid: i64 = r.get(0).map_err(|e| sql("read neighbours", e))?;
             let is_firm = r.get::<_, i64>(4).map_err(|e| sql("read neighbours", e))? == 1;
-            if let Some(seen) = all.iter_mut().find(|n| n.id == nid) {
+            if let Some(seen) = at.get(&nid).map(|&i| &mut all[i]) {
                 seen.n += 1;
                 seen.firm |= is_firm;
                 continue;
             }
+            at.insert(nid, all.len());
             all.push(Nb {
                 id: nid,
                 name: r.get(1).map_err(|e| sql("read neighbours", e))?,
