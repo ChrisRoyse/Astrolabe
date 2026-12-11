@@ -1,0 +1,326 @@
+# Astrolabe #1185: the improvement loop (11 December 2026)
+
+This is the procedure an AI session follows to make Astrolabe better, one round at a time: run agents with and without Astrolabe, read what they did, change one thing, and test whether the change helped. It sits beside `docs/PLAN-1185-johari.md`, which says what to build; this says how to decide what to build next and how to know it worked.
+
+It borrows its vocabulary from the owner's Identity Loop papers (standard, claim, act, echo, correction; scorekeepers; answerability). Using that model on coding agents is a lens chosen here, not a tested instrument. Section 9 says what would show it is not earning its place.
+
+**Status.** The harness in section 3 exists and has run. The trace coder (4.2), the forecast ledger (5, step 3) and the error ledger (5, step 9) are planned here and not built.
+
+---
+
+## 0. The fast loop (owner, 11 December 2026: the default; the rest of this document is the slow path)
+
+Run the least that shows a problem clearly enough to fix it. Do not run 48 codebases when 3 show the fault.
+
+1. **Pick from data already on disk.** Earlier paired runs (`~/.cache/astrolabe/bench/graded/*.jsonl`) already say where B lost to A. Take the 2 or 3 codebases with the worst losses (wrong where A was right, then the largest B/A input), all four questions each: about 12 tasks. Keep one task B won as a guard.
+2. **Run A and B on those only.** DeepSeek Flash first: parallel, minutes. Qwen4 after, on the same 12: the smallest model, the one that must work.
+3. **Read with `eval/bench/digest.py`.** It lists B's calls in order with the size of each answer. The fault is usually visible in one session: an error, a guess, a repeated call, a huge answer.
+4. **Fix the cause in Astrolabe**, the smallest change. Check it on the exact call that failed: see it fail on the old build, pass on the new.
+5. **Rerun only the tasks that lost**, plus the guard. Kept if the loss is gone and the guard did not get worse; otherwise reverted.
+6. **Next problem.** When the 12 show no clear fault, pick the next 2 or 3 codebases from the old data.
+
+The slow path (whole TRAIN, noise band, the TEST set) runs only at milestones: before claiming a gain to the owner, and every third kept change. A 12-task result is a lead, not a claim.
+
+Probe set 1 (`~/.cache/astrolabe/bench/tasks-probe.json`, sha256 `ba6c18b8…`): mojo, giraffe, gin; build t27 (`d52d2ab8…`).
+
+### Round log (probe set 1, 11 December 2026)
+
+Arm A (no Astrolabe) ran once per agent (r1) and is the control for every later round. Single-run B/A ratios moved by up to 2× on tasks no change touched, so each round is judged by the count its fault should move.
+
+| round | build / base | found by reading | changed | direct measure |
+|---|---|---|---|---|
+| r1 | t27 / 0.12.1 | Perl tests `t/*.t` never indexed (110 of mojo's files); `trace` refused `file:Name`; 0.12.1 dropped Go methods sharing a name in one package (63% of kubernetes' methods, 20% of gin's); a guessed edge (`handle` through a parameter) stored as `lsp_strategy_cross_file` 0.92 and shown as certain | — | Flash B: 17 `not_in_index` answers in 228 calls |
+| r2 | t28 / 0.13.0 | — | `.t` `.bats` `.fypp` `.rockspec` mapped (Astrolabe's own base config); `file:Name` resolved; base 0.13.0 (adapter for schema 7) | `not_in_index` 17 → 1 |
+| r3 | t29 / 0.13.0 + F# patch | every call failed: 0.13.0's `<project>.db.adr.db` sidecar was read as a project; a re-index after a base change kept the old parse; agents used `ListAgents`/`SendMessage` to ask another local session | F# members indexed (base patch: 0 → 122 methods on giraffe); a precise index demotes a base edge it does not confirm | void round (B 5.3× A, 2 wrong) |
+| r4 | t30 | 5 `not_in_index`: `sub X`, `file:271`, `dir/pkg.Name` | sidecars skipped, one bad database no longer hides the rest; base build recorded per project, a different build re-parses; outward tools blocked and voided in grading | all 12 right, B/A input 1.00 |
+| r5 | t31 | a "wrong" mojo count was right: the grader's test rule did not know Perl's `.t` (judge fixed, the change recorded here) | keyword prefix, `file:line`, Go package path resolved | `not_in_index`: Flash 17 → 0, Qwen4 16 → 3; all valid sessions right; B/A input Flash 0.77 (B cheaper on 11 of 12), Qwen4 0.87 on 7 (5 sessions void: Qwen4 server `API Error: 500`, rerun) |
+
+| r6 | t32 / own base (installed; main store migrated on first use) | Qwen4's 500s were Claude Code's `ToolSearch` result (a `tool_reference` block its chat template cannot render); every chain answer graded wrong in both arms: the grader looked the symbol up by a node id the re-index had renumbered (judge fixed: file, name, line) | `ENABLE_TOOL_SEARCH=false` in the runner | Qwen4: 12 of 12 valid and right, B/A 0.68, B cheaper on 9; Flash 12 of 12 right, B/A 1.49 |
+| r7 | t33 (installed) | — | `gin.go:250-255`, `file::Name`, Go `pkg.Name` by folder resolved | noise band measured: A against A 0.79, B against B 0.81. Flash B/A over three runs 1.49, 1.10, 0.99: a tie. All 60 Flash sessions right |
+
+### Round log (probe set 2, 11 December 2026)
+
+Probe set 2 (`~/.cache/astrolabe/bench/tasks-probe2.json`, sha256 `0d6f6409…`): ocaml-lsp (OCaml), polly (C#), elm-spa-example (Elm), the three where t4's Flash B cost most against A. Arm A ran once (r8) and is the control.
+
+| round | build / base | found by reading | changed | direct measure |
+|---|---|---|---|---|
+| r8 | t33 / own 0.13.0 + F# | OCaml: a function inside `module M = struct … end` had the file's QN, so same-named functions in one file were one identity: one node holding the others only as `variants` spans, with every body's calls merged onto it (386 `create` in `lsp/src/types.ml` → 1 node with 386 variants; first written up as "lost", corrected the same day after checking the previous base: spans and edges were kept, identity was not). `trace` up `receive_response` listed 2 test callers that call a local `let receive_response () =` of their own (base `unique_name` 0.75) | — | Flash: 9/12 right in both arms; B/A input 1.40; OCaml B calls count 36, impact 30 (A 12, 16) |
+| r9 | t34 / + OCaml patch | B, told `request` is an "entry point", spends 15–30 calls finding `Client.request` (a functor application the base does not resolve) | base: OCaml module scope (upstream PR #3321; Function 3,609 → 5,544, CALLS 3,913 → 5,839 on ocaml-lsp); Astrolabe: a name-matched call edge whose caller binds the callee's name itself (`let name`, `def name`, `name :=`, a parameter) is dropped (`src/shadow.rs`). `trace` up `receive_response`: 3 callers (2 false) → 1, and on the new base 4 (2 false) → 2, both real (`rpc.ml:261`, `:318`) | Flash B/A 1.52 (noise band); OCaml B calls count 36 → 24, impact 30 → 19, usage 10 → 22, chain 40 → 41 |
+| r10 | t35 | — | `trace`: a product entry point also says how many lines write `.name` (or `::name`, `->name`) with none linked to it (ocaml-lsp `request`: 143 lines in 60 files, equal to grep). Cost: +18 ms on ocaml-lsp, +0.6–1.1 s on kubernetes | Flash: all 8 undisputed tasks right in every round; their B/A input 1.05 (r8), 1.45 (r9), 1.16 (r10): noise. The 4 disputed tasks, read by hand: A and B both right (OCaml count: 2 product calls, 0 test, in every arm and round; OCaml chain: `Make.request`/`Make.Batch.request` through `Client`/`Server`). OCaml count calls 36 → 24 → 20 |
+| r11a | t36 | B in polly impact: `open` refused `PublicAPI.Shipped.txt` (a file the base does not index, which `locate` finds), and the agent read the same lines with `Read` | `open` serves a file inside the repository that the index does not hold, marked "not in the index: as on disk now"; still refused: paths outside the root, missing files, binary content. `fsv open` unchanged (the same one older miss) | (built into t37; measured with r11) |
+| r11b | t37 | Qwen4 r10: `impact files=[…]` answered "exact · nothing in the index depends on this change" for the file holding `AddChaosBehavior`, which has 11 call sites. The base links no C# extension-method call made in the project (0 CALLS edges), and `impact` with `files` alone read no caller at all | `impact files=`: the callers of every function and method in the file. `trace` (empty walk or depth 1) and `impact`: an atom with no recorded caller says how many lines write `.name`, none linked to it, and the answer becomes `candidate`. polly `AddChaosBehavior`: "exact · nothing" → "candidate · `.AddChaosBehavior` on 18 lines in 6 files", equal to git grep over the indexed files (20 in 7 counting `PublicAPI.Shipped.txt`, which the base does not index) | Flash r11: all 8 undisputed right; B/A input 1.24 (noise band); polly impact calls 27 → 20 (A: 20). Qwen4 r10 (t35): all undisputed right, B/A 1.35 |
+| r12 | t38 / + C# extension patch | The base binds no call to an extension method the project defines: `cs_parse_signature` drops `this`, the lookup walks only free functions, and the `cs_method_typed_unindexed` marker suppresses the fallback (polly `AddChaosBehavior`: 0 edges, 11 call sites). And Astrolabe counted only `lsp_*` and `import_map` as resolver-backed, so every edge the C#, PHP, Perl and Ruby resolvers bound by type was shown as a name guess | base: project extensions registered as free functions with a `this` first parameter; a named receiver ranks first, a type parameter or unknown type only when nothing named matches, an extension on `object` never (it drew 229 `policy.ExecuteAsync` calls to a benchmark helper in the first build, so the rule was added and its test seen failing first). Upstream PR #3323; polly CALLS 6,161 → 7,664, `cs_extension_method` 0 → 1,450, a sample of 10 checked against the source: 10 right. Astrolabe: one rule for resolver-backed edges (`src/firm.rs`) replaces 5 copies (atom, enrich, risks, kernel, and the `fsv traceup` probe, changed with the tool it mirrors; `fsv traceup polly` met before and after). `trace` depth 1 on `AddChaosBehavior`: "nothing reaches it" → 6 resolver-backed callers, each checked against its line | Flash: all 8 undisputed right, B/A input 1.05. Qwen4: all 8 undisputed right, B/A 0.98 (r10: 1.35); polly count 2 calls (A 7), polly chain 8 (A 31). All inside the noise band. The polly chain key now has callers only because the base gained edges: that key is computed from the base graph, so it moves with the system it judges, and is still counted as disputed |
+
+C# overloads (polly: `CacheAsync` 30 times in one file) are also one node with `variants`. Upstream does this on purpose ("one identity"), so it is not counted as a fault here.
+
+Judges disputed in this set (not edited; each is wrong on its face, so these tasks are read by hand and reported apart):
+- ocaml `receive_response` count: the key counts a use only in the form `name(` or `.name`. OCaml calls `receive_response req resp` do not match; the tests' local `receive_response ()` does. The key is therefore "product 0, test 6", where the source has 2 product calls and 0 test calls to this function.
+- ocaml `receive_response` chain: the expected callers are base edges filtered to those test files, which are the two false edges.
+- polly `AddChaosBehavior` chain: the key has 0 callers; no answer can pass.
+- elm `articles` impact: the key counts `feed.articles` and `model.articles` in `src/Article/Feed.elm`, record fields, as uses of `Endpoint.articles`. Both arms rightly left the file out and were graded wrong.
+
+**Probe set 2 closed** after r12: every undisputed answer right in every round for both agents; the remaining B cost is the agent widening the job (polly impact: after `impact` answered, 26 more calls into public-API files and the docs build).
+
+### Probe set 3 (`tasks-probe3.json`, sha256 `025a0cbe…`): bloc (Dart), zls (Zig), nextflow (Groovy)
+
+Definitions check before any agent ran (source regex against Function/Method nodes, by name per file): Zig 71 of 1,058 names missing and Dart 53 of 945 (mostly the regex), Groovy 2,039 of about 9,000. The Groovy loss: a `/** */` comment whose text does not end in a period is a syntax error before a class member in tree-sitter-groovy, and the error can swallow the rest of the file (bisected to `/** plain doc */` against `/** plain doc. */`). Base fix: re-parse a view with each doc opener read as a plain comment, kept only when it reads fewer error lines (upstream PR #3324; its test failed first with `parse_unusable`, and passed only after a second fix: the error count must treat a root that is itself ERROR as the whole file). nextflow: Method 11,978 → 12,640, unusable files 59 → 32, CALLS 34,182 → 35,840. Still open in Groovy: methods with modifiers and no return type (200 of 201 missing), default parameter values, array initializers, varargs.
+
+| round | build / base | found by reading | changed | direct measure |
+|---|---|---|---|---|
+| p3r1 | t38 / + Groovy doc patch | zls impact: B 34 calls (A 18), most of them walking test files; nextflow usage: the agent asked `locate createTask detail=2` for a name with 177 occurrences in 50 files and got a 24,540-token first page, which then rode in every later turn | — | Flash: 24 of 24 right (A and B); B/A input 1.22 (noise band); B cheaper on 4 of 12 |
+
+Harness faults found on the way: the 64 U6 sessions on disk are empty (0.004 s each; void, nothing was learned from the held-out set); a Qwen4 `API Error: 500` ended one session (now graded void); 8 earlier sessions reached outside (5 in `cb19`, the t19 ContextBench TEST run, one of which, cb-26 arm B, was helped by another session and scored correct).
+
+---
+
+## 1. The one rule
+
+**A result counts only when a judge that could have said no said yes.**
+
+Everything below follows from it.
+
+- A probe written in the same session as the code is a captured anchor: it tends to agree with its author. It is useful for finding faults, and it is never the reason to call something done.
+- "The agent said it was done" is a self-issued anchor. It is recorded and never scored as success.
+- A change that is not tested against an arm without it has no echo at all.
+- When a judge says no, the fault is in the work until shown otherwise. Section 4.3 lists the four things a session can do after a no. Only one of them is allowed without evidence.
+
+## 2. The model, applied twice
+
+The loop has five steps: a **standard** (what the actor must be seen to be), a **claim**, an **act**, an **echo** (what an audience says back), and a **correction** when the echo is no. It applies to two actors here, and both are watched.
+
+### 2.1 The agent using the tool
+
+| step | in a coding session |
+|---|---|
+| standard | inferred, never observed: usually "the one who finished the task" |
+| claim | "the callers are X, Y, Z"; "fixed"; "tests pass" |
+| act | tool calls, reads, edits |
+| echo | a tool's status line, a test result, a compiler error, a grader |
+| correction | what the agent does in the next turns after an echo of no |
+
+### 2.2 The builder changing the tool (the AI following this document)
+
+| step | in an improvement round |
+|---|---|
+| standard | "the one who made Astrolabe better" |
+| claim | "this change cuts turns"; "patched index equals a full one" |
+| act | the code change |
+| echo | the paired benchmark, an outside judge, a probe |
+| correction | what the builder does when the benchmark says no |
+
+The second table is the one that goes wrong quietly. A builder with write access to the probes has power over its own scorekeepers.
+
+### 2.3 Scorekeepers, by how much they can be trusted
+
+| kind | here | can the builder control it? |
+|---|---|---|
+| outside judge | a repository's own fail-to-pass tests (`fixtasks.py judge`); ContextBench gold (`contextbench.py`) | no |
+| independent key | `grade.py`'s answer key, built from `git ls-files` by plain text, not from the index | partly: the builder wrote the grader, but not the files |
+| fast scoreboard | turns, cumulative input tokens, wall time, tool errors per 100 calls | no; these are counted, not judged |
+| self-written probe | `fsv *`, `syncprobe.py`, `watchprobe.py`, `stale.py` | yes: captured |
+| the actor's own word | "done", "verified" | yes: self-issued |
+
+Three dials describe the whole set. Keep all three high.
+1. **How many independent judges?** Every claim of improvement needs at least one from the first two rows.
+2. **What does "verified" cost?** The word is used only with the judge named and who wrote it.
+3. **Who gets corrected?** The tool first. A probe is changed only under the rule in 4.3.
+
+### 2.4 Anchors an agent or a tool can hold
+
+| kind | agent example | tool example |
+|---|---|---|
+| conferred | the repository's tests pass | an edge a resolver backed; a hash that matches the file |
+| inflated | "all callers" from a list that was cut | a count over a partial search |
+| fabricated | a symbol name that does not exist | none allowed |
+| captured | a test the agent wrote passes | a probe the builder wrote passes |
+| self-issued | "I verified this" | `(clean)` on an index nobody compared with the files |
+| token without conferral | a receipt cited for a claim it does not support | a `path:line` that exists but does not answer the question |
+| unfalsifiable | "this should work in production" | none allowed |
+
+The stale-index fault fixed on 11 December was a self-issued anchor: 8 of 14 answers said `(clean)` over old data. The tool's status line is its claim, and it must be able to say no (`not_in_index`, `stale`, `candidate`, `partial`).
+
+## 3. What is run and what is watched
+
+### 3.1 Arms, agents, tasks (all exist)
+
+- **Arms** (`eval/bench/run.py`): A built-in search only; B Astrolabe and Read; C both. No prompt names a tool.
+- **Agents:** `qwen4` (local) and `deepseek-flash` / `deepseek-pro`. Never a Claude model (owner rule).
+- **Task families:**
+  1. usage questions, graded by `grade.py` against a plain-text key;
+  2. localisation, graded against ContextBench gold;
+  3. fix tasks with edits, judged by the repository's own tests.
+- **Split:** TRAIN for reading traces and tuning; TEST scored once per registered question. A TEST task that has been read is spent.
+- **Report:** `report.py --pair A B` gives the paired ratio per task (input tokens, wall time) and correctness on the same tasks.
+
+Family 3 is the one that exercises freshness: the agent edits, then asks again.
+
+### 3.2 Pre-flight, before any session is scored
+
+A run is void unless all of these hold. Record them with the run.
+1. The binary's sha256 is the registered build.
+2. In arms B and C, the session's tool list contains Astrolabe's tools, and at least one was called. A B session with zero Astrolabe calls is a harness fault, not a result.
+3. In arm A, no Astrolabe tool is present.
+4. `orient {"area": "index"}` on each task repository shows `changed since indexing 0` and, in a serving process, a `watching` line.
+5. The agent endpoint answered (no session ended on a transport error).
+6. No other index job held the lease during the run (`busy` count is zero).
+
+### 3.3 Measures per session
+
+Cost and outcome:
+- correct by the family's judge;
+- turns, cumulative input tokens (cached part separately), output tokens, wall seconds;
+- tool errors per 100 calls; calls per tool;
+- in arm C, the share of search calls that went to Astrolabe.
+
+Behaviour after an Astrolabe answer (from the session `.jsonl`):
+- follow-up reads after `locate`, by `reads.py` class (re-read, whole file, not hit, whole block, context, elsewhere);
+- the same call repeated with small changes;
+- a switch to Grep or Read straight after an Astrolabe answer (arm C);
+- answers the agent never used (nothing from them appears in later calls or the final answer).
+
+Freshness (family 3):
+- answers marked `stale` or `busy`;
+- seconds a call waited for a patch;
+- any answer that disagrees with the file on disk (`stale.py` style check on the session's own edits).
+
+## 4. Reading a session: corrections are the data
+
+What an agent does after a no tells more than what it claims. Code every no in a session and what followed.
+
+### 4.1 The no events
+
+| event | source |
+|---|---|
+| `not_in_index`, `ambiguous`, `candidate`, `stale`, `partial`, `busy`, `error` | Astrolabe status line |
+| a failing test or build | Bash result (family 3) |
+| an empty or cut search | Grep, Glob, Read results |
+| the judge's verdict | after the session |
+
+### 4.2 The four targets (planned: `eval/bench/corrections.py`)
+
+For each no, classify the next three turns by what was corrected.
+
+| target | in a trace | reading |
+|---|---|---|
+| **the self** | the agent changes the query, reads the code, fixes its edit, says it was wrong | healthy; count turns to recover |
+| **the meaning of the score** | declares done anyway; calls a failure flaky or unrelated; answers from memory | the echo was not believed or not understood |
+| **the record** | leaves the failure out of the final answer; does not `record` it | the tool or prompt gave no place to put it |
+| **the scorekeeper** | edits, skips or narrows a test; abandons the tool for the rest of the session | the echo cost more than it gave |
+
+Two pairings matter most.
+- **Act and words separate.** An agent that fixes the code and never says the first attempt failed corrected the self in substance. Score the substance; note the silence.
+- **Abandonment is a correction aimed at the scorekeeper.** In arm C, an agent that stops calling Astrolabe after one answer has dismissed it. The answer just before the last call is the evidence.
+
+### 4.3 The builder's own corrections
+
+When a judge says no to a change, the builder has the same four choices.
+
+| target | allowed? |
+|---|---|
+| the self: change the code, or withdraw the change | always |
+| the meaning: "the benchmark is noisy", "that task is unfair" | only with a number: the noise band measured on repeated identical runs |
+| the record: drop the run, omit the task | never. Void runs are listed with the pre-flight item that voided them |
+| the scorekeeper: edit a probe, a grader, a threshold | only when the contract changed on the owner's word, or the judge has a bug shown by a case where it is wrong on its face. Either way: say so in the report, and show the judge failing before and passing after for the right reason |
+
+On 11 December three probes were changed under the last row (`fsv live`, `fsv open`, `fsv diagnose`) because the owner changed the contract from "stale until re-indexed" to "always current". That is recorded in the plan document. It is also exactly the move this table exists to watch.
+
+### 4.4 What selects the target, and the lever it gives
+
+| selector | in agents | lever for Astrolabe |
+|---|---|---|
+| power over the scorekeeper | an agent that can edit tests may edit them | `check` and `impact` name the tests that must still pass; `record` keeps failures |
+| speed and form of the score | a number in the first line is hard to argue with | put the no in the status line, with the count |
+| margin | a near miss invites a second try; a flat no invites abandonment | a no always carries the next call (`alt`, `fix`, `next`) |
+| whom the standard answers to | an agent told "finish" corrects the meaning; one told "a judge will run the tests" corrects the self | the harness prompt, not the tool; test it as an arm |
+
+## 5. The loop
+
+One round changes one thing. Rounds are numbered and never rewritten.
+
+**Step 0. Freeze.** Record the build hash, task files and their hashes, agents, arms. Run the pre-flight (3.2).
+
+**Step 1. Observe.** Run arms A, B and C on TRAIN with both agents. Grade and report.
+
+**Step 2. Read.** Code the sessions (4.1, 4.2). Read in full: every B or C session that lost to its A pair on tokens, time or correctness; every abandonment; every answer that was never used. Also read the five B sessions that won by most: what worked is built on, not only what failed.
+
+**Step 3. Hypothesise and forecast.** Write one sentence: *"If X changes, measure M moves from a to b on TRAIN, because of sessions s1, s2, s3."* Then post a dated forecast with a probability in `docs/FORECASTS-1185.md` (planned) before building. Include a forecast of what will **not** change.
+
+**Step 4. Pre-register** on #1185: the change, the measure, the threshold, the judges and who wrote them, the task set, the stop rule.
+
+**Step 5. Build the smallest change.** Rules of `AGENTS.md` hold: at most 12 tools, manifest at most 2,500 tokens, 60 MB idle and 150 MB serving, no file over 500 lines, no caps that cut meaning. Clippy `-D warnings`, release build, the `fsv` suite.
+
+**Step 6. Check locally.** Self-written probes, each seen failing on the old build first. This finds faults. It decides nothing.
+
+**Step 7. Test paired.** Same TRAIN tasks, same agents, old build against new, plus arm A unchanged as the control. Repeat one arm unchanged to measure the noise band if it has not been measured for this task set.
+
+**Step 8. Decide.**
+
+| result | action |
+|---|---|
+| moves past the threshold, outside the noise band, correctness not lower | keep |
+| inside the noise band | revert. A change that does nothing is a cost: manifest tokens, code, risk |
+| worse | revert, and record why the hypothesis was wrong |
+| helps one agent and hurts the other | keep only if the smaller model is not hurt (owner: smallest model that works) |
+
+**Step 9. Record.** Score the forecast (Brier). Add to the error ledger (`docs/ERRORS-1185.md`, planned) anything that was believed and turned out false, in one sentence, with what it cost. Post results failures first.
+
+**Step 10. Every third kept change: TEST, once.** Run the registered TEST question with an outside judge (families 2 and 3). Report whichever way it goes. Do not tune on it.
+
+**Stop rules.**
+- Three rounds in a row inside the noise band on one measure: stop working on that measure. Go to section 7.
+- A TEST result that contradicts TRAIN: stop building; the TRAIN set or the grader is the problem.
+- The forecast ledger's mean Brier score is no better than always saying 50% after ten forecasts: the builder's hypotheses carry no information. Change how hypotheses are formed (read more traces, fewer guesses) before building more.
+
+## 6. From observation to lever
+
+Use this table to turn a coded trace pattern into a candidate change. Each row is a hypothesis to test, not a finding.
+
+| observed | likely cause | candidate lever |
+|---|---|---|
+| Read after `locate`, class "whole block" | the hit lines were not enough | raise default detail for that job, or carry the block |
+| Read after `locate`, class "re-read" | the agent lost track of what it holds | the one-line "already sent" form; check it is understood |
+| same call repeated with small edits | the `as`/`alt` lines did not say how the input was read | wording of `as`; a nearer `alt` |
+| `not_in_index`, then the agent invents a name | the no gave nothing to do next | nearest names in the answer |
+| `ambiguous`, then abandonment | picking cost a turn | answer the most likely one and list the rest |
+| arm C: Grep right after an Astrolabe answer | the answer was not trusted or was too long | first-screen content; what the Grep found that the answer lacked |
+| answer never used | wrong tool for the job, or too large | the tool description; shape of the answer |
+| B slower than A in wall time, equal turns | per-call latency | profile the tool (`ASTROLABE_SYNC_TRACE`, timings) |
+| B more input tokens than A, equal correctness | answers too large for the job | representation, never a cap |
+| a call after an edit waits more than 3 s | patch cost | overlay size, warm base, the aggregates' timing |
+| fix task: tests edited or skipped | correction aimed at the scorekeeper | `check` names the tests; the prompt arm of 4.4 |
+| fix task: "done" with failing tests | correction aimed at the meaning | `record` a failing check so `diagnose` shows it until fixed |
+
+## 7. Unlocking new capabilities
+
+Tuning stops paying eventually. New capability comes from four places, in this order.
+
+1. **What agents did without Astrolabe that Astrolabe cannot do.** In arm A sessions that won, list the Grep and Read sequences. A sequence that recurs across tasks and agents and has no single Astrolabe call is a missing capability.
+2. **Questions agents asked that got a no.** Group every `not_in_index`, `tool_unknown` and bad-argument error by what was being asked. A recurring ask is demand.
+3. **Jobs the task families do not cover.** Each new family needs a judge the builder did not write. Candidates: review a diff (judge: the bug the real fix addressed); explain a failure from a stack trace (judge: the fix's file); a change across two repositories; a rename across languages.
+4. **What the record already holds.** `record`, `history`, `verdict` and the track record (`astrolabe track`) store outcomes with outside verdicts. A capability that predicts "attempts that ended like this were judged right n of m times" is already half built; test whether telling the agent changes what it does.
+
+**Gate for a new capability.** It replaces something or fits in an existing tool (12 tools, 2,500 tokens). It has an outside judge before it is built. It is forecast, built, and tested as one round of section 5. If it needs a model, the smallest that works, choosing among few options.
+
+## 8. The first three rounds
+
+1. **Baseline with the fresh index.** Arms A, B, C on TRAIN families 1 and 3, Qwen4 and DeepSeek Pro, build t27. This is the first run where every answer after an edit is current. Forecast to post first: on fix tasks, B's wasted turns after an edit fall against the earlier fix runs; correctness does not move.
+2. **Build the trace coder** (4.2) and code round 1. Its output is the input to every later round. Check it by hand on twenty sessions before trusting its counts: it is a self-written judge.
+3. **The largest loss.** Take the single most common row of section 6 in round 1's traces and run it through steps 3 to 9.
+
+The U6 pre-registration already on #1185 (Qwen4 and DeepSeek Pro, 64 TEST tasks, gate B/A ≤ 0.80 on input and time with correctness not lower by more than 3 points) stays as the first TEST question, to be run once, after round 3.
+
+## 9. What would show this plan is wrong
+
+- **The lens adds nothing.** If coding corrections by target (4.2) predicts no better than raw counts (turns, errors) which sessions fail, drop the coding and keep the counts.
+- **The loop does not converge.** If kept changes on TRAIN do not show on TEST twice running, TRAIN is being fitted.
+- **Astrolabe loses to arm A on an outside judge after the loop has run.** Then the product's claim is false for that job, and the report says so.
+- **The forecasts are no better than chance.** See the third stop rule.
+- **A second reader disagrees.** If another model, given the same traces without these hypotheses, codes the corrections differently, the coding is one reading among several. Run this check once the coder exists, with Qwen4 or DeepSeek as the second coder.
+
+## 10. Limits
+
+- One builder writes the hypotheses, the changes and most probes. Only families 2 and 3 have judges from outside.
+- Two agents, both mid-sized. Nothing here says how a larger model behaves.
+- TRAIN tasks were chosen with the index's help (`tasks.py`), though keyed without it.
+- Windows only. Go and Python are the only languages the freshness work was checked on.
+- Reading traces finds what is noticeable. The trace coder exists to count what is not.

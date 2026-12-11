@@ -221,11 +221,99 @@ The base records resolver-backed calls in few languages. Three steps, cheapest f
 
 Either way H1 ends this week.
 
+**Decided (owner, 2026-12-10): fold.** Done in the working tree, not yet committed (the owner holds commits until a stable release):
+
+- `trace direction=up` with neither `to` nor `depth` now walks everything that reaches the atom and gives the shaped answer. Direct callers include name-matched edges, marked `~>`; the walk beyond them follows resolver-backed edges unless `guess` is set. The answer names a listing call (`trace … depth=<n>`) that lists every row.
+- `via` takes any edge type the index records (`tests`, `usage`, `writes`, …), as well as the four groups. `depth` has no upper clamp.
+- Removed:
+  - the `ask` argument;
+  - the catalog and its compiled-in JSON;
+  - the decision model and its loader;
+  - `astrolabe decide`;
+  - `fsv decide`;
+  - `fsv askall`;
+  - the `not_in_corpus` status.
+- `query` is `text` or `cypher`.
+- Departure from the default above: the whole-index questions (`top`, `filter`, `none_in`, `list`, `count`) and the property questions were not kept as executors. `diagnose`, `explain` and `query cypher` answer them.
+- `fsv traceup <project>` replaces `fsv askall`. For every edge type, it traces the atom with the most incoming edges and the median atom through the tool, and checks them against a walk done in SQL on a separate connection.
+
 ### W8. Sizes, caps and scale (H8, B12, U8, U9)
 
 1. **Remaining caps.** Replace each constant in `context.rs`, `explain`, `impact`, `check` and `query text` with the list-or-count shape and a path-and-line handle, and remove the 1,500-token default budget from the six tools that still have it. One probe per tool in the style of `fsv askall`: totals and listed rows against SQL.
 2. **Ceiling.** Every answer is built to stay under 25,000 tokens by structure. When the structure cannot (324 direct callers in kubernetes), the answer ends with a continuation call that returns the next part: stated, never silent. Declare `_meta["anthropic/maxResultSizeChars"]` on tools whose answers are legitimately large.
 3. **Stale index (U8).** Run W1 fix tasks with edits. After each edit the agent's next Astrolabe call must reflect the file on disk (`live` overlay); measure how often an answer is marked stale and whether the agent recovers without a wasted turn.
+
+   **Owner, 2026-12-11:** re-indexing on every change is not acceptable if it takes more than about 20 seconds. After the first index, the index must stay current automatically, in near real time.
+
+   **What was measured first** (kubernetes clone, 32,103 files):
+   - A first index takes 57 s, plus 11.6 s for the sidecar.
+   - The base re-indexes the whole repository after a one-line edit: 63 s through `ensure`, 39–43 s for the base alone. Its own incremental path logged `delta.fallback reason=delta_failed full_rebuild`. Even on gin it renumbered every row.
+   - The base's watcher, switched on in a scratch store, picked up none of 3 edits within 150 s.
+   - The `live` overlay took 5 s, but only `explain` read it.
+   - Graph tools answered from the old index, and most such answers said `(clean)`.
+
+   **Built instead: `src/sync/`. Astrolabe patches its index itself.**
+   - **Overlay.** The changed files are indexed with the files around them: their folder's other files, and the files their symbols had edges to. The base resolves calls only to definitions in the same run; kubelet.go alone kept 66 of its 669 calls.
+   - **Patch.** The overlay's rows for the changed files are written into the index in one transaction:
+     - A symbol whose body tokens and signature are unchanged keeps its row id and the full index's edges; call lines move with it.
+     - A changed symbol takes the overlay's edges. Where it still calls a name it called before, it keeps the full index's target for that name.
+     - New symbols are added, with search rows.
+     - Removed symbols go, with their edges.
+     - File hashes, coverage rows and the sidecar's spans follow.
+   - **Generation.** The index generation gains `+n` after the n-th patch. Precise calls are set aside until rebuilt.
+   - **Watching.** In `astrolabe serve`, a watcher (ReadDirectoryChangesW through `notify`) patches 150 ms after the last save. Every tool call waits for a patch due or under way.
+   - **Other entry points.** `astrolabe call`, `ensure` and `orient refresh` compare and patch before answering. `astrolabe sync` does it on demand.
+   - **Large changes.** Above 4,000 files to parse, a full re-index runs instead.
+   - **Locking.** A file lock per project means one patch at a time across processes. The machine-wide index lease is not taken for a patch.
+
+   **Checked with probes I wrote** (`eval/bench/syncprobe.py`, `eval/bench/watchprobe.py`); no outside judge.
+   - The edits added and changed methods, added a cross-file call to a new method, renamed a function, deleted one, and added and deleted a file.
+   - Each probe compares, row by row, the stale index, the patched index and a full index the base built from a copy of the edited tree.
+   - The stale index differs from the full one in both scenarios, so the check can fail.
+
+   | scenario | sync | nodes of changed files vs full | edges of changed files: missing / extra (stale) | missing / extra (patched) |
+   |---|---|---|---|---|
+   | gin, 5 files | 3.5 s | equal (311) | 39 / 21 | 19 / 0 of 4,730 |
+   | kubernetes, 4 files | 5.1 s (8.3 s with the aggregates inline, the command line's final run) | equal (414) | 19 / 23 | 2 / 8 of 5,388 |
+
+   - The 19 missing in gin are calls from unchanged test files, which the full index of the edited tree resolves differently. Two full indexes of the same tree differ only in `SEMANTICALLY_RELATED`. Why the edits move calls between unchanged files is not explained.
+   - The first patch version replaced every edge of a changed file with the overlay's. On kubernetes that gave 719 missing and 650 extra, worse than not patching at all. Keeping the full index's edges for unchanged bodies fixed it.
+   - **Several agents:** three `astrolabe serve` processes (two on gin, one on jinja), edited at the same moment. All 12 answers were right after add, rename and restore. The slowest right answer came 5.0 s after the save, and both databases passed `integrity_check`.
+   - **Per-call cost on kubernetes:** `explain` takes 0.24 s once the watcher vouches for the index (it was 1.2 s with a full comparison after every answer).
+   - **Warm base.** A serving process keeps one base MCP server as a child for patches: an overlay of 84 kubernetes files takes 0.37 s there, against 2.1 s through a one-shot child. The base settings are now read from `_config.db` instead of four `config set` children (0.53 s each).
+     - On kubernetes, a save reaches a right `explain` answer in 1.5–2.4 s.
+     - In the multi-agent probe, the slowest right answer came 2.7 s after a save (5.0 s before the warm base).
+     - `fsv open` checks that no child outlives the server.
+   - **Aggregates.** The sidecar aggregates computed from the graph (most-called, entry points, risks, near-duplicates) take 4.3 s to recompute on kubernetes. A serving process recomputes them 2 s after the last save; the command line recomputes them inline. Debt markers of changed files are recounted in the patch itself.
+   - **Branch switch, kubernetes `HEAD~30`** (66 files changed, 1,647 parsed):
+     - patched in 12.2 s;
+     - nodes equal the full index;
+     - edges 72 missing / 146 extra of about 50,000 (stale index: 262 / 861).
+   - **Branch switch, kubernetes `HEAD~400`** (2,086 files, 12,338 to parse): this goes past the 4,000-file threshold.
+     - A full re-index took 56 s and equals the full index.
+     - Forced through the patch path, it took 59.5 s and was less accurate (134 nodes and about 16,000 edges missing), so the threshold stays.
+     - A change this large costs about a minute, the base's full speed.
+   - **`eval/bench/stale.py`** (14 tool calls after add, rename and delete; the file on disk is the judge):
+     - build t25: 4 current, 2 marked stale, 8 silently stale;
+     - this build: 14 current.
+   - **Existing probes changed** because their contract changed (the index is patched before an answer):
+     - `fsv live`: rewritten around the patch.
+     - `fsv open`: an edited file now returns its bytes as they are now, a new file is patched in, and a deleted file is `not_in_index`.
+     - `fsv diagnose`: `ensure` now prints `patched`.
+   - **Probe bugs fixed:**
+     - `fsv open` did not strip the line-number prefix `open` has added since an earlier change.
+     - `fsv parts` read the wrong JSON once a "narrow the call" suggestion followed the next-part call.
+     - `stale.py` broke on CRLF files and read-only git objects.
+   - **Still failing, from before this work** (the same misses on build t26):
+     - `fsv open`: a 60-token budget, below the 80-token minimum;
+     - `fsv understand`: two checks.
+   - **Memory:** a serving process on jinja used 9.2 MB after six calls, 11.4 MB at peak.
+
+   **Not confirmed by anyone:**
+   - whether agents waste fewer turns (the U6 runs);
+   - branch switches past 4,000 files;
+   - languages other than Go and Python;
+   - Linux and macOS (the watcher is cross-platform, but untested there).
 4. **Scale (U9).** Index two repositories several times kubernetes' size; record index time, memory, and p95 per tool. Limits stay 60 MB idle, 150 MB serving.
 
 ### W9. Adoption when grep is on the table (H11, U10)
