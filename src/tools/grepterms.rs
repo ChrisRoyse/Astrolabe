@@ -283,17 +283,25 @@ pub fn named_words(p: &crate::base::adapter::Project, text: &str, out: &mut Vec<
     if out.len() < 2 && !nothing_found {
         return;
     }
-    let Ok(mut st) = p.con.prepare_cached("select 1 from nodes where project = ?1 and name = ?2 limit 1") else { return };
-    if out.len() < 2 && !text.split_whitespace().all(|w| w.chars().all(ident) && st.exists(rusqlite::params![&p.name, w]).unwrap_or(false)) {
+    // Keywords and primitive types are syntax, not names, though a parser may leave a node so named.
+    const SYNTAX: &[&str] = &[
+        "int", "char", "bool", "boolean", "float", "double", "long", "short", "unsigned", "signed", "byte", "string", "str", "uint", "usize",
+        "isize", "u8", "u16", "u32", "u64", "i8", "i16", "i32", "i64", "f32", "f64", "size_t", "object", "any", "null", "nil", "none", "true",
+        "false", "if", "else", "for", "while", "do", "in", "of", "is", "not", "and", "or", "with", "as", "from", "import", "package", "case",
+        "switch", "break", "continue", "default", "try", "catch", "throw", "throws", "final", "inline", "override", "abstract", "yield", "await",
+    ];
+    let Ok(mut st) = p.con.prepare_cached("select 1 from nodes where project = ?1 and name = ?2 and file_path not like '<%' limit 1") else { return };
+    let mut name = |w: &str| w.chars().all(ident) && !KEYWORDS.contains(&w) && !SYNTAX.contains(&w.to_ascii_lowercase().as_str()) && st.exists(rusqlite::params![&p.name, w]).unwrap_or(false);
+    if out.len() < 2 && !text.split_whitespace().all(&mut name) {
         return;
     }
     let mut add = Vec::new();
     for w in text.split_whitespace() {
         let known = out.iter().chain(&add).any(|t: &Term| t.text == w);
-        if known || w.chars().count() < 3 || !w.chars().all(ident) || KEYWORDS.contains(&w) {
+        if known || w.chars().count() < 3 {
             continue;
         }
-        if st.exists(rusqlite::params![&p.name, w]).unwrap_or(false) {
+        if name(w) {
             add.push(Term::plain(w.to_string()));
         }
     }
