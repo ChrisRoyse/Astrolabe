@@ -176,7 +176,7 @@ pub fn call(args: &Value) -> Res<String> {
     let inside = |id: i64| changed.iter().chain(whole.iter()).any(|x| x.id == id);
     let mut uncalled: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     // Product callers, for the tests that reach the change through them.
-    let mut through: Vec<(i64, String)> = Vec::new();
+    let mut through: Vec<(i64, String, String)> = Vec::new();
     for a in changed.iter().chain(whole.iter()) {
         let nbs = atom::neighbours(p, a.id, &["CALLS"], false, usize::MAX, false)?;
         if nbs.is_empty() {
@@ -189,7 +189,7 @@ pub fn call(args: &Value) -> Res<String> {
             soft |= !nb.firm;
             let l = format!("  {} {}  {}:{}  {}  calls {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
             if !nb.in_tests() && !through.iter().any(|t| t.0 == nb.id) {
-                through.push((nb.id, nb.name.clone()));
+                through.push((nb.id, nb.name.clone(), nb.file.clone()));
             }
             let list = if nb.in_tests() { &mut test_callers } else { &mut callers };
             if !list.contains(&l) {
@@ -246,7 +246,7 @@ pub fn call(args: &Value) -> Res<String> {
     }
     // Tests of a caller run the changed code too: one step up, over the callers listed above. Up to
     // two in a file are named; more are counted, with the call that lists them.
-    for (id, name) in &through {
+    for (id, name, _) in &through {
         let mut by_file: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
         for nb in atom::neighbours(p, *id, &["TESTS"], false, usize::MAX, false)? {
             if !tests.iter().any(|t: &String| t.contains(&format!("{}  ", rid(nb.id)))) {
@@ -292,6 +292,12 @@ pub fn call(args: &Value) -> Res<String> {
                 }
             }
         }
+    }
+    // No test found is an answer too (#1185 p4r2: silent here, agents spent 15 to 30 calls proving
+    // it): what was looked at, and whether the recorded calls go further up than the callers above.
+    if tests.is_empty() && found_any {
+        body.push_str("tests to run\n");
+        body.push_str(&super::reach::tests_further(p, &through)?);
     }
     section("tests to run", tests, &mut body, &mut items, cap / 3);
 
