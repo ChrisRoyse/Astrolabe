@@ -3596,6 +3596,76 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     return tree;
 }
 
+static bool swift_word_char(char c) {
+    return isalnum((unsigned char)c) || c == '_';
+}
+
+/* Swift the grammar predates, blanked in a same-length view (node text is still
+ * read from the real source): a typed throw `throws(CommandError)` keeps
+ * `throws`, and an attribute's empty argument list `@Option()` keeps `@Option`.
+ * Both made the declaration an error; a typed throw in a member could make the
+ * whole file unusable (swift-argument-parser CommandParser.swift). And a
+ * string line continuation before CRLF (below). */
+static const char *swift_mask_modern(CBMArena *a, const char *view, int len) {
+    char *out = NULL;
+    for (int i = 0; i < len; i++) {
+        /* A line continuation `\` in a multi-line string, before CRLF: the
+         * grammar reads `\` then CR as a bad escape and the file is unusable.
+         * `\` LF space keeps the length and the line count. */
+        if (view[i] == '\\' && i + 2 < len && view[i + 1] == '\r' && view[i + 2] == '\n') {
+            if (!out) {
+                out = (char *)cbm_arena_alloc(a, (size_t)len + 1);
+                if (!out) {
+                    return view;
+                }
+                memcpy(out, view, (size_t)len);
+                out[len] = '\0';
+                view = out;
+            }
+            out[i + 1] = '\n';
+            out[i + 2] = ' ';
+            i += 2;
+            continue;
+        }
+        int open = -1;
+        if (view[i] == 't' && i + 6 <= len && memcmp(view + i, "throws", 6) == 0 &&
+            (i == 0 || !swift_word_char(view[i - 1])) && i + 6 < len && view[i + 6] == '(') {
+            open = i + 6;
+        } else if (view[i] == '@' && i + 1 < len &&
+                   (isalpha((unsigned char)view[i + 1]) || view[i + 1] == '_')) {
+            int j = i + 1;
+            while (j < len && (swift_word_char(view[j]) || view[j] == '.')) {
+                j++;
+            }
+            if (j + 1 < len && view[j] == '(' && view[j + 1] == ')') {
+                open = j;
+            }
+        }
+        if (open < 0) {
+            continue;
+        }
+        int close = open + 1;
+        while (close < len && view[close] != ')' && view[close] != '(' && view[close] != '\n') {
+            close++;
+        }
+        if (close >= len || view[close] != ')') {
+            continue;
+        }
+        if (!out) {
+            out = (char *)cbm_arena_alloc(a, (size_t)len + 1);
+            if (!out) {
+                return view;
+            }
+            memcpy(out, view, (size_t)len);
+            out[len] = '\0';
+            view = out;
+        }
+        memset(out + open, ' ', (size_t)(close - open + 1));
+        i = close;
+    }
+    return view;
+}
+
 static TSTree *swift_retry_conditional_parse(CBMArena *a, TSParser *parser, TSTree *tree,
                                              CBMLanguage language, const char *source,
                                              int source_len, TSParseOptions opts) {
@@ -3604,6 +3674,7 @@ static TSTree *swift_retry_conditional_parse(CBMArena *a, TSParser *parser, TSTr
     }
     const char *masked =
         swift_mask_conditional_directives(a, ts_tree_root_node(tree), source, source_len);
+    masked = swift_mask_modern(a, masked, source_len);
     if (masked == source) {
         return tree;
     }
