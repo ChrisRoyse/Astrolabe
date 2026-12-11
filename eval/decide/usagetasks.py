@@ -38,18 +38,20 @@ JOBS = {
 def is_test(path):
     p = path.lower()
     stem = p.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    return any(c in TESTDIRS for c in p.split("/")) or stem.startswith("test_") or stem.endswith(("_test", ".test", ".spec", "_spec", "tests", "test"))
+    # `.t`: Perl's test files (`t/*.t`); counted as product code until 2026-12-11, which scored
+    # mojo's count task against a key with 0 test uses (round 5 of the fast loop).
+    return any(c in TESTDIRS for c in p.split("/")) or p.endswith(".t") or stem.startswith("test_") or stem.endswith(("_test", ".test", ".spec", "_spec", "tests", "test"))
 
 
-def picks(db):
+def picks(db, min_len=3, quantiles=(0.25, 0.5, 0.75, 0.95)):
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     rel = "CALLS" if c.execute("select 1 from edges where type = 'CALLS' limit 1").fetchone() else "USAGE"
     rows = c.execute(
         f"""select n.id, n.name, n.file_path, n.start_line, count(distinct e.source_id) k
             from nodes n join edges e on e.target_id = n.id and e.type = '{rel}'
-            where n.label in ('Function', 'Method') and length(n.name) > 2
+            where n.label in ('Function', 'Method') and length(n.name) >= ?
               and (select count(*) from nodes m where m.project = n.project and m.name = n.name and m.label in ('Function', 'Method')) = 1
-            group by n.id having k >= 3 order by k, n.id"""
+            group by n.id having k >= 3 order by k, n.id""", (min_len,)
     ).fetchall()
     out = []
     for nid, name, file, line, k in rows:
@@ -60,7 +62,7 @@ def picks(db):
         if len(folders) >= 2:
             out.append((nid, name, file, line, k))
     chosen = []
-    for q in (0.25, 0.5, 0.75, 0.95):
+    for q in quantiles:
         if out:
             cand = out[min(int(q * len(out)), len(out) - 1)]
             if cand not in chosen:
