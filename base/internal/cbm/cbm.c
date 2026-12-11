@@ -3564,8 +3564,37 @@ static const char *groovy_type_untyped_methods(CBMArena *a, const char *source, 
     return out ? out : view;
 }
 
+/* The lines doc comments swallow: tree-sitter-groovy can run a groovy_doc
+ * past its own closing star-slash (`{@link #x}` in a one-line doc), on to a
+ * later comment's closing, taking every member between as comment text
+ * (nextflow TaskConfig.groovy: one doc spans lines 52 to 774). Those lines
+ * are not error nodes, so the error count misses them: counted here from the
+ * line of the first closing inside the node to the node's last line. */
+static uint64_t groovy_doc_overrun_lines(TSNode node, const char *source) {
+    if (strcmp(ts_node_type(node), "groovy_doc") == 0) {
+        uint32_t s = ts_node_start_byte(node);
+        uint32_t e = ts_node_end_byte(node);
+        for (uint32_t i = s + 3; i + 3 < e; i++) {
+            if (source[i] == '*' && source[i + 1] == '/') {
+                uint32_t line = ts_node_start_point(node).row;
+                for (uint32_t j = s; j < i; j++) {
+                    line += source[j] == '\n';
+                }
+                return ts_node_end_point(node).row - line;
+            }
+        }
+        return 0;
+    }
+    uint64_t n = 0;
+    uint32_t count = ts_node_child_count(node);
+    for (uint32_t i = 0; i < count; i++) {
+        n += groovy_doc_overrun_lines(ts_node_child(node, i), source);
+    }
+    return n;
+}
+
 /* The Groovy view's parse. Doc comments are masked only when the first parse
- * has errors, and that view is kept only when it reads more of the file. An
+ * has errors or a doc comment runs past its end, and that view is kept only when it reads more of the file. An
  * untyped method can also parse without any error as something else (nextflow
  * KeyPair.groovy `static private safeStr(key)`), so `def` is written in
  * whenever such a line exists, and that view is kept when it reads no less. */
@@ -3575,8 +3604,9 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     if (!tree || language != CBM_LANG_GROOVY) {
         return tree;
     }
+    uint64_t overrun = groovy_doc_overrun_lines(ts_tree_root_node(tree), source);
     bool had_error = ts_node_has_error(ts_tree_root_node(tree));
-    const char *masked = had_error ? groovy_mask_doc_comments(a, source, source_len) : source;
+    const char *masked = had_error || overrun ? groovy_mask_doc_comments(a, source, source_len) : source;
     bool typed = false;
     const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
     if (view == source) {
@@ -3585,7 +3615,7 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     ts_parser_reset(parser);
     TSTree *retry = cbm_parse_source(parser, view, (uint32_t)source_len, opts);
     uint64_t retry_lines = retry ? groovy_error_lines(retry, view, source_len) : 0;
-    uint64_t first_lines = groovy_error_lines(tree, source, source_len);
+    uint64_t first_lines = groovy_error_lines(tree, source, source_len) + overrun;
     if (retry && (retry_lines < first_lines || (typed && retry_lines == first_lines))) {
         ts_tree_delete(tree);
         return retry;
