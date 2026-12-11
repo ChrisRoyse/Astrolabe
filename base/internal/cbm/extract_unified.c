@@ -1505,6 +1505,9 @@ static const char *compute_class_qn(CBMExtractCtx *ctx, TSNode node, const WalkS
         name_node = cbm_ocaml_module_binding_name(ctx->language, node);
     }
     if (ts_node_is_null(name_node)) {
+        name_node = cbm_zig_container_name(ctx->language, node);
+    }
+    if (ts_node_is_null(name_node)) {
         return NULL;
     }
 

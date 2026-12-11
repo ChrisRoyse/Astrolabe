@@ -8735,7 +8735,8 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
         (ctx->language == CBM_LANG_CPP || ctx->language == CBM_LANG_CUDA ||
          ctx->language == CBM_LANG_TYPESCRIPT || ctx->language == CBM_LANG_TSX ||
          ctx->language == CBM_LANG_ARKTS || ctx->language == CBM_LANG_NIX ||
-         ctx->language == CBM_LANG_PYTHON || ctx->language == CBM_LANG_OCAML)) {
+         ctx->language == CBM_LANG_PYTHON || ctx->language == CBM_LANG_OCAML ||
+         ctx->language == CBM_LANG_ZIG)) {
         def.qualified_name = cbm_arena_sprintf(a, "%s.%s", ctx->enclosing_class_qn, qn_name);
     }
     def.label = "Function";
@@ -14122,6 +14123,14 @@ static void extract_variables(CBMExtractCtx *ctx, TSNode root, const CBMLangSpec
             TSNode child = ts_tree_cursor_current_node(&cursor);
 
             if (cbm_kind_in_set(child, spec->variable_node_types)) {
+                /* Zig `const Name = struct {...}`: the Class def stands for it. A
+                 * Variable of the same QN merged with the Class and took its label. */
+                if (ctx->language == CBM_LANG_ZIG &&
+                    (!ts_node_is_null(cbm_find_child_by_kind(child, "struct_declaration")) ||
+                     !ts_node_is_null(cbm_find_child_by_kind(child, "enum_declaration")) ||
+                     !ts_node_is_null(cbm_find_child_by_kind(child, "union_declaration")))) {
+                    continue;
+                }
                 extract_var_names(ctx, child, spec);
                 continue;
             }
@@ -15453,6 +15462,9 @@ static const char *compute_class_qn(CBMExtractCtx *ctx, TSNode node, const char 
     }
     if (ts_node_is_null(name_node)) {
         name_node = cbm_ocaml_module_binding_name(ctx->language, node);
+    }
+    if (ts_node_is_null(name_node)) {
+        name_node = cbm_zig_container_name(ctx->language, node);
     }
     if (!ts_node_is_null(name_node)) {
         char *cname = cbm_node_text(ctx->arena, name_node, ctx->source);

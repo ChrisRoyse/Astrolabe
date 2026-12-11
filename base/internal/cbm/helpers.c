@@ -925,6 +925,17 @@ TSNode cbm_ocaml_module_binding_name(CBMLanguage lang, TSNode node) {
     return cbm_find_child_by_kind(node, "module_name");
 }
 
+TSNode cbm_zig_container_name(CBMLanguage lang, TSNode node) {
+    if (lang != CBM_LANG_ZIG) {
+        return (TSNode){0};
+    }
+    TSNode parent = ts_node_parent(node);
+    if (ts_node_is_null(parent) || strcmp(ts_node_type(parent), "variable_declaration") != 0) {
+        return (TSNode){0};
+    }
+    return cbm_find_child_by_kind(parent, "identifier");
+}
+
 /* Free the calling thread's node-type bitset cache (the calloc'd `bits` arrays
  * that cbm_kind_in_set builds lazily). The cache is thread-local, so each worker
  * thread and the main thread must call this at teardown (worker exit / process

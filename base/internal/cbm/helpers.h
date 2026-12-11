@@ -296,6 +296,10 @@ bool cbm_is_call_site(CBMLanguage lang, TSNode node, const char **call_types);
 bool cbm_is_namespace_scope_kind(CBMLanguage lang, const char *kind);
 /* OCaml module_binding: its module_name child (null node otherwise). */
 TSNode cbm_ocaml_module_binding_name(CBMLanguage lang, TSNode node);
+/* Zig `const Name = struct/enum/union {...}`: the declaring variable's identifier
+ * (null node otherwise). Names the container scope on the definition side and
+ * the call-scope side alike. */
+TSNode cbm_zig_container_name(CBMLanguage lang, TSNode node);
 
 // Free the calling thread's cbm_kind_in_set bitset cache (call at thread/process
 // teardown so the thread-local cache is not reported as a leak).
