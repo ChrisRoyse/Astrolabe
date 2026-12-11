@@ -2545,7 +2545,11 @@ static cbm_resolution_t resolve_same_module(const cbm_registry_t *r, const char 
             return (cbm_resolution_t){stored_key, "same_module", CONF_SAME_MODULE, REG_RESOLVED};
     }
     stored_key = same_module_candidate(r, module_qn, scope_len, callee_name);
-    if (!stored_key && lang == CBM_LANG_ZIG && suffix && suffix[0])
+    /* Kotlin: nested classes and objects are scopes in the QN too (`object
+     * Data { object YTable }` is module.Data.YTable), and `Data.YTable` or a
+     * bare `YTable` written in the same file names that one def when it is the
+     * only one ending so. */
+    if (!stored_key && ((lang == CBM_LANG_ZIG && suffix && suffix[0]) || lang == CBM_LANG_KOTLIN))
         stored_key = zig_nested_candidate(r, module_qn, scope_len, callee_name);
     if (!stored_key && suffix && suffix[0])
         stored_key = same_module_candidate(r, module_qn, scope_len, suffix);
@@ -5473,6 +5477,17 @@ cbm_resolution_t cbm_registry_resolve_ref(const cbm_registry_t *r, const char *r
                                           const char **import_map_vals, int import_map_count,
                                           CBMLanguage lang, bool caller_test) {
     size_t scope_len = lang_scope_len(module_qn, lang);
+    /* Kotlin: a reference to a nested class or object (`Data.YTable`, or a
+     * bare `YTable` beside it) names the one def of the module ending so, at
+     * same-module rank, before any guess across files. The scoped resolver
+     * below is asked without a language, so its own Kotlin step never runs. */
+    if (lang == CBM_LANG_KOTLIN && ref_name && module_qn &&
+        !same_module_candidate(r, module_qn, scope_len, ref_name)) {
+        const char *nested = zig_nested_candidate(r, module_qn, scope_len, ref_name);
+        if (nested) {
+            return (cbm_resolution_t){nested, "same_module", CONF_SAME_MODULE, REG_RESOLVED};
+        }
+    }
     cbm_resolution_t res =
         registry_resolve_scoped(r, ref_name, module_qn, import_map_keys, import_map_vals,
                                 import_map_count, scope_len, false, CBM_LANG_COUNT, caller_test);

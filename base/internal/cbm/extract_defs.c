@@ -15485,7 +15485,12 @@ static const char *compute_class_qn(CBMExtractCtx *ctx, TSNode node, const char 
     if (ts_node_is_null(name_node)) {
         name_node = cbm_dart_mixin_name(ctx->language, node);
     }
-    if (ts_node_is_null(name_node) && ctx->language == CBM_LANG_SWIFT) {
+    /* Kotlin as Swift: the name is a type_identifier child (extract_class_def
+     * reads it so; the call side's compute_class_qn in extract_unified.c too).
+     * Without it a nested class was not a scope: `Outer.Inner` was minted as
+     * `Inner`, and a call in its methods named a scope no node carries. */
+    if (ts_node_is_null(name_node) &&
+        (ctx->language == CBM_LANG_SWIFT || ctx->language == CBM_LANG_KOTLIN)) {
         name_node = cbm_find_child_by_kind(node, "type_identifier");
     }
     if (ts_node_is_null(name_node) && ctx->language == CBM_LANG_OBJECTSCRIPT_UDL) {
