@@ -313,7 +313,9 @@ fn code_word(tok: &str) -> Option<String> {
     let dotted = w.contains('.') && w.split('.').all(|p| !p.is_empty() && p.chars().all(ident));
     // A kebab-case name (`cluster-announce-hostname`, `--dry-run`): config keys, flags, CSS names.
     let kebab = w.split('-').count() > 1 && w.split('-').all(|p| !p.is_empty() && p.chars().all(ident));
-    (called || w.contains('_') || w.contains("::") || dotted || humps || kebab).then_some(w)
+    // An all-capitals word (`VSETATTR`, `EEXIST`): a command, constant or macro name.
+    let caps = w.chars().filter(|c| c.is_alphabetic()).count() >= 3 && w.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+    (called || w.contains('_') || w.contains("::") || dotted || humps || kebab || caps).then_some(w)
 }
 
 /// The spellings of `name` that differ from it only in ASCII case, as whole words, in the files
