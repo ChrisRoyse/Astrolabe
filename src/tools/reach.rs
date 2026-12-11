@@ -90,8 +90,19 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
         let lines = found.iter().map(|(d, n, _)| format!("{d} {} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, atom::rid(n.id))).collect();
         return Ok((lines, items, lead));
     }
+    let tested = found.iter().any(|(_, nb, _)| nb.in_tests());
     let rows: Vec<shape::Row> = found.into_iter().map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id), leads: stops.get(&nb.id).copied().unwrap_or(0), via: (from != a.id).then_some(from), depth, nb }).collect();
-    Ok((shape::reaching(p, a, &rows, &noun(types), true), items, lead))
+    let mut lines = shape::reaching(p, a, &rows, &noun(types), true);
+    // #1185 p3r14/p4r9: with "0 tests" and nothing more, agents spent 10 to 20 calls hunting
+    // tests by hand. Say how far the "none" holds, and what settles the rest.
+    if !tested && types.contains(&"CALLS") {
+        lines.push(if guess {
+            format!("tests: none on the walk over every recorded call, name-matched too, to its end; {}", outside(p).trim().trim_start_matches("and "))
+        } else {
+            format!("tests: none on this walk (past the direct callers, resolver-backed edges only); impact atoms={} walks every recorded call and says where tests sit", atom::rid(a.id))
+        });
+    }
+    Ok((lines, items, lead))
 }
 
 /// For `impact` (#1185 p4r2: agents spent 15 to 30 calls on tests the answer did not settle): walk
