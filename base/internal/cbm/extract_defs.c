@@ -13511,7 +13511,17 @@ static void extract_vars_jvm(CBMExtractCtx *ctx, TSNode node, CBMArena *a) {
             name_node = cbm_find_child_by_kind(node, "identifier");
         }
         if (!ts_node_is_null(name_node)) {
+            int before = ctx->result->defs.count;
             push_var_def(ctx, cbm_node_text(a, name_node, ctx->source), node);
+            /* A class field keeps its declared type (`private TaskMonitor
+             * monitor`), as Java fields do, so a call on it can be bound by
+             * that type (registry.c cbm_registry_param_type_pick). */
+            TSNode type_node = ts_node_child_by_field_name(node, TS_FIELD("type"));
+            if (ctx->var_parent_class && ctx->result->defs.count == before + 1 &&
+                !ts_node_is_null(type_node)) {
+                ctx->result->defs.items[before].return_type =
+                    cbm_node_text(a, type_node, ctx->source);
+            }
         }
         break;
     }

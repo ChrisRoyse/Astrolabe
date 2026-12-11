@@ -6023,9 +6023,68 @@ static bool ptp_visible(const char *cand, const char *type, size_t tlen, const c
     return dots == 2;
 }
 
+/* The method `method` on a visible type of simple name `type` (tlen bytes). */
+static bool ptp_pick(const cbm_registry_t *r, const char *method, const char *type, size_t tlen,
+                     const char *module_qn, const CBMImport *imps, int imp_count,
+                     const char *strategy, cbm_resolution_t *res) {
+    const char **cands = NULL;
+    int n = 0;
+    cbm_registry_find_by_name(r, method, &cands, &n);
+    for (int i = 0; i < n; i++) {
+        if (ptp_owner_is(cands[i], type, tlen) &&
+            ptp_visible(cands[i], type, tlen, module_qn, imps, imp_count)) {
+            res->qualified_name = cands[i];
+            res->strategy = strategy;
+            res->confidence = 0.8;
+            res->candidate_count = n;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A receiver that is no parameter may be a field of the caller's own class,
+ * declared in this file with a type (`private TaskMonitor monitor` ...
+ * `monitor.start()`, nextflow Executor.init). Its type decides as a
+ * parameter's does. */
+static bool ptp_field(const cbm_registry_t *r, const char *recv, size_t rl, const char *method,
+                      const char *source_props, const CBMDefinition *defs, int ndefs,
+                      const char *module_qn, const CBMImport *imps, int imp_count,
+                      cbm_resolution_t *res) {
+    const char *pc = source_props ? strstr(source_props, "\"parent_class\":\"") : NULL;
+    if (!pc || !defs) {
+        return false;
+    }
+    pc += 16;
+    const char *pe = strchr(pc, '"');
+    if (!pe) {
+        return false;
+    }
+    for (int i = 0; i < ndefs; i++) {
+        const CBMDefinition *d = &defs[i];
+        if (!d->label || strcmp(d->label, "Variable") != 0 || !d->name || !d->parent_class ||
+            !d->return_type || strlen(d->name) != rl || strncmp(d->name, recv, rl) != 0 ||
+            strlen(d->parent_class) != (size_t)(pe - pc) ||
+            strncmp(d->parent_class, pc, (size_t)(pe - pc)) != 0) {
+            continue;
+        }
+        const char *t = d->return_type;
+        size_t tl = 0;
+        while (ptp_word(t[tl])) {
+            tl++;
+        }
+        if (tl == 0 || !isupper((unsigned char)t[0])) {
+            return false;
+        }
+        return ptp_pick(r, method, t, tl, module_qn, imps, imp_count, "field_type", res);
+    }
+    return false;
+}
+
 bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, const char *callee,
                                   const char *source_props, const char *module_qn,
-                                  const CBMImport *imps, int imp_count, cbm_resolution_t *res) {
+                                  const CBMImport *imps, int imp_count, const CBMDefinition *defs,
+                                  int ndefs, cbm_resolution_t *res) {
     if (lang != CBM_LANG_GROOVY || !r || !callee || !source_props || !res) {
         return false;
     }
@@ -6038,14 +6097,12 @@ bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, con
         return false;
     }
     const char *sig = strstr(source_props, "\"signature\":\"");
-    if (!sig) {
-        return false;
+    const char *end = sig ? strchr(sig + 13, '"') : NULL;
+    if (!end) {
+        return ptp_field(r, callee, rl, dot + 1, source_props, defs, ndefs, module_qn, imps,
+                         imp_count, res);
     }
     sig += 13;
-    const char *end = strchr(sig, '"');
-    if (!end) {
-        return false;
-    }
     for (const char *p = sig; p + rl <= end; p++) {
         if (strncmp(p, callee, rl) != 0 || (p > sig && ptp_word(p[-1])) ||
             (p + rl < end && ptp_word(p[rl]))) {
@@ -6074,20 +6131,9 @@ bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, con
         if (tstart >= tend || !isupper((unsigned char)*tstart)) {
             return false;
         }
-        const char **cands = NULL;
-        int n = 0;
-        cbm_registry_find_by_name(r, dot + 1, &cands, &n);
-        for (int i = 0; i < n; i++) {
-            if (ptp_owner_is(cands[i], tstart, (size_t)(tend - tstart)) &&
-                ptp_visible(cands[i], tstart, (size_t)(tend - tstart), module_qn, imps, imp_count)) {
-                res->qualified_name = cands[i];
-                res->strategy = "param_type";
-                res->confidence = 0.8;
-                res->candidate_count = n;
-                return true;
-            }
-        }
-        return false;
+        return ptp_pick(r, dot + 1, tstart, (size_t)(tend - tstart), module_qn, imps, imp_count,
+                        "param_type", res);
     }
-    return false;
+    return ptp_field(r, callee, rl, dot + 1, source_props, defs, ndefs, module_qn, imps, imp_count,
+                     res);
 }
