@@ -29,7 +29,7 @@ These are product invariants. A change that breaks one is rejected whatever else
 - **Memory.** The resident server: at most 60 MB idle, 150 MB serving a query. Indexing is a burst and may use system RAM and CPU freely (the base child as it needs, enrich 1 GiB by default); fast indexing matters.
 - **GPU. This is the hard limit. Astrolabe never needs a GPU** to install, index or serve; it must run in full on a machine with none. None in the serving path. Optional training declares at most 1 GiB of VRAM and refuses if it cannot have it. The owner's local model fills the rest of the card.
 - **Twelve tools at most**, with all descriptions under 2,500 tokens.
-- **The base is used unmodified.** Never fork, vendor or patch `codebase-memory-mcp`. Read its database read-only.
+- **The base is Astrolabe's own code.** Its C source is `base/`, imported from codebase-memory-mcp 0.13.0 (MIT; its `LICENSE` and `THIRD_PARTY.md` stay with it) and no longer linked to that project. Fix a base fault there, one fix per commit, and say what the fix changed in direct counts (nodes, edges, unusable files). Build it with llvm-mingw clang: `mingw32-make -f Makefile.cbm cbm CC=clang CXX=clang++ BUILD_DIR=build/clang` in `base/`, then copy `base/build/clang/codebase-memory-mcp.exe` to the cache's `bin/`. Astrolabe reads the base's database read-only.
 - **Exact first.** Answer from recorded graph facts before any learned ranking. Learned parts must beat lexical search and exact views on held-out data before they ship.
 - **Every fact carries a receipt** (file, byte span, content hash, commit) and every answer a typed status.
 - **Meaning per token is the product.** Any change to a packet states its token cost before and after.
@@ -66,7 +66,7 @@ Before writing or extending any path that touches the graph or history:
 ## 6. Code
 
 - Rust for the binary. No async runtime. No dependency that starts threads at load.
-- No code file over 500 lines. Split it first.
+- No code file over 500 lines in Astrolabe's Rust (`src/`). Split it first. `base/` keeps its imported layout.
 - Deterministic: seeded randomness, content-addressed artifacts, stable ordering in every output.
 - Small diffs, one concern per commit, the issue number in the commit subject.
 - Commit only your own paths. Never `git add -A`.

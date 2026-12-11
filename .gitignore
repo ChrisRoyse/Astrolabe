@@ -3,3 +3,5 @@
 *.vec
 __pycache__/
 /target-*/
+/base/build/
+/base/internal/cbm/vendored/grammars/lean/parser.c
