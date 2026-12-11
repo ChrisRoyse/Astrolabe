@@ -12,7 +12,7 @@ use super::shape;
 use crate::atom::{self, Atom, Nb};
 use crate::base::adapter::Project;
 use crate::fail::Res;
-use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 /// What reaches `id` over `types`, and, going up over calls from a method that overrides
 /// another, what a resolver says calls that one (#1185 p3r7 nextflow chain: `handler.submit()` on a `TaskHandler`
@@ -62,10 +62,19 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
     let mut queue = VecDeque::from([(a.id, 0usize)]);
     let mut found: Vec<(usize, Nb, i64)> = Vec::new();
     let mut ends = HashSet::new();
+    // Where the walk past the direct callers stopped only for want of a resolver-backed caller:
+    // how many name-matched ones there are. Not an entry point (#1185 p3r12: `start` was shown
+    // as `entry` and "none linked to it" with `Executor.init` calling it by name).
+    let mut stops: HashMap<i64, usize> = HashMap::new();
     while let Some((id, d)) = queue.pop_front() {
         let nbs = callers(p, id, types, d > 0 && !guess)?;
         if nbs.is_empty() {
-            ends.insert(id);
+            let leads = if d > 0 && !guess { callers(p, id, types, false)?.len() } else { 0 };
+            if leads == 0 {
+                ends.insert(id);
+            } else {
+                stops.insert(id, leads);
+            }
         }
         for nb in nbs {
             if seen.insert(nb.id) {
@@ -81,7 +90,7 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
         let lines = found.iter().map(|(d, n, _)| format!("{d} {} {}  {}:{}  {}", arrow(n.firm), n.name, n.file, n.start, atom::rid(n.id))).collect();
         return Ok((lines, items, lead));
     }
-    let rows: Vec<shape::Row> = found.into_iter().map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id), via: (from != a.id).then_some(from), depth, nb }).collect();
+    let rows: Vec<shape::Row> = found.into_iter().map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id), leads: stops.get(&nb.id).copied().unwrap_or(0), via: (from != a.id).then_some(from), depth, nb }).collect();
     Ok((shape::reaching(p, a, &rows, &noun(types), true), items, lead))
 }
 

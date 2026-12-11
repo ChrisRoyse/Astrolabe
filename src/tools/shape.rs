@@ -23,14 +23,16 @@ pub struct Row {
     pub via: Option<i64>,
     /// Nothing reaches it in turn (an entry point), when the walk went that far.
     pub root: bool,
+    /// The walk stopped here with only name-matched callers above: how many.
+    pub leads: usize,
 }
 
 fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str, unlinked: &HashMap<String, (usize, usize)>) -> String {
     let arrow = if r.nb.firm { "->" } else { "~>" };
     let lead = if walk { format!("{}", r.depth) } else { arrow.to_string() };
     let mut s = format!("    {lead} {} :{}  {}", r.nb.name, r.nb.start, rid(r.nb.id));
-    if walk && r.root {
-        // An entry point: the chain from it down to the atom asked about.
+    if walk && (r.root || r.leads > 0) {
+        // An entry point, or where the walk stopped: the chain from it down to the atom asked about.
         let mut chain = vec![r.nb.name.clone()];
         let mut at = r.via;
         while let Some(next) = at.and_then(|id| by_id.get(&id)) {
@@ -38,6 +40,11 @@ fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str, unlink
             at = next.via;
         }
         chain.push(about.to_string());
+        if r.leads > 0 {
+            let n = r.leads;
+            s.push_str(&format!("  stops: {}  · {n} name-matched caller{} above: trace from={} direction=up", chain.join(" > "), if n == 1 { "" } else { "s" }, rid(r.nb.id)));
+            return s;
+        }
         s.push_str(&format!("  entry: {}", chain.join(" > ")));
         if let Some((lines, files)) = unlinked.get(&r.nb.name) {
             s.push_str(&format!("  · yet `.{}` is written on {lines} lines in {files} files, none linked to it in the index: locate text={}", r.nb.name, r.nb.name));
@@ -148,16 +155,18 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
     if walk {
         let roots = product.iter().filter(|r| r.root).count();
         let test_roots = tests.iter().filter(|r| r.root).count();
+        let stopped = product.iter().filter(|r| r.leads > 0).count();
+        let stops = if stopped > 0 { format!(" · the walk stopped at {stopped} more in product code whose callers are all name-matched, marked `stops`") } else { String::new() };
         out.push(format!(
-            "entry points (no recorded caller of their own): {roots} in product code, marked `entry` with the chain down to {}; {test_roots} tests",
+            "entry points (no recorded caller of their own): {roots} in product code, marked `entry` with the chain down to {}; {test_roots} tests{stops}",
             about.name
         ));
     }
     // In a walk, the product rows between the direct callers and the entry points are counted per
     // folder: each already stands, by name, in an entry point's chain, and `trace` lists them.
-    let (listed, between): (Vec<&Row>, Vec<&Row>) = product.iter().partition(|r| !walk || r.depth == 1 || r.root);
+    let (listed, between): (Vec<&Row>, Vec<&Row>) = product.iter().partition(|r| !walk || r.depth == 1 || r.root || r.leads > 0);
     if !listed.is_empty() {
-        let what = if walk { "product code: the direct callers and the entry points, by file; the number is steps from it" } else { "product code: every one, by file" };
+        let what = if walk { "product code: the direct callers, the entry points and the stops, by file; the number is steps from it" } else { "product code: every one, by file" };
         out.push(what.to_string());
         let mut by_file: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
         for r in &listed {
