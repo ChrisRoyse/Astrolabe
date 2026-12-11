@@ -424,7 +424,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
         for name in missing {
             let spellings = super::grepterms::case_variants(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f))), name);
             if !spellings.is_empty() {
-                text2 = text2.replace(name, &format!("({})", spellings.join("|")));
+                text2 = super::grepterms::replace_unquoted(&text2, name, &format!("({})", spellings.join("|")));
                 said.push(format!("no definition of `{name}`; searched as {}, which differ{} only in case", spellings.iter().map(|w| format!("`{w}`")).collect::<Vec<_>>().join(", "), if spellings.len() == 1 { "s" } else { "" }));
             }
         }

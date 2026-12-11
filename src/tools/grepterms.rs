@@ -170,6 +170,11 @@ fn split_top(cs: &[(char, bool)]) -> Vec<Vec<(char, bool)>> {
 
 /// The terms of a text written as a grep pattern; empty when it holds none.
 pub fn terms(text: &str) -> Vec<Term> {
+    terms_with(text, true)
+}
+
+/// `quoted_whole`: a text holding a quote is one literal. Without it its words are searched too.
+fn terms_with(text: &str, quoted_whole: bool) -> Vec<Term> {
     // Characters with whether a backslash escaped them; `\s`, `\w`, `\d`, `\b` stand for a class (a gap).
     let mut cs: Vec<(char, bool)> = Vec::new();
     let mut it = text.chars().peekable();
@@ -241,9 +246,10 @@ pub fn terms(text: &str) -> Vec<Term> {
         } else if !meta && literal.chars().count() >= 2 {
             // Names written among words ("freeze() header from_maybe_shared") are searched for
             // each on its own too; a phrase of plain words (a log message) stays one phrase.
-            // A code fragment (`void f(Object a, Object b`: a comma, `;`, `=`, or brackets holding
-            // something) is one literal, as grep reads it; only words are split.
-            let fragment = literal.contains([',', ';', '=']) || literal.split('(').skip(1).any(|r| !r.starts_with(')'));
+            // A code fragment (`void f(Object a, Object b`: a comma, `;`, `=`, a quote, or brackets
+            // holding something) is one literal, as grep reads it; only words are split. A quote:
+            // `test "indexToPosition"` asks for that line, not every line naming the word.
+            let fragment = literal.contains([',', ';', '=']) || (quoted_whole && literal.contains('"')) || literal.split('(').skip(1).any(|r| !r.starts_with(')'));
             if literal.contains(char::is_whitespace) && !fragment {
                 let raw: String = alt.iter().map(|(c, _)| *c).collect();
                 for w in raw.split_whitespace().filter_map(code_word) {
@@ -279,6 +285,14 @@ pub fn terms(text: &str) -> Vec<Term> {
 /// With `nothing_found`, a phrase that occurs nowhere is a list of names only when every word in it
 /// is a name the index holds (`Lock Unlock`); prose (`extension is strongly discouraged`) is not.
 pub fn named_words(p: &crate::base::adapter::Project, text: &str, out: &mut Vec<Term>, nothing_found: bool) {
+    // A quoted text found nowhere: the names written in it are searched, each on its own.
+    if nothing_found {
+        for t in terms_with(text, false) {
+            if !out.contains(&t) {
+                out.push(t);
+            }
+        }
+    }
     let Some(phrase) = out.iter().position(|t| t.text == text.trim()) else { return };
     if out.len() < 2 && !nothing_found {
         return;
@@ -324,6 +338,19 @@ fn code_word(tok: &str) -> Option<String> {
     // An all-capitals word (`VSETATTR`, `EEXIST`): a command, constant or macro name.
     let caps = w.chars().filter(|c| c.is_alphabetic()).count() >= 3 && w.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
     (called || w.contains('_') || w.contains("::") || dotted || humps || kebab || caps).then_some(w)
+}
+
+/// `text` with `name` replaced where it stands outside double quotes: a name inside a string is
+/// text as written (`@"textDocument/codeAction"`), not a pattern to respell.
+pub fn replace_unquoted(text: &str, name: &str, with: &str) -> String {
+    let mut out = String::new();
+    for (i, part) in text.split('"').enumerate() {
+        if i > 0 {
+            out.push('"');
+        }
+        out.push_str(&if i % 2 == 0 { part.replace(name, with) } else { part.to_string() });
+    }
+    out
 }
 
 /// The spellings of `name` that differ from it only in ASCII case, as whole words, in the files
