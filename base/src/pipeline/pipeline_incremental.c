@@ -1455,6 +1455,12 @@ static void registry_visitor(const cbm_gbuf_node_t *node, void *userdata) {
      * full index extracted it with OR the test-double path rule. */
     bool is_test = cbm_node_is_test(node) || cbm_is_test_file(node->file_path, lang) ||
                    cbm_registry_test_double_path(node->file_path);
+    /* A definition only its file can name, as in the full index. */
+    if (cbm_node_props_local(node->properties_json)) {
+        cbm_registry_add_local(seed->registry, node->name, node->qualified_name, node->label, lang,
+                               is_test);
+        return;
+    }
     cbm_registry_add_lang_in_module(seed->registry, node->name, node->qualified_name, node->label,
                                     lang, prefix_len, is_test);
     if (node->properties_json) {

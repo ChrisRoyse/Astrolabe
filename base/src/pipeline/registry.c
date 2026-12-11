@@ -148,6 +148,9 @@ struct cbm_registry {
 
     /* byName: simpleName → qn_array_t* (heap-owned) */
     CBMHashTable *by_name;
+    /* Definitions only their own file can name (CBM_PROP_LOCAL), by name:
+     * read by the same-module strategies only. */
+    CBMHashTable *local_by_name;
     CBMHashTable *swift_signatures; /* borrowed exact-map keys; owned values */
     CBMHashTable *swift_overloads;  /* base callable QN -> overloads */
     swift_owners_t *swift_owners;
@@ -1718,6 +1721,7 @@ cbm_registry_t *cbm_registry_new(void) {
     }
     r->exact = cbm_ht_create(CBM_SZ_1K);
     r->by_name = cbm_ht_create(CBM_SZ_512);
+    r->local_by_name = cbm_ht_create(CBM_SZ_64);
     return r;
 }
 
@@ -1783,6 +1787,10 @@ void cbm_registry_free(cbm_registry_t *r) {
     /* by_name first: its items borrow exact's keys. */
     cbm_ht_foreach(r->by_name, free_qn_array, NULL);
     cbm_ht_free(r->by_name);
+    if (r->local_by_name) {
+        cbm_ht_foreach(r->local_by_name, free_qn_array, NULL);
+        cbm_ht_free(r->local_by_name);
+    }
     if (r->swift_signatures) {
         cbm_ht_foreach(r->swift_signatures, free_swift_signature, NULL);
         cbm_ht_free(r->swift_signatures);
@@ -1811,12 +1819,12 @@ void cbm_registry_free(cbm_registry_t *r) {
  *
  * No array dedup needed: cbm_registry_add's exact-map check guarantees the QN
  * is new, and it calls this at most once per distinct key. */
-static void index_under_name(cbm_registry_t *r, const char *key, const char *owned_qn, bool is_test,
-                             CBMLanguage lang) {
-    qn_array_t *arr = cbm_ht_get(r->by_name, key);
+static void index_under_name_in(cbm_registry_t *r, CBMHashTable *table, const char *key,
+                                const char *owned_qn, bool is_test, CBMLanguage lang) {
+    qn_array_t *arr = cbm_ht_get(table, key);
     if (!arr) {
         arr = calloc(CBM_ALLOC_ONE, sizeof(qn_array_t));
-        cbm_ht_set(r->by_name, strdup(key), arr);
+        cbm_ht_set(table, strdup(key), arr);
     }
     int before = arr->count;
     cbm_da_push(arr, (char *)owned_qn);
@@ -1851,6 +1859,11 @@ static void index_under_name(cbm_registry_t *r, const char *key, const char *own
     arr->is_test[arr->count - SKIP_ONE] = is_test ? 1 : 0;
     arr->lang[arr->count - SKIP_ONE] =
         (uint8_t)(lang >= 0 && lang < CBM_LANG_COUNT ? lang : CBM_LANG_COUNT);
+}
+
+static void index_under_name(cbm_registry_t *r, const char *key, const char *owned_qn, bool is_test,
+                             CBMLanguage lang) {
+    index_under_name_in(r, r->by_name, key, owned_qn, is_test, lang);
 }
 
 static bool registry_label_is_callable(const char *label) {
@@ -2198,6 +2211,32 @@ void cbm_registry_add_qn_only(cbm_registry_t *r, const char *qualified_name, con
     (void)registry_add_exact(r, qualified_name, label);
 }
 
+void cbm_registry_add_local(cbm_registry_t *r, const char *name, const char *qualified_name,
+                            const char *label, CBMLanguage lang, bool is_test) {
+    (void)name;
+    if (!r || !qualified_name || !label || !r->local_by_name) {
+        return;
+    }
+    const char *owned_qn = registry_add_exact(r, qualified_name, label);
+    if (owned_qn) {
+        index_under_name_in(r, r->local_by_name, simple_name(qualified_name), owned_qn, is_test,
+                            lang);
+    }
+}
+
+bool cbm_def_props_local(const char *const *extra_props) {
+    for (const char *const *kv = extra_props; kv && kv[0] && kv[SKIP_ONE]; kv += PAIR_LEN) {
+        if (strcmp(kv[0], CBM_PROP_LOCAL) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool cbm_node_props_local(const char *properties_json) {
+    return properties_json && strstr(properties_json, "\"" CBM_PROP_LOCAL "\":\"") != NULL;
+}
+
 bool cbm_def_props_generated(const char *const *extra_props) {
     for (const char *const *kv = extra_props; kv && kv[0] && kv[SKIP_ONE]; kv += PAIR_LEN) {
         if (strcmp(kv[0], CBM_PROP_GENERATED) == 0) {
@@ -2479,18 +2518,21 @@ static const char *same_module_candidate(const cbm_registry_t *r, const char *mo
         memcpy(candidate + scope_len + 1, name, name_len + 1);
         return cbm_ht_get_key(r->exact, candidate);
     }
-    qn_array_t *arr = (qn_array_t *)cbm_ht_get(r->by_name, simple_name(name));
-    if (!arr)
-        return NULL;
-    for (int i = 0; i < arr->count; i++) {
-        const char *qn = arr->items[i];
-        if (!qn)
-            continue;
-        size_t qn_len = strlen(qn);
-        if (qn_len > scope_len && qn_len - scope_len - 1 == name_len &&
-            memcmp(qn, module_qn, scope_len) == 0 && qn[scope_len] == '.' &&
-            memcmp(qn + scope_len + 1, name, name_len) == 0)
-            return qn;
+    /* The by-name table, then the local one (CBM_PROP_LOCAL): this match is
+     * inside the module, where a local definition can be named. */
+    for (int t = 0; t < PAIR_LEN; t++) {
+        CBMHashTable *table = t == 0 ? r->by_name : r->local_by_name;
+        qn_array_t *arr = table ? (qn_array_t *)cbm_ht_get(table, simple_name(name)) : NULL;
+        for (int i = 0; arr && i < arr->count; i++) {
+            const char *qn = arr->items[i];
+            if (!qn)
+                continue;
+            size_t qn_len = strlen(qn);
+            if (qn_len > scope_len && qn_len - scope_len - 1 == name_len &&
+                memcmp(qn, module_qn, scope_len) == 0 && qn[scope_len] == '.' &&
+                memcmp(qn + scope_len + 1, name, name_len) == 0)
+                return qn;
+        }
     }
     return NULL;
 }
@@ -2501,22 +2543,28 @@ static const char *same_module_candidate(const cbm_registry_t *r, const char *mo
  * before the bare suffix `init`, which names a different function. */
 static const char *zig_nested_candidate(const cbm_registry_t *r, const char *module_qn,
                                         size_t scope_len, const char *callee_name) {
-    qn_array_t *arr = (qn_array_t *)cbm_ht_get(r->by_name, simple_name(callee_name));
-    if (!arr || !module_qn)
+    if (!module_qn || !callee_name)
         return NULL;
     size_t name_len = strlen(callee_name);
     const char *found = NULL;
-    for (int i = 0; i < arr->count; i++) {
-        const char *qn = arr->items[i];
-        if (!qn)
-            continue;
-        size_t qn_len = strlen(qn);
-        if (qn_len > scope_len + name_len + SKIP_ONE && memcmp(qn, module_qn, scope_len) == 0 &&
-            qn[scope_len] == '.' && qn[qn_len - name_len - SKIP_ONE] == '.' &&
-            memcmp(qn + qn_len - name_len, callee_name, name_len) == 0) {
-            if (found)
-                return NULL;
-            found = qn;
+    /* The by-name table and the local one (CBM_PROP_LOCAL): every match is
+     * inside the module, where a local definition can be named. */
+    for (int t = 0; t < PAIR_LEN; t++) {
+        CBMHashTable *table = t == 0 ? r->by_name : r->local_by_name;
+        qn_array_t *arr = table ? (qn_array_t *)cbm_ht_get(table, simple_name(callee_name)) : NULL;
+        for (int i = 0; arr && i < arr->count; i++) {
+            const char *qn = arr->items[i];
+            if (!qn)
+                continue;
+            size_t qn_len = strlen(qn);
+            if (qn_len > scope_len + name_len + SKIP_ONE &&
+                memcmp(qn, module_qn, scope_len) == 0 && qn[scope_len] == '.' &&
+                qn[qn_len - name_len - SKIP_ONE] == '.' &&
+                memcmp(qn + qn_len - name_len, callee_name, name_len) == 0) {
+                if (found)
+                    return NULL;
+                found = qn;
+            }
         }
     }
     return found;
@@ -2549,7 +2597,8 @@ static cbm_resolution_t resolve_same_module(const cbm_registry_t *r, const char 
      * Data { object YTable }` is module.Data.YTable), and `Data.YTable` or a
      * bare `YTable` written in the same file names that one def when it is the
      * only one ending so. */
-    if (!stored_key && ((lang == CBM_LANG_ZIG && suffix && suffix[0]) || lang == CBM_LANG_KOTLIN))
+    if (!stored_key && ((lang == CBM_LANG_ZIG && suffix && suffix[0]) || lang == CBM_LANG_KOTLIN ||
+                        lang == CBM_LANG_SCALA))
         stored_key = zig_nested_candidate(r, module_qn, scope_len, callee_name);
     if (!stored_key && suffix && suffix[0])
         stored_key = same_module_candidate(r, module_qn, scope_len, suffix);
@@ -5481,7 +5530,7 @@ cbm_resolution_t cbm_registry_resolve_ref(const cbm_registry_t *r, const char *r
      * bare `YTable` beside it) names the one def of the module ending so, at
      * same-module rank, before any guess across files. The scoped resolver
      * below is asked without a language, so its own Kotlin step never runs. */
-    if (lang == CBM_LANG_KOTLIN && ref_name && module_qn &&
+    if ((lang == CBM_LANG_KOTLIN || lang == CBM_LANG_SCALA) && ref_name && module_qn &&
         !same_module_candidate(r, module_qn, scope_len, ref_name)) {
         const char *nested = zig_nested_candidate(r, module_qn, scope_len, ref_name);
         if (nested) {

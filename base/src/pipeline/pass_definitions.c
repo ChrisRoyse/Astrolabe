@@ -535,6 +535,9 @@ static void process_def(cbm_pipeline_ctx_t *ctx, const CBMDefinition *def, const
     if (node_id > 0 && cbm_label_is_registry_symbol(def->label)) {
         if (cbm_def_props_generated(def->extra_props)) {
             cbm_registry_add_qn_only(ctx->registry, def->qualified_name, def->label);
+        } else if (cbm_def_props_local(def->extra_props)) {
+            cbm_registry_add_local(ctx->registry, def->name, def->qualified_name, def->label, lang,
+                                   def->is_test || cbm_is_test_file(def_rel, lang));
         } else {
             bool is_test = def->is_test || cbm_is_test_file(def_rel, lang) ||
                            cbm_registry_test_double_path(def_rel);

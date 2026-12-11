@@ -1848,6 +1848,10 @@ static int register_and_link_def(cbm_pipeline_ctx_t *ctx, const CBMDefinition *d
     if (cbm_label_is_registry_symbol(def->label)) {
         if (cbm_def_props_generated(def->extra_props)) {
             cbm_registry_add_qn_only(ctx->registry, def->qualified_name, def->label);
+        } else if (cbm_def_props_local(def->extra_props)) {
+            const char *def_rel = def->file_path ? def->file_path : rel;
+            cbm_registry_add_local(ctx->registry, def->name, def->qualified_name, def->label, lang,
+                                   def->is_test || cbm_is_test_file(def_rel, lang));
         } else {
             const char *def_rel = def->file_path ? def->file_path : rel;
             bool is_test = def->is_test || cbm_is_test_file(def_rel, lang) ||

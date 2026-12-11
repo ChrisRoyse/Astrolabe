@@ -8736,7 +8736,8 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
          ctx->language == CBM_LANG_TYPESCRIPT || ctx->language == CBM_LANG_TSX ||
          ctx->language == CBM_LANG_ARKTS || ctx->language == CBM_LANG_NIX ||
          ctx->language == CBM_LANG_PYTHON || ctx->language == CBM_LANG_OCAML ||
-         ctx->language == CBM_LANG_ZIG || ctx->language == CBM_LANG_SCALA)) {
+         ctx->language == CBM_LANG_ZIG || ctx->language == CBM_LANG_SCALA ||
+         ctx->language == CBM_LANG_KOTLIN)) {
         def.qualified_name = cbm_arena_sprintf(a, "%s.%s", ctx->enclosing_class_qn, qn_name);
     }
     def.label = "Function";
@@ -8982,6 +8983,36 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
             kv[PAIR_LEN] = NULL;
         }
         def.extra_props = kv;
+    }
+
+    /* Kotlin and Scala: a function whose nearest scope is not a class body or
+     * the file (a body, a block, an anonymous object) is local to its file. */
+    if ((ctx->language == CBM_LANG_KOTLIN || ctx->language == CBM_LANG_SCALA) &&
+        !def.extra_props) {
+        const CBMLangSpec *lspec = cbm_lang_spec(ctx->language);
+        bool local = false;
+        for (TSNode p = ts_node_parent(node); !ts_node_is_null(p); p = ts_node_parent(p)) {
+            const char *pk = ts_node_type(p);
+            if ((lspec && cbm_kind_in_set(p, lspec->class_node_types)) ||
+                strcmp(pk, "source_file") == 0 || strcmp(pk, "compilation_unit") == 0) {
+                break;
+            }
+            if (strcmp(pk, "class_body") == 0 || strcmp(pk, "template_body") == 0 ||
+                strcmp(pk, "enum_class_body") == 0) {
+                continue;
+            }
+            local = true;
+            break;
+        }
+        if (local) {
+            const char **kv = (const char **)cbm_arena_alloc(a, CBM_SZ_3 * sizeof(char *));
+            if (kv) {
+                kv[0] = CBM_PROP_LOCAL;
+                kv[SKIP_ONE] = "body";
+                kv[PAIR_LEN] = NULL;
+            }
+            def.extra_props = kv;
+        }
     }
 
     if (configured) {
@@ -15641,7 +15672,7 @@ static void py_push_def_body(wd_stack_t *s, TSNode def_node, const char *def_qn)
     }
 }
 
-/* Scala: a member's body holds definitions too: a local `def` in a method or in
+/* Scala and Kotlin: a member's body holds definitions too: a local `def` in a method or in
  * a `val` initializer (`val tests = Tests { def helper ... }`), and the methods
  * of an anonymous class (`new Visitor { def visitValue ... }`). Methods are
  * extracted by extract_class_methods, so only each method's body is walked; any
@@ -15658,14 +15689,25 @@ static void scala_push_member_bodies(CBMExtractCtx *ctx, TSNode class_node, cons
     for (int i = (int)ts_node_named_child_count(body) - SKIP_CHAR; i >= 0; i--) {
         TSNode m = ts_node_named_child(body, (uint32_t)i);
         const char *mk = ts_node_type(m);
-        if (cbm_kind_in_set(m, spec->class_node_types) || strcmp(mk, "function_declaration") == 0 ||
+        /* Scala's function_declaration is an abstract member, with no body. */
+        if (cbm_kind_in_set(m, spec->class_node_types) ||
+            (ctx->language == CBM_LANG_SCALA && strcmp(mk, "function_declaration") == 0) ||
             strcmp(mk, "comment") == 0 || strcmp(mk, "block_comment") == 0) {
             continue;
         }
-        if (strcmp(mk, "function_definition") == 0) {
+        if (ctx->language == CBM_LANG_SCALA && strcmp(mk, "function_definition") == 0) {
             TSNode fb = ts_node_child_by_field_name(m, TS_FIELD("body"));
             if (!ts_node_is_null(fb)) {
                 wd_push(s, fb, class_qn);
+            }
+            continue;
+        }
+        /* Kotlin: a method or secondary constructor has no `body` field; its
+         * children are walked instead of the node (parameters and modifiers
+         * hold no definition). */
+        if (ctx->language == CBM_LANG_KOTLIN && cbm_kind_in_set(m, spec->function_node_types)) {
+            for (int j = (int)ts_node_child_count(m) - SKIP_CHAR; j >= 0; j--) {
+                wd_push(s, ts_node_child(m, (uint32_t)j), class_qn);
             }
             continue;
         }
@@ -16275,7 +16317,8 @@ static void walk_defs(CBMExtractCtx *ctx, TSNode root, const CBMLangSpec *spec, 
                     (ctx->language == CBM_LANG_WOLFRAM || ctx->language == CBM_LANG_TYPESCRIPT ||
                      ctx->language == CBM_LANG_JAVASCRIPT || ctx->language == CBM_LANG_TSX ||
                      ctx->language == CBM_LANG_ARKTS || ctx->language == CBM_LANG_ADA ||
-                     ctx->language == CBM_LANG_NIX || ctx->language == CBM_LANG_SCALA);
+                     ctx->language == CBM_LANG_NIX || ctx->language == CBM_LANG_SCALA ||
+                     ctx->language == CBM_LANG_KOTLIN);
                 if (!descend_into_func) {
                     continue;
                 }
@@ -16315,7 +16358,8 @@ static void walk_defs(CBMExtractCtx *ctx, TSNode root, const CBMLangSpec *spec, 
             if (ctx->language == CBM_LANG_PYTHON && new_enclosing != frame.enclosing_class_qn) {
                 py_push_method_bodies(ctx, node, new_enclosing, &s);
             }
-            if (ctx->language == CBM_LANG_SCALA && new_enclosing) {
+            if ((ctx->language == CBM_LANG_SCALA || ctx->language == CBM_LANG_KOTLIN) &&
+                new_enclosing) {
                 scala_push_member_bodies(ctx, node, new_enclosing, spec, &s);
             }
             continue;

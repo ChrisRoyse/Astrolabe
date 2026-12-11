@@ -399,6 +399,13 @@ typedef struct CBMDefTypeFacts {
  * it (pipeline.h cbm_def_props_generated). */
 #define CBM_PROP_GENERATED "generated"
 
+/* extra_props key of a definition only its own file can name: a Kotlin or
+ * Scala function local to a body (a `fun` in a method, a `def` in a block) or
+ * a method of an anonymous object. The pipeline registers it for same-module
+ * lookups only, so no guess from another file lands on it
+ * (pipeline.h cbm_def_props_local). */
+#define CBM_PROP_LOCAL "local"
+
 /* Argument captured from a call expression */
 typedef struct {
     const char *expr;      // raw expression text ("payload.info", "MY_URL", "'hello'")

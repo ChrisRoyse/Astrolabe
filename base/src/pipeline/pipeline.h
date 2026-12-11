@@ -358,6 +358,14 @@ bool cbm_def_props_generated(const char *const *extra_props);
  * string property. Pure; unit-tested in test_registry.c. */
 bool cbm_node_props_generated(const char *properties_json);
 
+/* A definition only its own file can name (cbm.h CBM_PROP_LOCAL): it is
+ * registered by qualified name, and by name in a table only the same-module
+ * strategies read. The definition and stored-node forms, as above. */
+bool cbm_def_props_local(const char *const *extra_props);
+bool cbm_node_props_local(const char *properties_json);
+void cbm_registry_add_local(cbm_registry_t *r, const char *name, const char *qualified_name,
+                            const char *label, CBMLanguage lang, bool is_test);
+
 /* True when code in `caller` can call a symbol defined in `target` by bare
  * name: same language, same interop family (JS/TS + script hosts, C/C++/CUDA/
  * ObjC, JVM, .NET, ...; the table lives in registry.c), or Swift with the C
