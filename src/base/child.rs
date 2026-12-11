@@ -205,7 +205,11 @@ fn run_index(repo: &Path, name: Option<&str>, files: u64, declared_mb: u64, lock
     // binary built keeps that binary's extraction through a re-index (0.13.0 over 0.12.1 kept
     // every fused Go method). Such a project is deleted first and parsed whole.
     let build = base_build()?;
+    // Held until this function returns: while it exists, a call that finds no project for this
+    // root waits for the rebuild instead of answering project_unknown (`super::rebuilding`).
+    let mut _mark = None;
     if paths::base_store()?.join(format!("{name}.db")).is_file() && built_by(&name).as_deref() != Some(build.as_str()) {
+        _mark = Some(Mark::new(&name, repo)?);
         let mut c = command()?;
         c.args(["cli", "--quiet", "delete_project", "--project", &name]);
         let _ = run(c, "run the base to delete a project another base built")?;
@@ -242,6 +246,25 @@ fn run_index(repo: &Path, name: Option<&str>, files: u64, declared_mb: u64, lock
 }
 
 const BUILT_BY: &str = "astrolabe.base_build";
+
+/// `_rebuild-<name>.root` in the base store, holding the repository root, while a project is
+/// deleted and indexed again for a new base build (#1185 p3r2: 13 calls in 3 benchmark sessions
+/// got project_unknown while another session's first call rebuilt the project).
+struct Mark(std::path::PathBuf);
+
+impl Mark {
+    fn new(name: &str, repo: &Path) -> Res<Mark> {
+        let path = paths::base_store()?.join(format!("_rebuild-{name}.root"));
+        std::fs::write(&path, repo.to_string_lossy().as_bytes()).map_err(|e| io("cache_unwritable", "write the rebuild mark", e, "check ASTROLABE_HOME"))?;
+        Ok(Mark(path))
+    }
+}
+
+impl Drop for Mark {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
 
 /// The base binary as it is now: version, size and modification time of the file.
 fn base_build() -> Res<String> {

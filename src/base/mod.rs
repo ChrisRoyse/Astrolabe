@@ -77,10 +77,48 @@ fn containing(names: &[String], dir: &Path) -> Res<Option<Project>> {
     }
 }
 
-/// Opens the named project, or the one whose root contains the working directory. A `project`
-/// that is not a name is read as a path (the project whose root is it or holds it), then as the
-/// last part of exactly one project's root or name (`gin` for `corpus-gin`).
+/// Opens the named project, or the one whose root contains the working directory. A project
+/// being rebuilt for a new base build (deleted, then indexed again) is waited for, as a query waits
+/// for an index job, instead of being reported unknown.
 pub fn resolve(name: Option<&str>) -> Res<Project> {
+    match resolve_now(name) {
+        Err(f) if f.code == "project_unknown" && rebuilding(name)? => {
+            drop(crate::lease::admit_waiting(64, paths::base_index_max_mb(), 120)?);
+            resolve_now(name)
+        }
+        other => other,
+    }
+}
+
+/// Whether a rebuild mark (`child::Mark`) names this project, or a root that holds the path given
+/// or the working directory.
+fn rebuilding(name: Option<&str>) -> Res<bool> {
+    let n = name.map(str::trim).filter(|n| !n.is_empty());
+    let here = match n {
+        Some(n) if n.contains(['/', '\\']) || Path::new(n).is_dir() => Some(PathBuf::from(n)),
+        Some(_) => None,
+        None => std::env::current_dir().ok(),
+    };
+    let Ok(rd) = std::fs::read_dir(paths::base_store()?) else { return Ok(false) };
+    for ent in rd.flatten() {
+        let f = ent.file_name().to_string_lossy().to_string();
+        let Some(mark) = f.strip_prefix("_rebuild-").and_then(|m| m.strip_suffix(".root")) else { continue };
+        let root = norm(Path::new(&std::fs::read_to_string(ent.path()).unwrap_or_default()));
+        let holds = here.as_ref().is_some_and(|h| {
+            let h = norm(h);
+            h == root || h.starts_with(&format!("{root}/"))
+        });
+        if holds || n == Some(mark) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The lookup itself: a `project` that is not a name is read as a path (the project whose root is
+/// it or holds it), then as the last part of exactly one project's root or name (`gin` for
+/// `corpus-gin`).
+fn resolve_now(name: Option<&str>) -> Res<Project> {
     let names = project_names()?;
     let Some(n) = name.map(str::trim).filter(|n| !n.is_empty()) else {
         let cwd = std::env::current_dir().map_err(|e| io("no_cwd", "read the working directory", e, "pass `project`"))?;
