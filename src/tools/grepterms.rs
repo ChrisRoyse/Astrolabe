@@ -276,13 +276,17 @@ pub fn terms(text: &str) -> Vec<Term> {
 /// A text that lists names (some written as code, so `terms` split it) may also hold names spelled
 /// as plain words (`maxdownload`): each such word that the index holds as a symbol name is a term
 /// too. Whether a word is a name is read from the index, not from its spelling.
-/// With `nothing_found`, a phrase of plain words that occurs nowhere is read the same way.
+/// With `nothing_found`, a phrase that occurs nowhere is a list of names only when every word in it
+/// is a name the index holds (`Lock Unlock`); prose (`extension is strongly discouraged`) is not.
 pub fn named_words(p: &crate::base::adapter::Project, text: &str, out: &mut Vec<Term>, nothing_found: bool) {
     let Some(phrase) = out.iter().position(|t| t.text == text.trim()) else { return };
     if out.len() < 2 && !nothing_found {
         return;
     }
     let Ok(mut st) = p.con.prepare_cached("select 1 from nodes where project = ?1 and name = ?2 limit 1") else { return };
+    if out.len() < 2 && !text.split_whitespace().all(|w| w.chars().all(ident) && st.exists(rusqlite::params![&p.name, w]).unwrap_or(false)) {
+        return;
+    }
     let mut add = Vec::new();
     for w in text.split_whitespace() {
         let known = out.iter().chain(&add).any(|t: &Term| t.text == w);
