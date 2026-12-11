@@ -8962,6 +8962,22 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
         def.is_entry_point = true;
     }
 
+    /* Zig: a `test "name" { }` block is run by the test runner and never
+     * called; its name is a string. It is registered by qualified name only
+     * (CBM_PROP_GENERATED), so a call spelled like its name is not bound to it:
+     * `std.ArrayList(...)` went to `test "std.ArrayList"`, and a function's
+     * callers to a test named after it (zls: 153 CALLS edges into test blocks). */
+    if (ctx->language == CBM_LANG_ZIG && strcmp(ts_node_type(node), "test_declaration") == 0 &&
+        !def.extra_props) {
+        const char **kv = (const char **)cbm_arena_alloc(a, CBM_SZ_3 * sizeof(char *));
+        if (kv) {
+            kv[0] = CBM_PROP_GENERATED;
+            kv[SKIP_ONE] = "zig_test";
+            kv[PAIR_LEN] = NULL;
+        }
+        def.extra_props = kv;
+    }
+
     if (configured) {
         if (!def.qualified_name) {
             tdx_issue(ctx->result, CBM_TEST_EXTRACT_OOM, configured_rule.declaration,
