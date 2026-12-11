@@ -114,8 +114,17 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
     let files: std::collections::BTreeSet<&str> = rows.iter().map(|r| r.nb.file.as_str()).collect();
     let (tests, product): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|r| r.nb.in_tests());
     let firm = rows.iter().filter(|r| r.nb.firm).count();
+    // A walk counts every step; the direct callers are said apart, since a count of call
+    // sites asks for them and the walk's total mixes them with the steps further up.
+    let direct = if walk {
+        let d: Vec<&Row> = rows.iter().filter(|r| r.depth == 1).collect();
+        let dt = d.iter().filter(|r| r.nb.in_tests()).count();
+        format!(" · of them direct: {} ({} in product code, {dt} in tests)", d.len(), d.len() - dt)
+    } else {
+        String::new()
+    };
     let mut out = vec![format!(
-        "{} {noun} in {} files: {} in product code, {} in tests · {firm} resolver-backed, {} name-matched (~>)",
+        "{} {noun} in {} files: {} in product code, {} in tests{direct} · {firm} resolver-backed, {} name-matched (~>)",
         rows.len(),
         files.len(),
         product.len(),
