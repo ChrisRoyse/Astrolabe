@@ -116,7 +116,7 @@ pub fn manifest() -> Vec<Value> {
             &["from"], json!({"from": s(), "to": s(), "direction": s(), "via": s(), "depth": i(), "guess": b()})),
         tool("history", "The commits that shaped an atom: those whose hunks sat inside it first (`[in it]`), fixes and reverts ahead of the rest, then other commits to its file; files that change with it; recorded notes. Or `recall`: words, to get what earlier sessions said, ran and saw about them.",
             &[], json!({"atom": s(), "file": s(), "recall": s()})),
-        tool("impact", "Before or after a change: callers outside it, files that usually change with it and are absent, tests to run with the reason for each. Pass `diff` (unified diff text), `files` or `atoms`.",
+        tool("impact", "Before or after a change: every caller, with its call line; the tests that reach it or that none do; files that usually change with it and are absent. Pass `atoms`, `files` or `diff` (a unified diff).",
             &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}, "atoms": {"type": "array", "items": {"type": "string"}}})),
         tool("check", "After editing, before you finish: what the change leaves out. Pass `diff` (unified diff text) or `files`. Lists files that usually change with these and are absent, departures from this repository's conventions, and changed functions no test reaches, each with the count behind it.",
             &[], json!({"diff": s(), "files": {"type": "array", "items": {"type": "string"}}})),
