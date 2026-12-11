@@ -223,6 +223,15 @@ static inline bool cbm_pipeline_node_is_callable_target(const cbm_gbuf_node_t *n
            strcmp(node->label, "Constructor") == 0 || strcmp(node->label, "Class") == 0;
 }
 
+/* A Groovy method pointer (`this.&name`, `Type.&name`) is explicit callable
+ * syntax in a language with no resolver: its name-guessed callable target is
+ * kept as CALL_REFERENCE, and the edge names the guess's strategy. */
+static inline bool cbm_pipeline_groovy_method_pointer(CBMLanguage lang, const CBMUsage *usage,
+                                                      const cbm_gbuf_node_t *tgt) {
+    return lang == CBM_LANG_GROOVY && usage && usage->kind == CBM_USAGE_CALL_REFERENCE &&
+           cbm_pipeline_node_is_callable_target(tgt);
+}
+
 /* The Kotlin resolver claims a property READ on a typed receiver with an exact
  * row (lsp_kt_property_ref) so that the raw-name fallback cannot borrow a
  * same-named function. That row names a property, never a function value. Its

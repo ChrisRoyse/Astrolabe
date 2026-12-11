@@ -4495,6 +4495,11 @@ static bool is_callable_reference_value(CBMLanguage language, TSNode node) {
         // a class literal, not a reference to executable code.
         return !node_has_token(node, "class");
     }
+    /* Groovy `obj.&name` / `this.&name` is a method pointer; access_op also
+     * covers `?.`, `*.` and `.@`, so the `.&` token decides. */
+    if (language == CBM_LANG_GROOVY && strcmp(kind, "access_op") == 0) {
+        return node_has_token(node, ".&");
+    }
     return language == CBM_LANG_PHP && php_is_first_class_callable(node);
 }
 
@@ -5022,7 +5027,8 @@ static CBMInvocationDescriptor describe_callable_reference(CBMExtractCtx *ctx, T
         // method references, the final named child is the referenced method.
         descriptor.callee_expr =
             ts_node_named_child(node, node_has_token(node, "new") ? 0 : count - 1);
-    } else if (ctx->language == CBM_LANG_KOTLIN && count > 0) {
+    } else if ((ctx->language == CBM_LANG_KOTLIN || ctx->language == CBM_LANG_GROOVY) &&
+               count > 0) {
         descriptor.callee_expr = ts_node_named_child(node, count - 1);
     } else if (ctx->language == CBM_LANG_PHP) {
         descriptor.callee_expr = primary_callee_expr(node);

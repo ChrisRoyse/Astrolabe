@@ -4394,6 +4394,7 @@ static void resolve_file_usages(resolve_ctx_t *rc, resolve_worker_state_t *ws,
         bool precise_call_reference = false;
         const CBMResolvedCall *semantic_reference = NULL;
         bool property_read = false;
+        const char *pointer_strategy = NULL;
         if (cbm_pipeline_usage_semantic_reference_candidate(usage)) {
             bool allow_tail = cbm_pipeline_lsp_allow_tail_match(lang);
             semantic_reference = cbm_pipeline_find_lsp_reference_indexed_in_graph(
@@ -4486,6 +4487,11 @@ static void resolve_file_usages(resolve_ctx_t *rc, resolve_worker_state_t *ws,
             if (property_read && cbm_pipeline_node_is_callable_target(tgt)) {
                 continue;
             }
+            /* MUST match pass_usages.c. */
+            if (cbm_pipeline_groovy_method_pointer(lang, usage, tgt)) {
+                precise_call_reference = true;
+                pointer_strategy = res.strategy;
+            }
         }
         if (!tgt || src->id == tgt->id) {
             continue;
@@ -4504,7 +4510,12 @@ static void resolve_file_usages(resolve_ctx_t *rc, resolve_worker_state_t *ws,
         } else {
             char esc_ref[CBM_SZ_256]; /* sliced source text: escape quotes/newlines */
             cbm_json_escape(esc_ref, sizeof(esc_ref), usage->ref_name);
-            snprintf(uprops, sizeof(uprops), "{\"callee\":\"%s\"}", esc_ref);
+            if (pointer_strategy) {
+                snprintf(uprops, sizeof(uprops), "{\"callee\":\"%s\",\"strategy\":\"%s\"}",
+                         esc_ref, pointer_strategy);
+            } else {
+                snprintf(uprops, sizeof(uprops), "{\"callee\":\"%s\"}", esc_ref);
+            }
         }
         const char *edge_type = precise_call_reference ? "CALL_REFERENCE" : "USAGE";
         cbm_gbuf_insert_edge(ws->local_edge_buf, src->id, tgt->id, edge_type, uprops);
