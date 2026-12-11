@@ -772,6 +772,18 @@ static TSNode resolve_toplevel_arrow_name(TSNode node, const char *kind) {
     return null_node;
 }
 
+// Groovy: a function_declaration (no body) is an abstract or interface method only when
+// it sits in a class body; elsewhere it is error recovery (`def x: Integer = hello()` in a
+// script string read as a declaration of `hello`).
+static bool groovy_decl_in_class(TSNode node) {
+    TSNode body = ts_node_parent(node);
+    if (ts_node_is_null(body) || strcmp(ts_node_type(body), "closure") != 0) {
+        return false;
+    }
+    TSNode cls = ts_node_parent(body);
+    return !ts_node_is_null(cls) && strcmp(ts_node_type(cls), "class_definition") == 0;
+}
+
 // Try C/C++/CUDA/GLSL function_definition declarator name or template unwrap.
 static TSNode resolve_func_name_c_family(TSNode *node_ptr, CBMLanguage lang, const char *kind) {
     if ((lang == CBM_LANG_CPP || lang == CBM_LANG_CUDA) &&
@@ -1066,8 +1078,16 @@ TSNode cbm_resolve_func_name(TSNode node, CBMLanguage lang) {
         }
 
         /* Groovy: top-level function_definition carries the name on the `function`
-         * field (not `name`); fall back to the first `identifier` child. */
-        if (lang == CBM_LANG_GROOVY && strcmp(kind, "function_definition") == 0) {
+         * field (not `name`); fall back to the first `identifier` child. An abstract
+         * method (`abstract void submit()`, no body) is a function_declaration with
+         * the same field. */
+        if (lang == CBM_LANG_GROOVY && strcmp(kind, "function_declaration") == 0 &&
+            !groovy_decl_in_class(node)) {
+            TSNode none = {0};
+            return none;
+        }
+        if (lang == CBM_LANG_GROOVY && (strcmp(kind, "function_definition") == 0 ||
+                                        strcmp(kind, "function_declaration") == 0)) {
             TSNode fn = ts_node_child_by_field_name(node, TS_FIELD("function"));
             if (ts_node_is_null(fn)) {
                 fn = cbm_find_child_by_kind(node, "identifier");
@@ -11315,7 +11335,13 @@ static TSNode resolve_method_name(TSNode child, CBMLanguage lang) {
         return cbm_resolve_func_name(child, lang);
     }
 
-    if (lang == CBM_LANG_GROOVY && strcmp(ck, "function_definition") == 0) {
+    if (lang == CBM_LANG_GROOVY && strcmp(ck, "function_declaration") == 0 &&
+        !groovy_decl_in_class(child)) {
+        TSNode none = {0};
+        return none;
+    }
+    if (lang == CBM_LANG_GROOVY && (strcmp(ck, "function_definition") == 0 ||
+                                    strcmp(ck, "function_declaration") == 0)) {
         TSNode fn = ts_node_child_by_field_name(child, TS_FIELD("function"));
         if (!ts_node_is_null(fn)) {
             return fn;
