@@ -11738,6 +11738,20 @@ static void extract_class_methods(CBMExtractCtx *ctx, TSNode class_node, const c
             }
         }
 
+        // Crystal `private def x` / `protected def x` is a visibility_modifier
+        // holding the method_def; without this peek every such method was lost.
+        if (ctx->language == CBM_LANG_CRYSTAL &&
+            strcmp(ts_node_type(child), "visibility_modifier") == 0) {
+            uint32_t vn = ts_node_named_child_count(child);
+            for (uint32_t vi = 0; vi < vn; vi++) {
+                TSNode inner = ts_node_named_child(child, vi);
+                if (cbm_kind_in_set(inner, spec->function_node_types)) {
+                    child = inner;
+                    break;
+                }
+            }
+        }
+
         // Python wraps @classmethod / @staticmethod / @property methods in
         // a decorated_definition node. Peek through it to find the inner
         // function_definition so we still emit a Method entry.
