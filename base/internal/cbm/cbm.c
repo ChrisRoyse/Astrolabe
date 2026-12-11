@@ -3564,6 +3564,56 @@ static const char *groovy_type_untyped_methods(CBMArena *a, const char *source, 
     return out ? out : view;
 }
 
+/* Groovy: `class Session implements ISession {` with no `extends` is a syntax
+ * error to tree-sitter-groovy, and its recovery can put the interface in the
+ * class's `name` field (nextflow: 119 of 326 such classes not a node under
+ * their own name; `Cloneable` six times as a class). With `extends` the name
+ * always holds. The view writes `extends` over `implements`, padded with
+ * spaces to its length, in a class header that has no `extends`; the
+ * interface then reads as the superclass. `view` is `source` or a copy of it;
+ * returns the view and sets `rewrote`. */
+static const char *groovy_implements_as_extends(CBMArena *a, const char *source, const char *view,
+                                                int source_len, bool *rewrote) {
+    static const char kw[] = "implements";
+    const int kn = (int)sizeof(kw) - 1;
+    char *out = view == source ? NULL : (char *)view;
+    *rewrote = false;
+    for (int i = 1; i + kn < source_len; i++) {
+        if (memcmp(source + i, kw, (size_t)kn) != 0 || groovy_word_char(source[i - 1]) ||
+            groovy_word_char(source[i + kn])) {
+            continue;
+        }
+        /* The header back to the statement's start: a `class` word, no `extends`. */
+        bool cls = false;
+        bool ext = false;
+        for (int j = i - 1; j >= 0 && source[j] != '{' && source[j] != '}' && source[j] != ';'; j--) {
+            if (j > 0 && groovy_word_char(source[j - 1])) {
+                continue;
+            }
+            if (j + 5 <= i && memcmp(source + j, "class", 5) == 0 && !groovy_word_char(source[j + 5])) {
+                cls = true;
+            }
+            if (j + 7 <= i && memcmp(source + j, "extends", 7) == 0 && !groovy_word_char(source[j + 7])) {
+                ext = true;
+            }
+        }
+        if (!cls || ext) {
+            continue;
+        }
+        if (!out) {
+            out = (char *)cbm_arena_alloc(a, (size_t)source_len + 1);
+            if (!out) {
+                return view;
+            }
+            memcpy(out, view, (size_t)source_len);
+            out[source_len] = '\0';
+        }
+        memcpy(out + i, "extends   ", (size_t)kn);
+        *rewrote = true;
+    }
+    return out ? out : view;
+}
+
 /* The lines doc comments swallow: tree-sitter-groovy can run a groovy_doc
  * past its own closing star-slash (`{@link #x}` in a one-line doc), on to a
  * later comment's closing, taking every member between as comment text
@@ -3607,6 +3657,10 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     uint64_t overrun = groovy_doc_overrun_lines(ts_tree_root_node(tree), source);
     bool had_error = ts_node_has_error(ts_tree_root_node(tree));
     const char *masked = had_error || overrun ? groovy_mask_doc_comments(a, source, source_len) : source;
+    bool impl = false;
+    if (had_error) {
+        masked = groovy_implements_as_extends(a, source, masked, source_len, &impl);
+    }
     bool typed = false;
     const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
     if (view == source) {
@@ -3616,7 +3670,7 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     TSTree *retry = cbm_parse_source(parser, view, (uint32_t)source_len, opts);
     uint64_t retry_lines = retry ? groovy_error_lines(retry, view, source_len) : 0;
     uint64_t first_lines = groovy_error_lines(tree, source, source_len) + overrun;
-    if (retry && (retry_lines < first_lines || (typed && retry_lines == first_lines))) {
+    if (retry && (retry_lines < first_lines || ((typed || impl) && retry_lines == first_lines))) {
         ts_tree_delete(tree);
         return retry;
     }
