@@ -79,7 +79,7 @@
 /* ── Constants ────────────────────────────────────────────────── */
 
 #ifndef CBM_VERSION
-#define CBM_VERSION "dev"
+#define CBM_VERSION "0.13.0"
 #endif
 
 /* Max JSON-RPC request body size (1 MB) — transport enforces the same cap. */

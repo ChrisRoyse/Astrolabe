@@ -102,7 +102,7 @@ static int cbm_powershell_quote_word(const char *value, char *out, size_t out_si
 #include "foundation/compat_fs.h"
 
 #ifndef CBM_VERSION
-#define CBM_VERSION "dev"
+#define CBM_VERSION "0.13.0"
 #endif
 #include <errno.h>  // EEXIST
 #include <fcntl.h>  // open, O_WRONLY, O_CREAT, O_TRUNC

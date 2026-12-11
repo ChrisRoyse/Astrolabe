@@ -141,7 +141,7 @@ static uint32_t main_startup_timeout_ms(void) {
 #endif
 
 #ifndef CBM_VERSION
-#define CBM_VERSION "dev"
+#define CBM_VERSION "0.13.0"
 #endif
 
 /* ── Globals for signal handling ────────────────────────────────── */

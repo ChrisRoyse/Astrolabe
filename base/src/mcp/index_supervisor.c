@@ -36,7 +36,7 @@
 /* Same release-injected macro (and same fallback) main.c and cli.c use; the
  * worker log's header must name the build the user actually ran. */
 #ifndef CBM_VERSION
-#define CBM_VERSION "dev"
+#define CBM_VERSION "0.13.0"
 #endif
 
 _Static_assert(CBM_INDEX_WORKER_BUILD_FINGERPRINT_SIZE == CBM_DAEMON_BUILD_FINGERPRINT_SIZE,
