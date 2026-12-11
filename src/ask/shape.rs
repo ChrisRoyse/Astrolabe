@@ -79,16 +79,28 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
             about.name
         ));
     }
-    if !product.is_empty() {
-        out.push(format!("product code: every one, by file{}", if walk { "; the number is steps from it" } else { "" }));
+    // In a walk, the product rows between the direct callers and the entry points are counted per
+    // folder: each already stands, by name, in an entry point's chain, and `trace` lists them.
+    let (listed, between): (Vec<&Row>, Vec<&Row>) = product.iter().partition(|r| !walk || r.depth == 1 || r.root);
+    if !listed.is_empty() {
+        let what = if walk { "product code: the direct callers and the entry points, by file; the number is steps from it" } else { "product code: every one, by file" };
+        out.push(what.to_string());
         let mut by_file: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-        for r in &product {
+        for r in &listed {
             by_file.entry(r.nb.file.as_str()).or_default().push(r);
         }
         for (f, rs) in by_file {
             out.push(format!("  {f}"));
             out.extend(rs.iter().map(|r| row_line(r, walk, &by_id, &about.name)));
         }
+    }
+    if !between.is_empty() {
+        let mut by_dir: BTreeMap<String, usize> = BTreeMap::new();
+        for r in &between {
+            *by_dir.entry(dir(&r.nb.file).to_string()).or_default() += 1;
+        }
+        out.push(format!("product code in between: how many per folder · list them: trace from={} direction=up", rid(about.id)));
+        out.extend(by_dir.iter().map(|(d, n)| format!("  {n}  {d}/")));
     }
     if !tests.is_empty() {
         let mut by_dir: BTreeMap<String, usize> = BTreeMap::new();

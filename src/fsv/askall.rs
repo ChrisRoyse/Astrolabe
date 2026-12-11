@@ -47,29 +47,74 @@ fn first_number(pk: &str) -> Option<f64> {
 /// A shaped answer (`ask/shape.rs`) against SQL's rows: the totals line, every product row's
 /// receipt, and each test folder's count. Test or product is read from the path by the same
 /// syntax rule the index uses (`pathkind::is_test`).
-fn shaped(db: &Connection, pk: &str, want: &[i64], about: i64) -> Res<(bool, Value)> {
-    let (mut product, mut folders) = (BTreeSet::new(), BTreeMap::<String, usize>::new());
+fn shaped(db: &Connection, pk: &str, want: &[i64], about: i64, walk: Option<&Walk>) -> Res<(bool, Value)> {
+    let (mut listed, mut between, mut tests) = (BTreeSet::new(), BTreeMap::<String, usize>::new(), BTreeMap::<String, usize>::new());
     for &id in want.iter().filter(|&&i| i != about) {
         let file: String = db.query_row("select file_path from nodes where id = ?1", [id], |r| r.get(0)).map_err(|e| sql("askall", e))?;
+        let folder = format!("{}/", crate::pathkind::dir(&file));
         if crate::pathkind::is_test(&file) {
-            *folders.entry(format!("{}/", crate::pathkind::dir(&file))).or_default() += 1;
+            *tests.entry(folder).or_default() += 1;
+        } else if walk.is_none_or(|w| w.depth.get(&id) == Some(&1) || w.roots.contains(&id)) {
+            listed.insert(rid(id));
         } else {
-            product.insert(rid(id));
+            *between.entry(folder).or_default() += 1;
         }
     }
-    let lines = body(pk);
-    let tests_at = lines.iter().position(|l| l.starts_with("tests: ")).unwrap_or(lines.len());
-    let mut got: BTreeSet<String> = lines[..tests_at].iter().flat_map(|l| l.split_whitespace().filter(|w| w.starts_with("r:")).map(String::from).collect::<Vec<_>>()).collect();
-    got.remove(&rid(about));
-    let mut got_folders = BTreeMap::new();
-    for l in lines[tests_at..].iter().skip(1).take_while(|l| l.starts_with("  ") && !l.starts_with("  @ ")) {
-        if let Some((n, d)) = l.trim().split_once("  ") {
-            got_folders.insert(d.to_string(), n.parse::<usize>().unwrap_or(0));
+    // The answer's sections, by their header lines.
+    let (mut got, mut got_between, mut got_tests) = (BTreeSet::new(), BTreeMap::new(), BTreeMap::new());
+    let mut section = "";
+    for l in body(pk) {
+        if !l.starts_with(' ') {
+            section = if l.starts_with("product code in between:") { "between" } else if l.starts_with("product code:") { "listed" } else if l.starts_with("tests:") { "tests" } else { "" };
+            continue;
+        }
+        match section {
+            "listed" => got.extend(l.split_whitespace().filter(|w| w.starts_with("r:")).map(String::from)),
+            "between" | "tests" => {
+                if let Some((n, d)) = l.trim().split_once("  ") {
+                    let m = if section == "tests" { &mut got_tests } else { &mut got_between };
+                    m.insert(d.to_string(), n.parse::<usize>().unwrap_or(0));
+                }
+            }
+            _ => {}
         }
     }
     let total = want.iter().filter(|&&i| i != about).count();
-    let ok = got == product && got_folders == folders && first_number(pk) == Some(total as f64) && !pk.contains("left out");
-    Ok((ok, json!({"total_line": lines.first(), "product": [got.len(), product.len()], "test_folders": [got_folders.len(), folders.len()], "tests": [got_folders.values().sum::<usize>(), folders.values().sum::<usize>()]})))
+    let ok = got == listed && got_between == between && got_tests == tests && first_number(pk) == Some(total as f64) && !pk.contains("left out");
+    let n = |m: &BTreeMap<String, usize>| m.values().sum::<usize>();
+    Ok((ok, json!({"total_line": body(pk).first(), "listed": [got.len(), listed.len()], "between": [n(&got_between), n(&between)], "tests": [n(&got_tests), n(&tests)]})))
+}
+
+/// A walk upwards done here from SQL: each node's fewest steps to the atom, and the nodes
+/// nothing (of these edge types, resolver-backed for calls) reaches in turn.
+struct Walk {
+    depth: std::collections::HashMap<i64, usize>,
+    roots: std::collections::HashSet<i64>,
+}
+
+fn walk_up(db: &Connection, types: &str, firm: &str, from: i64) -> Res<Walk> {
+    let mut st = db.prepare(&format!("select e.source_id from edges e where e.target_id = ?1 and e.type in ({types}) {firm}")).map_err(|e| sql("askall", e))?;
+    let mut w = Walk { depth: std::collections::HashMap::from([(from, 0)]), roots: Default::default() };
+    let mut frontier = vec![from];
+    let mut d = 0;
+    while !frontier.is_empty() {
+        d += 1;
+        let mut next = Vec::new();
+        for id in frontier {
+            let up: Vec<i64> = st.query_map([id], |r| r.get(0)).map_err(|e| sql("askall", e))?.filter_map(Result::ok).collect();
+            if up.is_empty() {
+                w.roots.insert(id);
+            }
+            for u in up {
+                if let std::collections::hash_map::Entry::Vacant(v) = w.depth.entry(u) {
+                    v.insert(d);
+                    next.push(u);
+                }
+            }
+        }
+        frontier = next;
+    }
+    Ok(w)
 }
 
 fn set(v: &[i64]) -> BTreeSet<String> {
@@ -156,7 +201,7 @@ fn one_case(p: &crate::base::adapter::Project, db: &Connection, c: &Case) -> Res
             if op.starts_with("count") {
                 (first_number(&pk) == Some(total as f64), json!(body(&pk).first()), json!(total))
             } else if !out && !both && !c.types.contains("'TESTS") {
-                let (ok, d) = shaped(db, &pk, &nb, id)?;
+                let (ok, d) = shaped(db, &pk, &nb, id, None)?;
                 (ok, d, json!("shaped: product rows listed, tests counted per folder"))
             } else {
                 let mut got = receipts(&pk);
@@ -187,7 +232,8 @@ fn one_case(p: &crate::base::adapter::Project, db: &Connection, c: &Case) -> Res
             let want = ids(db, &format!("with recursive r(id) as (select ?1 union select e.{to} from edges e join r on e.{from} = r.id where e.type in ({}) {firm}) select id from r where id <> ?1", c.types), &[json!(id)])?;
             let pk = ask(&[("x", rid(id))])?;
             if !down && !c.types.contains("'TESTS") && f["both"].as_bool() != Some(true) {
-                let (ok, d) = shaped(db, &pk, &want, id)?;
+                let w = walk_up(db, &c.types, &firm, id)?;
+                let (ok, d) = shaped(db, &pk, &want, id, Some(&w))?;
                 return Ok((Some(ok), d));
             }
             let mut got = receipts(&pk);
