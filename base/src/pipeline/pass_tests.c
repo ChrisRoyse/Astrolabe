@@ -153,6 +153,10 @@ bool cbm_is_test_func_name(const char *name) {
         strcmp(name, "beforeEach") == 0 || strcmp(name, "afterEach") == 0) {
         return true;
     }
+    /* Zig: a `test "name"` block is named so (cbm_func_name_node_text). */
+    if (strncmp(name, "test \"", SLEN("test \"")) == 0) {
+        return true;
+    }
     /* Julia: @testset, @test */
     if (strcmp(name, "@testset") == 0 || strcmp(name, "@test") == 0) {
         return true;

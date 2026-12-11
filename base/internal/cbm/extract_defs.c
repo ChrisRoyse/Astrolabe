@@ -8910,6 +8910,11 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
     if (ctx->language == CBM_LANG_RUST) {
         def.is_test = rust_def_is_test(def.decorators);
     }
+    /* Zig `test "name" {...}` is a test wherever it sits (most are inline, in
+     * the file they test). */
+    if (ctx->language == CBM_LANG_ZIG && strcmp(ts_node_type(node), "test_declaration") == 0) {
+        def.is_test = true;
+    }
 
     if (ctx->language == CBM_LANG_SWIFT) {
         if (!def.qualified_name) {
