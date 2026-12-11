@@ -157,7 +157,10 @@ pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std
         _ => {}
     }
     if let Some(s) = &g.sym {
-        show.entry(s.start).or_insert(false);
+        // The line that names the symbol: its first line, unless that is only an attribute or
+        // annotation (`__attribute__ ((noinline))`, `@Override`) and the name comes after.
+        let named = (s.start..=end.min(s.start + 5)).find(|n| lines.get((*n - 1).max(0) as usize).is_some_and(|l| l.contains(s.name.as_str())));
+        show.entry(named.unwrap_or(s.start)).or_insert(false);
     }
     for h in &g.hits {
         for n in h.line..=super::extent::statement(lines, h.line, end) {
