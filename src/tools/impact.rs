@@ -178,7 +178,7 @@ pub fn call(args: &Value) -> Res<String> {
     // Product callers, for the tests that reach the change through them.
     let mut through: Vec<(i64, String, String)> = Vec::new();
     for a in changed.iter().chain(whole.iter()) {
-        let nbs = atom::neighbours(p, a.id, &["CALLS"], false, usize::MAX, false)?;
+        let nbs = super::reach::callers(p, a.id, &["CALLS"], false)?;
         if nbs.is_empty() {
             uncalled.insert(a.name.as_str());
         }

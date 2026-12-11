@@ -14,6 +14,27 @@ use crate::base::adapter::Project;
 use crate::fail::Res;
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
+/// What reaches `id` over `types`, and, going up over calls from a method that overrides
+/// another, what a resolver says calls that one (#1185 p3r7 nextflow chain: `handler.submit()` on a `TaskHandler`
+/// runs `AzBatchTaskHandler.submit`, whose own recorded callers were none). Those come as leads
+/// (`~>`): the receiver may be another subclass. Name-matched calls of the base method are not
+/// followed: a guessed `executor.submit({...})` is no dispatch to every override. `firm_only` keeps resolver-backed edges only.
+pub fn callers(p: &Project, id: i64, types: &[&str], firm_only: bool) -> Res<Vec<Nb>> {
+    let mut all = atom::neighbours(p, id, types, false, usize::MAX, firm_only)?;
+    if firm_only || !types.contains(&"CALLS") {
+        return Ok(all);
+    }
+    for base in atom::neighbours(p, id, &["OVERRIDE"], true, usize::MAX, false)? {
+        for mut nb in atom::neighbours(p, base.id, &["CALLS"], false, usize::MAX, true)? {
+            if nb.id != id && !all.iter().any(|x| x.id == nb.id) {
+                nb.firm = false;
+                all.push(nb);
+            }
+        }
+    }
+    Ok(all)
+}
+
 /// What the rows are, for the totals line.
 fn noun(types: &[&str]) -> String {
     match types.first().copied().unwrap_or("") {
@@ -30,7 +51,7 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
     let mut found: Vec<(usize, Nb, i64)> = Vec::new();
     let mut ends = HashSet::new();
     while let Some((id, d)) = queue.pop_front() {
-        let nbs = atom::neighbours(p, id, types, false, usize::MAX, d > 0 && !guess)?;
+        let nbs = callers(p, id, types, d > 0 && !guess)?;
         if nbs.is_empty() {
             ends.insert(id);
         }
@@ -71,7 +92,7 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
     let mut deepest = 1;
     while let Some((id, d, name, file)) = queue.pop_front() {
         deepest = deepest.max(d);
-        let nbs = atom::neighbours(p, id, &["CALLS", "TESTS"], false, usize::MAX, false)?;
+        let nbs = self::callers(p, id, &["CALLS", "TESTS"], false)?;
         let bare = name.trim_start_matches('@').trim_matches('"').to_string();
         // Only a name no identifier can spell is called by its string: `"worker"` in a test is a
         // word, `"textDocument/foldingRange"` is the handler.
