@@ -41,7 +41,7 @@ pub fn call(args: &Value) -> Res<String> {
     if end < start {
         return Err(Fail::new("bad_args", format!("end {end} is before start {start}"), "pass start <= end"));
     }
-    let budget = args["budget_tokens"].as_u64().unwrap_or(1500) as usize;
+    let budget = super::budget_or_all(args)?;
     let gen = p.generation.clone();
     let Some(row) = p.file(&rel)? else {
         let body = format!("{rel}  is not a file in this index\n");

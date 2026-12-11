@@ -2,7 +2,7 @@
 //! `Type.method` where the type does not define the method is answered with the nearest
 //! type above it that does, and the chain of inheritance that leads there.
 
-use super::{budget_of, detail_of, Ctx};
+use super::{budget_or_all, detail_of, Ctx};
 use crate::atom::{self, rid, Found};
 use crate::card;
 use crate::fail::{Fail, Res};
@@ -100,7 +100,7 @@ fn above(ctx: &Ctx, reference: &str) -> Res<Above> {
 
 pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
     let reference = args["atom"].as_str().filter(|s| !s.trim().is_empty()).ok_or_else(|| atom::not_found(""))?;
-    let budget = budget_of(args)?;
+    let budget = budget_or_all(args)?;
     let want = detail_of(args, 2);
     let ctx = Ctx::open(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);

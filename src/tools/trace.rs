@@ -2,7 +2,7 @@
 //! Breadth-first over index range reads, bounded by depth and by atoms visited.
 
 use super::explain::{ambiguous, missing};
-use super::{budget_of, Ctx};
+use super::{budget_or_all, Ctx};
 use crate::atom::{self, rid, Atom, Found};
 use crate::card;
 use crate::fail::{Fail, Res};
@@ -11,10 +11,9 @@ use crate::packet::{bytes_for, Packet, OVERHEAD};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 
-/// Most atoms one trace may expand. Each expansion is one index range read per edge type.
+/// Most atoms one trace may expand, a bound on the work, said in the answer when reached. Each
+/// expansion is one index range read per edge type; every edge of an expanded atom is read.
 const VISIT_CAP: usize = 20_000;
-/// Most edge rows read per atom and edge type.
-const FAN: usize = 60;
 
 fn edge_types(via: &str) -> Res<&'static [&'static str]> {
     Ok(match via {
@@ -69,7 +68,7 @@ fn reading(start: &Atom, from: &atom::Choice, goal: Option<&(Box<Atom>, atom::Ch
 
 pub fn call(args: &Value) -> Res<String> {
     let from = args["from"].as_str().filter(|s| !s.trim().is_empty()).ok_or_else(|| atom::not_found(""))?;
-    let budget = budget_of(args)?;
+    let budget = budget_or_all(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let down = match args["direction"].as_str().unwrap_or("down") {
         "down" => true,
@@ -97,8 +96,8 @@ pub fn call(args: &Value) -> Res<String> {
     let cap = cap.saturating_sub(read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
     let goal = goal_read.map(|(g, _)| g);
 
-    // A tree is printed to a budget, so it is not expanded far past what can be shown.
-    let visit_cap = if goal.is_some() { VISIT_CAP } else { (cap / 30).max(120) };
+    // A tree printed to a budget the agent set is not expanded far past what can be shown.
+    let visit_cap = if goal.is_some() { VISIT_CAP } else { (cap / 30).clamp(120, VISIT_CAP) };
     let mut seen: HashMap<i64, Step> = HashMap::new();
     let mut order: Vec<i64> = Vec::new();
     let mut queue: VecDeque<(i64, u32)> = VecDeque::new();
@@ -108,7 +107,7 @@ pub fn call(args: &Value) -> Res<String> {
         if d >= depth {
             continue;
         }
-        for nb in atom::neighbours(&ctx.p, id, types, down, FAN, !guess)? {
+        for nb in atom::neighbours(&ctx.p, id, types, down, usize::MAX, !guess)? {
             if nb.id == start.id || seen.contains_key(&nb.id) {
                 continue;
             }

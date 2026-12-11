@@ -9,8 +9,6 @@ use crate::gate::{self, FileState};
 use crate::sidecar::Side;
 use std::io::{Read, Seek, SeekFrom};
 
-const SHOWN: usize = 8;
-
 pub fn head(a: &Atom, level: u8) -> String {
     let place = if a.start > 0 && level > 0 { format!("{}:{}-{}", a.file, a.start, a.end) } else if a.start > 0 { format!("{}:{}", a.file, a.start) } else { a.file.clone() };
     let what = if level > 0 { a.signature() } else { a.short() };
@@ -28,20 +26,15 @@ pub fn brief(a: &Atom, level: u8) -> String {
     full.replacen(&sig, &format!("{cut}…"), 1)
 }
 
-/// How many edge rows a card reads per line, at most.
-const SAMPLE: usize = 60;
-
-fn names(list: &[&Nb], further: i64, counts: bool) -> String {
+/// Every neighbour, by name, with its edge count when above one.
+fn names(list: &[&Nb]) -> String {
     let mut s = String::new();
-    for nb in list.iter().take(SHOWN) {
+    for nb in list.iter() {
         s.push_str("  ");
         s.push_str(&nb.name);
-        if counts && nb.n > 1 {
+        if nb.n > 1 {
             s.push_str(&format!("({})", nb.n));
         }
-    }
-    if further > 0 {
-        s.push_str(&format!("  +{further}"));
     }
     s
 }
@@ -64,14 +57,11 @@ fn line(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, 
 }
 
 /// As `line`, leaving out neighbours already listed elsewhere on the card. Returns the ids it saw.
-/// `+N` is the number of further neighbours when the whole list was read, and the number of
-/// further edges when the atom is a hub and only the first `SAMPLE` edges were read.
+/// Every edge is read and every neighbour named.
 #[allow(clippy::too_many_arguments)]
 fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split: bool, skip: &[i64], into: &mut String) -> Res<Vec<i64>> {
-    let mut nbs = atom::neighbours(p, a.id, &[edge], out, SAMPLE, false)?;
+    let mut nbs = atom::neighbours(p, a.id, &[edge], out, usize::MAX, false)?;
     let ids: Vec<i64> = nbs.iter().map(|n| n.id).collect();
-    let read: i64 = nbs.iter().map(|n| n.n).sum();
-    let hub = read as usize >= SAMPLE;
     nbs.retain(|n| !skip.contains(&n.id));
     if nbs.is_empty() {
         return Ok(ids);
@@ -79,18 +69,14 @@ fn line_without(p: &Project, a: &Atom, label: &str, edge: &str, out: bool, split
     nbs.sort_by(|x, y| y.firm.cmp(&x.firm).then(x.name.cmp(&y.name)));
     let firm: Vec<&Nb> = nbs.iter().filter(|n| n.firm || !split).collect();
     let soft: Vec<&Nb> = nbs.iter().filter(|n| !n.firm && split).collect();
-    let beyond = if hub { atom::degree(p, a.id, edge, out)? - read } else { 0 };
-    let more = |list: &[&Nb]| if hub { 0 } else { list.len().saturating_sub(SHOWN) as i64 };
     if !firm.is_empty() {
-        into.push_str(&format!("   {label}{}\n", names(&firm, more(&firm), !hub)));
+        into.push_str(&format!("   {label}{}\n", names(&firm)));
     }
     if !soft.is_empty() {
         // Name-matched call edges were wrong far more often than right when checked (suite A1),
         // so they are counted, not listed.
-        into.push_str(&format!("   {label}?  {} name-matched, unverified (`trace guess=true` lists them)\n", soft.len()));
-    }
-    if hub {
-        into.push_str(&format!("   {label}: {} edges in all, first {read} read\n", beyond + read));
+        let how = if edge == "CALLS" { " (`trace guess=true` lists them)" } else { "" };
+        into.push_str(&format!("   {label}?  {} name-matched, unverified{how}\n", soft.len()));
     }
     Ok(ids)
 }
@@ -114,14 +100,14 @@ fn neighbours(p: &Project, a: &Atom) -> Res<String> {
             line(p, a, "inherited-by", "INHERITS", false, false, &mut s)?;
             line(p, a, "called", "CALLS", false, true, &mut s)?;
             soft(p, a, "used", "USAGE", false, &mut s)?;
-            line(p, a, "tests", "TESTS", false, false, &mut s)?;
+            line(p, a, "tests", "TESTS", false, true, &mut s)?;
         }
         _ => {
             line(p, a, "uses", "CALLS", true, true, &mut s)?;
             soft(p, a, "reads", "USAGE", true, &mut s)?;
             line(p, a, "writes", "WRITES", true, false, &mut s)?;
             let mut tests = String::new();
-            let tested = line_without(p, a, "tests", "TESTS", false, false, &[], &mut tests)?;
+            let tested = line_without(p, a, "tests", "TESTS", false, true, &[], &mut tests)?;
             line_without(p, a, "used", "CALLS", false, true, &tested, &mut s)?;
             soft(p, a, "referenced", "USAGE", false, &mut s)?;
             s.push_str(&tests);

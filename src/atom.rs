@@ -264,7 +264,10 @@ impl Choice {
 /// call edges before the cap applies. Order is the index order; duplicates are merged.
 pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, firm_only: bool) -> Res<Vec<Nb>> {
     let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
-    let firm = "case when e.type <> 'CALLS' then 1 \
+    // A TESTS edge stands on the test's call to the atom, and is as sure as that call.
+    let firm = "case when e.type = 'TESTS' then exists(select 1 from edges k where k.source_id = e.source_id and k.target_id = e.target_id \
+                and k.type = 'CALLS' and (coalesce(json_extract(k.properties,'$.strategy'),'') like 'lsp_%' or json_extract(k.properties,'$.strategy') = 'import_map')) \
+                when e.type <> 'CALLS' then 1 \
                 when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
                 when json_extract(e.properties,'$.strategy') = 'import_map' then 1 else 0 end";
     let q = format!(
