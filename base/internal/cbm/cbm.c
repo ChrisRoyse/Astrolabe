@@ -3488,21 +3488,105 @@ static const char *groovy_mask_doc_comments(CBMArena *a, const char *source, int
     return view ? view : source;
 }
 
-/* Keep the doc-comment view's parse only when it reads more of the file. */
+static const char *const GROOVY_MODIFIERS[] = {
+    "public", "private", "protected", "static", "final", "synchronized", "abstract", "native", NULL};
+
+static bool groovy_word_char(char c) {
+    return isalnum((unsigned char)c) || c == '_' || c == '$';
+}
+
+/* Length of the modifier word at s, or 0. */
+static int groovy_modifier_len(const char *s, int n) {
+    for (int k = 0; GROOVY_MODIFIERS[k]; k++) {
+        int m = (int)strlen(GROOVY_MODIFIERS[k]);
+        if (m <= n && strncmp(s, GROOVY_MODIFIERS[k], (size_t)m) == 0 &&
+            (m == n || !groovy_word_char(s[m]))) {
+            return m;
+        }
+    }
+    return 0;
+}
+
+static int groovy_skip_blank(const char *s, int i, int n) {
+    while (i < n && (s[i] == ' ' || s[i] == '\t')) {
+        i++;
+    }
+    return i;
+}
+
+/* Groovy: a method declared with modifiers and no type (`static private
+ * check(String s)`) is a syntax error to tree-sitter-groovy and the method is
+ * lost (nextflow: 200 of 201 such methods); with `def` it parses. The view
+ * writes `def` over the last modifier of such a line, padded with spaces to
+ * the modifier's length, so every offset is the source's own; node text is
+ * read from the real source, so the method keeps its modifiers. A name that
+ * starts upper-case is left alone: with modifiers and no type that is a
+ * constructor. `view` is `source` or a copy of it; returns the view and sets
+ * `typed` when a line was rewritten. */
+static const char *groovy_type_untyped_methods(CBMArena *a, const char *source, const char *view,
+                                               int source_len, bool *typed) {
+    char *out = view == source ? NULL : (char *)view;
+    *typed = false;
+    for (int i = 0; i < source_len; i++) {
+        int j = groovy_skip_blank(source, i, source_len);
+        int last = -1;
+        int last_len = 0;
+        int m;
+        while ((m = groovy_modifier_len(source + j, source_len - j)) > 0) {
+            last = j;
+            last_len = m;
+            j = groovy_skip_blank(source, j + m, source_len);
+        }
+        if (last >= 0 && j < source_len && (islower((unsigned char)source[j]) || source[j] == '_')) {
+            int k = j;
+            while (k < source_len && groovy_word_char(source[k])) {
+                k++;
+            }
+            k = groovy_skip_blank(source, k, source_len);
+            if (k < source_len && source[k] == '(') {
+                if (!out) {
+                    out = (char *)cbm_arena_alloc(a, (size_t)source_len + 1);
+                    if (!out) {
+                        return view;
+                    }
+                    memcpy(out, source, (size_t)source_len);
+                    out[source_len] = '\0';
+                }
+                memcpy(out + last, "def", 3);
+                memset(out + last + 3, ' ', (size_t)(last_len - 3));
+                *typed = true;
+            }
+        }
+        while (i < source_len && source[i] != '\n') {
+            i++;
+        }
+    }
+    return out ? out : view;
+}
+
+/* The Groovy view's parse. Doc comments are masked only when the first parse
+ * has errors, and that view is kept only when it reads more of the file. An
+ * untyped method can also parse without any error as something else (nextflow
+ * KeyPair.groovy `static private safeStr(key)`), so `def` is written in
+ * whenever such a line exists, and that view is kept when it reads no less. */
 static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tree,
                                       CBMLanguage language, const char *source, int source_len,
                                       TSParseOptions opts) {
-    if (!tree || language != CBM_LANG_GROOVY || !ts_node_has_error(ts_tree_root_node(tree))) {
+    if (!tree || language != CBM_LANG_GROOVY) {
         return tree;
     }
-    const char *view = groovy_mask_doc_comments(a, source, source_len);
+    bool had_error = ts_node_has_error(ts_tree_root_node(tree));
+    const char *masked = had_error ? groovy_mask_doc_comments(a, source, source_len) : source;
+    bool typed = false;
+    const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
     if (view == source) {
         return tree;
     }
     ts_parser_reset(parser);
     TSTree *retry = cbm_parse_source(parser, view, (uint32_t)source_len, opts);
-    if (retry && groovy_error_lines(retry, view, source_len) <
-                     groovy_error_lines(tree, source, source_len)) {
+    uint64_t retry_lines = retry ? groovy_error_lines(retry, view, source_len) : 0;
+    uint64_t first_lines = groovy_error_lines(tree, source, source_len);
+    if (retry && (retry_lines < first_lines || (typed && retry_lines == first_lines))) {
         ts_tree_delete(tree);
         return retry;
     }
