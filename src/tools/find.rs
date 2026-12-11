@@ -245,7 +245,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     // No budget unless the agent set one: the answer carries what the job needs.
     let budget = args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize);
     let mut terms = terms(text);
-    super::grepterms::named_words(p, text, &mut terms);
+    super::grepterms::named_words(p, text, &mut terms, false);
     if terms.is_empty() {
         return Ok(None);
     }
@@ -256,7 +256,16 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     };
     let scope = super::scope::Scope::parse(args["in"].as_str(), &p.root);
     let tests_only = args["job"].as_str() == Some("tests");
-    let found = holding(p, files.iter().filter(|f| scope.as_ref().is_none_or(|s| s.holds(f)) && (!tests_only || is_test(f))), &terms, true);
+    let inside = |f: &&String| scope.as_ref().is_none_or(|s| s.holds(f)) && (!tests_only || is_test(f));
+    let mut found = holding(p, files.iter().filter(inside), &terms, true);
+    if found.is_empty() {
+        // The text as written is nowhere: its words that the index holds as names are searched.
+        let before = terms.len();
+        super::grepterms::named_words(p, text, &mut terms, true);
+        if terms.len() > before {
+            found = holding(p, files.iter().filter(inside), &terms, true);
+        }
+    }
     if found.is_empty() {
         let Some(sc) = &scope else { return Ok(None) };
         // None inside the scope: said so, with the files outside it that hold the text.
