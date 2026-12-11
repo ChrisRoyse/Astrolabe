@@ -211,7 +211,23 @@ pub fn terms(text: &str) -> Vec<Term> {
                 }
             }
         }
-        let literal: String = alt.iter().filter(|(c, esc)| *esc || !"()".contains(*c)).map(|(c, _)| *c).collect();
+        // Only brackets that pair up are grouping; an unmatched one (`assertTrue(boolean x`) is a
+        // character of the text, as grep's basic syntax reads it.
+        let mut paired = vec![false; alt.len()];
+        let mut open = Vec::new();
+        for (i, (c, _)) in alt.iter().enumerate().filter(|(_, (_, esc))| !esc) {
+            match c {
+                '(' => open.push(i),
+                ')' => {
+                    if let Some(o) = open.pop() {
+                        paired[o] = true;
+                        paired[i] = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let literal: String = alt.iter().enumerate().filter(|(i, (_, esc))| *esc || !paired[*i]).map(|(_, (c, _))| *c).collect();
         let literal = literal.trim().to_string();
         let words: Vec<String> = literal.split(|c: char| !ident(c)).filter(|w| w.chars().count() >= 3 && !KEYWORDS.contains(w)).map(String::from).collect();
         let first = literal.split(|c: char| !ident(c)).find(|w| !w.is_empty()).unwrap_or("");
