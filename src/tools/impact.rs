@@ -175,6 +175,8 @@ pub fn call(args: &Value) -> Res<String> {
     let mut soft = false;
     let inside = |id: i64| changed.iter().chain(whole.iter()).any(|x| x.id == id);
     let mut uncalled: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    // Product callers, for the tests that reach the change through them.
+    let mut through: Vec<(i64, String)> = Vec::new();
     for a in changed.iter().chain(whole.iter()) {
         let nbs = atom::neighbours(p, a.id, &["CALLS"], false, usize::MAX, false)?;
         if nbs.is_empty() {
@@ -186,6 +188,9 @@ pub fn call(args: &Value) -> Res<String> {
             }
             soft |= !nb.firm;
             let l = format!("  {} {}  {}:{}  {}  calls {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
+            if !nb.in_tests() && !through.iter().any(|t| t.0 == nb.id) {
+                through.push((nb.id, nb.name.clone()));
+            }
             let list = if nb.in_tests() { &mut test_callers } else { &mut callers };
             if !list.contains(&l) {
                 list.push(l);
@@ -236,6 +241,24 @@ pub fn call(args: &Value) -> Res<String> {
             let l = format!("  {}  {}:{}  {}  tests {}\n", nb.name, nb.file, nb.start, rid(nb.id), a.name);
             if !tests.iter().any(|t: &String| t.contains(&rid(nb.id))) {
                 tests.push(l);
+            }
+        }
+    }
+    // Tests of a caller run the changed code too: one step up, over the callers listed above. Up to
+    // two in a file are named; more are counted, with the call that lists them.
+    for (id, name) in &through {
+        let mut by_file: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+        for nb in atom::neighbours(p, *id, &["TESTS"], false, usize::MAX, false)? {
+            if !tests.iter().any(|t: &String| t.contains(&format!("{}  ", rid(nb.id)))) {
+                by_file.entry(nb.file.clone()).or_default().push(format!("  {}  {}:{}  {}  tests {name}, a caller\n", nb.name, nb.file, nb.start, rid(nb.id)));
+            }
+        }
+        for (file, lines) in by_file {
+            if lines.len() <= 2 {
+                tests.extend(lines);
+            } else {
+                let list = format!(r#"trace {{"from":"{}","via":"tests","direction":"up","depth":1}}"#, rid(*id));
+                tests.push(format!("  {file}  {} tests of {name}, a caller · list them: {list}\n", lines.len()));
             }
         }
     }
