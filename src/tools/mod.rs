@@ -11,6 +11,7 @@ pub mod find;
 pub mod fresh;
 pub mod findgroups;
 pub mod grepterms;
+pub mod longer;
 pub mod need;
 pub mod scope;
 pub mod locate;

@@ -49,7 +49,7 @@ pub(super) struct Hit {
 }
 
 /// A file with hits: its path, its text now, and (line, term, byte column) of each hit.
-type Found = (String, String, Vec<(i64, usize, usize)>);
+pub(super) type Found = (String, String, Vec<(i64, usize, usize)>);
 
 fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
     let t = line.trim_start();
@@ -290,6 +290,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
         );
         return Ok(Some(Packet::new(Status::Exact, 0, &p.generation, body).emit(args, budget)));
     }
+    let (longer, moved) = super::longer::split(&mut found, &terms);
     // Each file's hits, placed in the smallest symbol around them.
     let mut groups: Vec<Group> = Vec::new();
     let mut count = vec![0usize; terms.len()];
@@ -450,6 +451,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     let searched = files.iter().filter(inside).count();
     let also = if extra > 0 { format!(", {extra} of them not in the index") } else { String::new() };
     body.push_str(&format!("{} · in {nfiles} files · every occurrence in the {searched} files searched{also}, as on disk now\n", counts.join(" · ")));
+    body.push_str(&super::longer::line(&longer, moved));
     // Files are written in rank order; a file whose lines read exactly as an earlier file's
     // (generated copies) is named once with the file it repeats.
     let mut items = 0;
