@@ -297,6 +297,18 @@ static TSNode resolve_julia_func_name(TSNode node) {
         if (strcmp(fk, "identifier") == 0 || strcmp(fk, "operator_identifier") == 0) {
             return first;
         }
+        /* A method of another module's function (`function Base.show(io, x)`,
+         * `Base.length(x) = 1`) is named by the function, the field's last
+         * identifier: calls to `show(io, x)` dispatch to it. Its first child
+         * was taken before, so every such method was named `Base`, one node. */
+        if (strcmp(fk, "field_expression") == 0) {
+            uint32_t n = ts_node_named_child_count(first);
+            TSNode last = n > 0 ? ts_node_named_child(first, n - SKIP_ONE) : first;
+            const char *lk = ts_node_type(last);
+            if (strcmp(lk, "identifier") == 0 || strcmp(lk, "operator_identifier") == 0) {
+                return last;
+            }
+        }
         current = first;
     }
     TSNode null_node = {0};
