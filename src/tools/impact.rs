@@ -186,7 +186,7 @@ pub fn call(args: &Value) -> Res<String> {
             }
             soft |= !nb.firm;
             let l = format!("  {} {}  {}:{}  {}  calls {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
-            let list = if crate::pathkind::is_test(&nb.file) { &mut test_callers } else { &mut callers };
+            let list = if nb.in_tests() { &mut test_callers } else { &mut callers };
             if !list.contains(&l) {
                 list.push(l);
             }

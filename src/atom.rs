@@ -26,6 +26,15 @@ pub struct Nb {
     pub firm: bool,
     /// The line of the call (or other use) the edge records, in the source atom's file.
     pub at: Option<i64>,
+    /// The base marks it a test (a Zig `test` block, a Rust `#[test]`), whatever its file.
+    pub test: bool,
+}
+
+impl Nb {
+    /// Test code: marked a test, or in a test file.
+    pub fn in_tests(&self) -> bool {
+        self.test || crate::pathkind::is_test(&self.file)
+    }
 }
 
 pub enum Found {
@@ -424,7 +433,7 @@ fn precise_calls(p: &Project, pc: &crate::precise::Precise, id: i64, out: bool, 
             continue;
         }
         if let Some(a) = by_id(p, other)? {
-            all.push(Nb { id: a.id, name: a.name.clone(), file: a.file.clone(), start: a.start, n: 1, firm: true, at: Some(line) });
+            all.push(Nb { id: a.id, name: a.name.clone(), file: a.file.clone(), start: a.start, n: 1, firm: true, at: Some(line), test: a.is_test() });
         }
     }
     Ok(())
@@ -440,7 +449,7 @@ fn base_neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, 
         crate::firm::sql("e.properties")
     );
     let q = format!(
-        "select n.id, n.name, n.file_path, n.start_line, {firm}, json_extract(e.properties,'$.line') from edges e join nodes n on n.id = e.{there} \
+        "select n.id, n.name, n.file_path, n.start_line, {firm}, json_extract(e.properties,'$.line'), coalesce(json_extract(n.properties,'$.is_test'),0) from edges e join nodes n on n.id = e.{there} \
          where e.{here} = ?1 and e.type = ?2 {} limit ?3",
         if firm_only { format!("and ({firm}) = 1") } else { String::new() }
     );
@@ -466,6 +475,7 @@ fn base_neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, 
                 n: 1,
                 firm: is_firm,
                 at: r.get::<_, Option<i64>>(5).ok().flatten(),
+                test: r.get::<_, i64>(6).map_err(|e| sql("read neighbours", e))? != 0,
             });
         }
     }

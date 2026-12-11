@@ -12,7 +12,7 @@
 
 use crate::atom::{rid, Atom, Nb};
 use crate::base::adapter::Project;
-use crate::pathkind::{dir, is_test};
+use crate::pathkind::dir;
 use std::collections::{BTreeMap, HashMap};
 
 /// One row of a walk: its depth (1 for a direct neighbour) and the neighbour.
@@ -112,7 +112,7 @@ fn code_line(p: &Project, file: &str, at: i64) -> Option<String> {
 /// The answer lines for what reaches `about` (`walk`: transitive, rows carry depths).
 pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool) -> Vec<String> {
     let files: std::collections::BTreeSet<&str> = rows.iter().map(|r| r.nb.file.as_str()).collect();
-    let (tests, product): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|r| is_test(&r.nb.file));
+    let (tests, product): (Vec<&Row>, Vec<&Row>) = rows.iter().partition(|r| r.nb.in_tests());
     let firm = rows.iter().filter(|r| r.nb.firm).count();
     let mut out = vec![format!(
         "{} {noun} in {} files: {} in product code, {} in tests · {firm} resolver-backed, {} name-matched (~>)",
