@@ -10623,6 +10623,19 @@ static void extract_class_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec
             break;
         }
     }
+    /* Kotlin: an unnamed `companion object` is no def of its own; its members
+     * are called through the class (`Database.connect(...)`), and the call
+     * side scopes the calls in them by the class, as no name pushes a scope.
+     * They are the class's methods and fields. */
+    if (ts_node_is_null(name_node) && ctx->language == CBM_LANG_KOTLIN &&
+        strcmp(kind, "companion_object") == 0 && ctx->enclosing_class_qn) {
+        int methods_from = ctx->result->defs.count;
+        extract_class_methods(ctx, node, ctx->enclosing_class_qn, spec);
+        int fields_from = ctx->result->defs.count;
+        extract_class_fields(ctx, node, ctx->enclosing_class_qn, spec);
+        fence_fields_named_like_methods(ctx, methods_from, fields_from);
+        return;
+    }
     if (ts_node_is_null(name_node)) {
         return;
     }
