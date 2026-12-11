@@ -297,9 +297,13 @@ pub fn call(args: &Value) -> Res<String> {
     // it): what was looked at, and whether the recorded calls go further up than the callers above.
     if tests.is_empty() && found_any {
         body.push_str("tests to run\n");
-        body.push_str(&super::reach::tests_further(p, &through)?);
+        body.push_str(&super::reach::tests_further(p, &through, &[])?);
     }
+    let near = tests.clone();
     section("tests to run", tests, &mut body, &mut items, cap / 3);
+    if !near.is_empty() {
+        body.push_str(&super::reach::tests_further(p, &through, &near)?);
+    }
 
     if soft {
         body.push_str("~> is a name-matched call edge, a lead to check, not a resolver-backed fact\n");

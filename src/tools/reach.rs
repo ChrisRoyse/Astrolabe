@@ -52,15 +52,15 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
     Ok((shape::reaching(p, a, &rows, &noun(types), true), items, lead))
 }
 
-/// For `impact`, when no test calls, tests or covers the change or its direct callers (#1185 p4r2:
-/// silent there, agents spent 15 to 30 calls proving it): walk on up from those callers to the
-/// end, over every recorded call and test edge, name-matched ones too (in most languages the only
-/// ones), and say which test files the walk reaches, or that it reaches none and where every
-/// chain ends. `callers`: id, name and file of each direct product caller.
-pub fn tests_further(p: &Project, callers: &[(i64, String, String)]) -> Res<String> {
-    if callers.is_empty() {
-        return Ok("  none found: no test in the index calls, tests or covers the change, and no caller of it is recorded\n".into());
-    }
+/// For `impact` (#1185 p4r2: agents spent 15 to 30 calls on tests the answer did not settle): walk
+/// up from the direct product callers to the end, over every recorded call and test edge,
+/// name-matched ones too (in most languages the only ones). `near`: the test lines already found one
+/// step up. Then only the test files that call it by name further up are added: a file that
+/// writes a walked name as a string (a zls LSP test sending "textDocument/foldingRange"), a
+/// dispatch the index does not link. Otherwise the answer says which test files the walk reaches,
+/// or that it reaches none, where every chain ends, and whether any test-like text file lies
+/// outside the index. `callers`: id, name and file of each direct product caller.
+pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[String]) -> Res<String> {
     let mut seen: HashSet<i64> = callers.iter().map(|c| c.0).collect();
     let mut queue: VecDeque<(i64, usize, String, String)> = callers.iter().map(|c| (c.0, 1, c.1.clone(), c.2.clone())).collect();
     // Test file: how many tests in it, and the fewest steps from the change.
@@ -73,7 +73,9 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)]) -> Res<Stri
         deepest = deepest.max(d);
         let nbs = atom::neighbours(p, id, &["CALLS", "TESTS"], false, usize::MAX, false)?;
         let bare = name.trim_start_matches('@').trim_matches('"').to_string();
-        if bare.len() > 3 && name != file {
+        // Only a name no identifier can spell is called by its string: `"worker"` in a test is a
+        // word, `"textDocument/foldingRange"` is the handler.
+        if name != file && bare.chars().any(|c| !(c.is_alphanumeric() || c == '_')) {
             names.insert(bare);
         }
         if nbs.is_empty() {
@@ -91,28 +93,8 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)]) -> Res<Stri
             queue.push_back((nb.id, d + 1, nb.name, nb.file));
         }
     }
-    let n = callers.len();
-    let walked = seen.len();
-    let mut out = String::new();
-    if tests.is_empty() {
-        out.push_str(&format!(
-            "  none found: no test in the index calls, tests or covers the change, its {} above, or anything above them: the walk over every recorded call (name-matched ones too) took {}, up to {} from the change; its chains end at these entry points (no recorded caller of their own):\n",
-            many(n, "caller"),
-            many(walked, "caller"),
-            many(deepest, "step")
-        ));
-        for (f, names) in entries {
-            out.push_str(&format!("    {f}  {}\n", names.join(" ")));
-        }
-        return Ok(out);
-    }
-    out.push_str(&format!(
-        "  none calls, tests or covers the change or its {} above; further up, the walk over every recorded call (name-matched ones too, so these are leads) reaches tests in {}; a file that writes a name on the walk as a string calls it by that name (a dispatch the index does not link), and comes first; each with its chain: trace direction=up guess=true from the change\n",
-        many(n, "caller"),
-        many(tests.len(), "file")
-    ));
-    // A file that writes a walked name in quotes, first: the rest reach it only through a shared
-    // dispatcher, as every LSP test does through `sendRequestSync`.
+    // A file that writes a walked name in quotes calls it by that name; the rest reach it only
+    // through a shared dispatcher, as every LSP test does through `sendRequestSync`.
     let mut rows: Vec<(Option<String>, String, usize, usize)> = tests
         .into_iter()
         .map(|(f, (k, d))| {
@@ -122,11 +104,62 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)]) -> Res<Stri
         })
         .collect();
     rows.sort_by_key(|r| r.0.is_none());
-    for (named, f, k, d) in rows {
-        let how = named.map(|n| format!(" · writes \"{n}\"")).unwrap_or_default();
-        out.push_str(&format!("    {f}  {}, the nearest {} from the change{how}\n", many(k, "test"), many(d, "step")));
+    let row = |(named, f, k, d): &(Option<String>, String, usize, usize)| {
+        let how = named.as_ref().map(|n| format!(" · writes \"{n}\"")).unwrap_or_default();
+        format!("    {f}  {}, the nearest {} from the change{how}\n", many(*k, "test"), many(*d, "step"))
+    };
+    let mut out = String::new();
+    if !near.is_empty() {
+        // A file already listed one step up is not said again (a Zig `test "indexToPosition"`).
+        let named: Vec<&(Option<String>, String, usize, usize)> = rows.iter().filter(|r| r.0.is_some() && !near.iter().any(|l| l.contains(&format!(" {}:", r.1)))).collect();
+        if !named.is_empty() {
+            out.push_str(&format!("  further up, called by name: {} write a name on the walk from its callers as a string, a dispatch the index does not link\n", many(named.len(), "test file")));
+            out.extend(named.into_iter().map(row));
+        }
+        return Ok(out);
     }
+    let n = callers.len();
+    if n == 0 {
+        out.push_str("  none found: no test in the index calls, tests or covers the change, and no caller of it is recorded\n");
+    } else if rows.is_empty() {
+        out.push_str(&format!(
+            "  none found: no test in the index calls, tests or covers the change, its {} above, or anything above them: the walk over every recorded call (name-matched ones too) took {}, up to {} from the change; its chains end at these entry points (no recorded caller of their own):\n",
+            many(n, "caller"),
+            many(seen.len(), "caller"),
+            many(deepest, "step")
+        ));
+        for (f, names) in entries {
+            out.push_str(&format!("    {f}  {}\n", names.join(" ")));
+        }
+    } else {
+        out.push_str(&format!(
+            "  none calls, tests or covers the change or its {} above; further up, the walk over every recorded call (name-matched ones too, so these are leads) reaches tests in {}; a file that writes a name on the walk as a string calls it by that name (a dispatch the index does not link), and comes first; each with its chain: trace direction=up guess=true from the change\n",
+            many(n, "caller"),
+            many(rows.len(), "file")
+        ));
+        out.extend(rows.iter().map(row));
+        return Ok(out);
+    }
+    out.push_str(&outside(p));
     Ok(out)
+}
+
+/// Whether a test could hide outside the index: the text files git knows that the index holds
+/// nothing for and that sit where tests sit, named; none is said too.
+fn outside(p: &Project) -> String {
+    let indexed: Vec<String> = p
+        .con
+        .prepare_cached("select rel_path from file_hashes where project = ?1")
+        .and_then(|mut st| st.query_map([&p.name], |r| r.get::<_, String>(0)).map(|rows| rows.filter_map(Result::ok).collect()))
+        .unwrap_or_default();
+    let hidden: Vec<String> = crate::tools::scope::unindexed(&p.root, &indexed)
+        .into_iter()
+        .filter(|f| crate::pathkind::is_test(f) && !crate::enrich::is_binary(&p.root.join(f)))
+        .collect();
+    if hidden.is_empty() {
+        return "  and no text file outside the index sits where tests sit\n".into();
+    }
+    format!("  outside the index, where tests sit ({}; `locate` searches their text): {}\n", many(hidden.len(), "text file"), hidden.join(" "))
 }
 
 /// `1 caller`, `3 callers`.

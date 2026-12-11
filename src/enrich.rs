@@ -185,7 +185,7 @@ fn unread(p: &Project, side: &Connection) -> Res<()> {
 }
 
 /// A file whose first 8 KB hold a NUL byte (an image, an archive) has no text to search.
-fn is_binary(path: &std::path::Path) -> bool {
+pub(crate) fn is_binary(path: &std::path::Path) -> bool {
     use std::io::Read;
     let mut buf = [0u8; 8192];
     match std::fs::File::open(path).and_then(|mut f| f.read(&mut buf)) {
