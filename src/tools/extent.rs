@@ -209,7 +209,11 @@ pub fn statement(lines: &[&str], n: i64, end: i64) -> i64 {
             }
         }
         let at = i as i64 + 1;
-        if depth <= 0 || at >= end {
+        // A line that opens a block inside the brackets (`run(ctx, func() {`, `f(x => {`) ends the
+        // statement shown: the block's lines are statements of their own, shown when they hit.
+        // An object literal (`f({`, `, {`, `: {`) is data of the call and stays.
+        let opens_block = l.trim_end().strip_suffix('{').is_some_and(|b| b.trim_end().ends_with([')', '>']));
+        if depth <= 0 || at >= end || opens_block {
             return at;
         }
     }
