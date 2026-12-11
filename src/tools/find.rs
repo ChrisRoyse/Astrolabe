@@ -9,10 +9,13 @@
 //! Every indexed file is read from disk now (so edits since indexing are seen) and each line
 //! holding a term is placed in the function, method or class around it, from the index, with
 //! what kind of occurrence it is: the definition, a call, a member access or write, a comment, or
-//! another use. The answer is grouped by file and enclosing symbol, paths written once: each
-//! hit line under its symbol's first line (the signature). Bodies are not shown by default: on
-//! the recorded agent sessions they added no cited location and held 18% of what agents read
-//! next (#1185). What does not fit the budget is counted by file.
+//! another use. The answer is grouped by file and enclosing symbol, paths written once. What is
+//! shown is what the job needs, not what a size allows: a definition the agent searched for whole
+//! (a type as its outline), a block outside any symbol whole, every other hit as its whole
+//! statement under its symbol's signature. Tokens are saved only by how it is written: identical
+//! lines once with all their numbers, signatures for names, lines a class already showed not
+//! repeated, files that repeat another file named once, blank lines left out. Only a
+//! `budget_tokens` the agent sets cuts it, and the answer then says what was left out and where.
 //! Measured cost of reading every file: curl 2,575 files 0.09 s, django 5,534 files 0.8 s,
 //! kubernetes 23,234 files 5.4 s (cold, Python); a call that replaces several grep and read
 //! round-trips is still the cheaper path.
@@ -30,15 +33,6 @@ use std::collections::BTreeMap;
 
 /// Files larger than this are not read (generated or vendored data, not code to follow).
 const MAX_FILE: u64 = 4 << 20;
-/// A body longer than this is shown around its hits, not whole.
-const SMALL_BODY: i64 = 40;
-pub const MAX_BODY: i64 = 90;
-/// Hit line numbers listed for a group shown without its lines.
-const LIST: usize = 12;
-/// Tokens an answer far under the budget may grow to with the code around its best hits.
-const FILL: usize = 800;
-/// How many of the best groups that are not definitions get the code around their hits.
-const BEST: usize = 3;
 
 pub(super) struct Sym {
     pub(super) id: i64,
@@ -113,6 +107,11 @@ pub(super) struct Group {
 
 /// `done`: lines of the file already written by an earlier group (a class shown whole holds its
 /// methods), left out here.
+///
+/// Levels: 0 the symbol and its hit line numbers (only under a budget the agent set); 1 each hit
+/// as its whole statement (a call written over several lines in full), under the symbol's
+/// signature; 2 a type's outline (members, constants, method signatures) with its hits; 3 the
+/// whole definition or block. Blank lines inside are left out: the numbers show them.
 fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collections::BTreeSet<i64>>) -> String {
     let mut out = String::new();
     match &g.sym {
@@ -128,32 +127,22 @@ fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collectio
         None => out.push_str("  (outside any symbol)"),
     }
     if level == 0 {
-        let ns: Vec<String> = g.hits.iter().take(LIST).map(|h| h.line.to_string()).collect();
-        let more = if g.hits.len() > LIST { format!(" (+{} more)", g.hits.len() - LIST) } else { String::new() };
-        out.push_str(&format!(": lines {}{more}\n", ns.join(" ")));
+        let ns: Vec<String> = g.hits.iter().map(|h| h.line.to_string()).collect();
+        out.push_str(&format!(": lines {}\n", ns.join(" ")));
         return out;
     }
     out.push('\n');
     let mut show: BTreeMap<i64, bool> = BTreeMap::new();
+    let end = g.sym.as_ref().map(|s| s.end).unwrap_or(i64::MAX);
     match (level, &g.sym) {
         (3, Some(s)) => {
-            let end = s.end.min(s.start + MAX_BODY - 1);
-            for n in s.start..=end {
+            for n in s.start..=s.end {
                 show.insert(n, false);
             }
         }
-        (2, _) => {
-            // A definition too long to show whole: its outline (members, constants, method
-            // signatures), read from the text.
-            if let Some(s) = g.sym.as_ref().filter(|_| g.hits.iter().any(|h| h.kind == "definition")) {
-                for n in super::extent::outline(lines, s.start, s.end) {
-                    show.insert(n, false);
-                }
-            }
-            for h in &g.hits {
-                for n in (h.line - 2).max(1)..=h.line + 2 {
-                    show.insert(n, false);
-                }
+        (2, Some(s)) => {
+            for n in super::extent::outline(lines, s.start, s.end) {
+                show.insert(n, false);
             }
         }
         _ => {}
@@ -162,17 +151,23 @@ fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collectio
         show.entry(s.start).or_insert(false);
     }
     for h in &g.hits {
-        show.insert(h.line, true);
+        for n in h.line..=super::extent::statement(lines, h.line, end) {
+            show.insert(n, n == h.line);
+        }
     }
     if let Some(d) = done {
         show.retain(|n, _| d.insert(*n));
     }
-    // Line numbers show the gaps, so none are marked. Hit lines alone (level 1) that read the same
-    // are written once, after all their numbers.
+    // Statements alone (level 1) that read the same are written once, after all their numbers.
     let mut rows: Vec<(String, String)> = Vec::new();
     for (&n, _) in show.iter() {
         let Some(text) = lines.get((n - 1) as usize) else { continue };
-        let t: String = text.trim_end().chars().take(200).collect();
+        if text.trim().is_empty() {
+            continue;
+        }
+        let t = text.trim_end();
+        // A minified line (a bundle on one line) carries no reading past its start; its length is said.
+        let t = if t.len() > 2000 { format!("{} … ({} characters on this line)", t.chars().take(300).collect::<String>(), t.len()) } else { t.to_string() };
         let t = if level == 1 { t.trim_start().to_string() } else { t };
         match rows.iter_mut().find(|r| level == 1 && r.1 == t) {
             Some(r) => r.0.push_str(&format!(",{n}")),
@@ -181,11 +176,6 @@ fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collectio
     }
     for (ns, t) in rows {
         out.push_str(&format!("    {ns} {t}\n"));
-    }
-    if let (3, Some(s)) = (level, &g.sym) {
-        if s.end > s.start + MAX_BODY - 1 {
-            out.push_str(&format!("    ... {} more lines to {}\n", s.end - s.start - MAX_BODY + 1, s.end));
-        }
     }
     out
 }
@@ -222,7 +212,9 @@ fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[su
 }
 
 /// The occurrence answer, or None when no term is found in any file (the caller then ranks atoms).
-pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) -> Res<Option<String>> {
+pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget: usize) -> Res<Option<String>> {
+    // No budget unless the agent set one: the answer carries what the job needs.
+    let budget = args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize);
     let terms = terms(text);
     if terms.is_empty() {
         return Ok(None);
@@ -332,78 +324,46 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     }
     let mut place: Vec<usize> = (0..groups.len()).collect();
     place.sort_by_key(|&i| (file_rank[&groups[i].file], groups[i].sym.as_ref().map(|s| s.start).unwrap_or(0)));
-    let cap = bytes_for(budget).saturating_sub(OVERHEAD + 200);
-    // Each group's size at each level, rendered once; the budget is then filled from these.
+    // What each group needs, not what a size allows: a definition the agent searched for is read
+    // whole (a type as its outline: members, constants, method signatures); a block outside any
+    // symbol whole; every other hit as its whole statement under its symbol's signature.
     let split: BTreeMap<&String, Vec<&str>> = texts.iter().map(|(f, t)| (f, t.lines().collect())).collect();
-    let sizes: Vec<[usize; 4]> = groups.iter().map(|g| [0u8, 1, 2, 3].map(|l| render(g, &split[&g.file], l, None).len())).collect();
-    // Every group's line numbers first, best groups first; what does not fit even so is counted.
-    // A file's path is paid for once, with its first group shown.
-    let mut used = 0usize;
-    let mut paid: std::collections::BTreeSet<&String> = std::collections::BTreeSet::new();
-    let mut shown: Vec<bool> = vec![false; groups.len()];
-    for &i in &order {
-        let path = if paid.contains(&groups[i].file) { 0 } else { groups[i].file.len() + 1 };
-        if used + path + sizes[i][0] <= cap {
-            used += path + sizes[i][0];
-            paid.insert(&groups[i].file);
-            shown[i] = true;
-        }
-    }
-    // Then, best groups first: every hit line; then the bodies an agent reads next, which are the
-    // definitions of what it searched for and the best few groups (whole when small, else the lines
-    // around their hits). Other groups keep their hit lines: more would cost tokens no one reads.
-    //
-    // The job the text asks for (#1185 inventory) sets how far each group is shown: `where` the
-    // hit lines only; `define` the definitions whole and the rest as line numbers; `callers` the
-    // lines around each call; `field` the hit lines; `string` and the default as above.
-    let job = args["job"].as_str().unwrap_or("");
     let is_def = |g: &Group| g.sym.is_some() && g.hits.iter().any(|h| h.kind == "definition");
-    let mut upgrades: Vec<(usize, u8)> = order.iter().filter(|&&i| shown[i] && (job != "define" || is_def(&groups[i]))).map(|&i| (i, 1)).collect();
-    let mut others = 0;
-    for &i in order.iter().filter(|&&i| shown[i]) {
-        let g = &groups[i];
+    for g in groups.iter_mut() {
         let def = is_def(g);
-        let small = g.sym.as_ref().is_some_and(|s| s.end - s.start < SMALL_BODY);
-        others += usize::from(!def);
-        let wanted: &[u8] = match job {
-            "where" | "field" => &[],
-            "define" if def => &[3, 2],
-            "define" => &[],
-            "callers" if g.hits.iter().any(|h| h.kind == "call") => &[2],
-            "callers" => &[],
-            "string" if others <= BEST && !def => if small { &[3, 2] } else { &[2] },
-            "string" => &[],
-            "bodies" if def || others <= BEST => if def || small { &[3, 2] } else { &[2] },
-            // Default: the hit lines and each symbol's signature. Measured on the recorded agent
-            // sessions (#1185): the same cited locations as with bodies, in 30-55% fewer tokens;
-            // the bodies held 18% of the lines agents went on to read.
-            _ => &[],
-        };
-        upgrades.extend(wanted.iter().map(|&l| (i, l)));
-    }
-    for (i, level) in upgrades {
-        let was = groups[i].level as usize;
-        let more = sizes[i][level as usize].saturating_sub(sizes[i][was]);
-        if level as usize > was && used + more <= cap {
-            used += more;
-            groups[i].level = level;
-        }
-    }
-    // An answer far under the budget grows, best groups first, to the size of an agent's mean
-    // search episode (713-866 tokens measured, #1185): the code around the hits it would
-    // otherwise open next. Larger answers are left as they are.
-    if job.is_empty() {
-        let fill = bytes_for(FILL).min(cap);
-        for &i in order.iter().filter(|&&i| shown[i]) {
-            let small = groups[i].sym.as_ref().is_some_and(|s| s.end - s.start < SMALL_BODY);
-            for level in if small { [3u8, 2] } else { [2, 2] } {
-                let was = groups[i].level as usize;
-                let more = sizes[i][level as usize].saturating_sub(sizes[i][was]);
-                if level as usize > was && used + more <= fill {
-                    used += more;
-                    groups[i].level = level;
-                }
+        g.level = match &g.sym {
+            Some(s) if def => {
+                let first = split[&g.file].get((s.start - 1).max(0) as usize).copied().unwrap_or("");
+                let words: Vec<&str> = first.split(|c: char| !ident(c)).filter(|w| !w.is_empty()).collect();
+                let is_type = ["Class", "Enum", "Interface", "Struct", "Trait", "Type", "Impl", "Union", "Record"].contains(&s.label.as_str())
+                    || words.iter().any(|w| ["class", "enum", "struct", "interface", "trait", "impl", "union", "record", "object"].contains(w));
+                if is_type { 2 } else { 3 }
             }
+            Some(s) if s.id == 0 && s.label == "block" => 3,
+            _ => 1,
+        };
+    }
+    // Only a budget the agent set cuts the answer: the lowest-ranked groups are lowered to their
+    // hit line numbers, then left out, and the answer says where.
+    let mut shown: Vec<bool> = vec![true; groups.len()];
+    if let Some(b) = args["budget_tokens"].as_u64() {
+        let cap = bytes_for(b as usize).saturating_sub(OVERHEAD + 200);
+        let size = |g: &Group, l: u8| render(g, &split[&g.file], l, None).len() + g.file.len() + 1;
+        let mut used: usize = groups.iter().map(|g| size(g, g.level)).sum();
+        for &i in order.iter().rev() {
+            if used <= cap {
+                break;
+            }
+            let was = size(&groups[i], groups[i].level);
+            groups[i].level = 0;
+            used = used - was + size(&groups[i], 0);
+        }
+        for &i in order.iter().rev() {
+            if used <= cap {
+                break;
+            }
+            used -= size(&groups[i], 0);
+            shown[i] = false;
         }
     }
     // A definition pattern that matched no definition: the same name written in another case
@@ -432,40 +392,68 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, budget: usize) 
     let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();
     let nfiles = groups.iter().map(|g| &g.file).collect::<std::collections::BTreeSet<_>>().len();
     body.push_str(&format!("{} · in {nfiles} files\n", counts.join(" · ")));
-    let mut last = String::new();
+    // Files are written in rank order; a file whose lines read exactly as an earlier file's
+    // (generated copies) is named once with the file it repeats.
     let mut items = 0;
+    let mut by_file: Vec<(String, String)> = Vec::new();
     let mut written: BTreeMap<String, std::collections::BTreeSet<i64>> = BTreeMap::new();
     for &i in place.iter().filter(|&&i| shown[i]) {
         let g = &groups[i];
-        if g.file != last {
-            body.push_str(&g.file);
-            body.push('\n');
-            last = g.file.clone();
+        if by_file.last().is_none_or(|(f, _)| *f != g.file) {
+            by_file.push((g.file.clone(), String::new()));
         }
         let d = written.entry(g.file.clone()).or_default();
-        body.push_str(&render(g, &split[&g.file], g.level, Some(d)));
+        let text = render(g, &split[&g.file], g.level, Some(d));
+        if let Some(last) = by_file.last_mut() {
+            last.1.push_str(&text);
+        }
         items += g.hits.len();
+    }
+    // Compared without receipts, which differ per file; the repeat names the file it repeats.
+    let unreceipted = |t: &str| t.split(' ').filter(|w| !w.starts_with("r:")).collect::<Vec<_>>().join(" ");
+    let mut first_of: BTreeMap<String, &str> = BTreeMap::new();
+    for (f, text) in &by_file {
+        let key = unreceipted(text);
+        match first_of.get(&key) {
+            Some(orig) => body.push_str(&format!("{f}  same lines as {orig}\n")),
+            None => {
+                first_of.insert(key, f);
+                body.push_str(f);
+                body.push('\n');
+                body.push_str(text);
+            }
+        }
     }
     if shown.iter().any(|s| !s) {
         let mut rest: BTreeMap<&str, usize> = BTreeMap::new();
         for g in groups.iter().enumerate().filter(|(i, _)| !shown[*i]).map(|(_, g)| g) {
             *rest.entry(g.file.as_str()).or_insert(0) += g.hits.len();
         }
-        // As many of the files as the budget still holds, those with most lines first.
-        let mut by_n: Vec<(&str, usize)> = rest.iter().map(|(f, n)| (*f, *n)).collect();
-        by_n.sort_by_key(|(f, n)| (std::cmp::Reverse(*n), *f));
-        let mut room = bytes_for(budget).saturating_sub(OVERHEAD + body.len() + 80);
+        // Said by folder, so the list stays within the budget the agent set.
+        let mut dirs: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        for (f, n) in &rest {
+            let e = dirs.entry(f.rsplit_once('/').map_or(".", |(d, _)| d)).or_insert((0, 0));
+            e.0 += 1;
+            e.1 += n;
+        }
+        let mut by_n: Vec<(&str, usize, usize)> = dirs.iter().map(|(d, (f, n))| (*d, *f, *n)).collect();
+        by_n.sort_by_key(|x| (std::cmp::Reverse(x.2), x.0));
+        let mut room = bytes_for(budget).saturating_sub(OVERHEAD + body.len() + 120);
         let mut list: Vec<String> = Vec::new();
-        for (f, n) in &by_n {
-            let item = format!("{f} ({n})");
+        for (d, files, n) in &by_n {
+            let item = format!("{d}/ ({n} in {files})");
             if item.len() + 2 > room {
                 break;
             }
             room -= item.len() + 2;
             list.push(item);
         }
-        let more = if list.len() < by_n.len() { format!(", and {} more files", by_n.len() - list.len()) } else { String::new() };
-        body.push_str(&format!("left out for the budget: {} lines in {} files: {}{more}\n", rest.values().sum::<usize>(), rest.len(), list.join(", ")));
+        let more = match (list.len(), by_n.len() - list.len()) {
+            (_, 0) => String::new(),
+            (0, k) => format!("in {k} folders"),
+            (_, k) => format!(", and {k} more folders"),
+        };
+        body.push_str(&format!("left out for budget_tokens: {} lines in {} files: {}{more}\n", rest.values().sum::<usize>(), rest.len(), list.join(", ")));
     }
     let status = if stale.is_empty() { Status::Exact } else { Status::Stale };
     let mut pk = Packet::new(status, items, &p.generation, body);

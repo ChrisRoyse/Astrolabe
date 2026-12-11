@@ -1,7 +1,7 @@
 //! Extents read from the text, for code the index has no symbol for (#1185): a definition it
 //! did not record, and the block around a line outside any symbol.
 
-use super::find::{strength, Group, MAX_BODY};
+use super::find::{strength, Group};
 use super::grepterms::{ident, DEFINES};
 
 /// The last line of a definition the index did not record, from the text: braces counted from
@@ -14,7 +14,7 @@ pub fn body_end(lines: &[&str], start: i64) -> i64 {
     if first.trim_end().ends_with(':') {
         let base = indent(first);
         let mut end = start;
-        for (i, l) in lines.iter().enumerate().skip(at + 1).take(MAX_BODY as usize) {
+        for (i, l) in lines.iter().enumerate().skip(at + 1) {
             if l.trim().is_empty() {
                 continue;
             }
@@ -27,7 +27,7 @@ pub fn body_end(lines: &[&str], start: i64) -> i64 {
     }
     let mut depth = 0i64;
     let mut opened = false;
-    for (i, l) in lines.iter().enumerate().skip(at).take(MAX_BODY as usize * 4) {
+    for (i, l) in lines.iter().enumerate().skip(at) {
         for c in l.chars() {
             match c {
                 '{' => {
@@ -53,7 +53,7 @@ pub fn body_end(lines: &[&str], start: i64) -> i64 {
 /// The block around line `n` (1-based): from the nearest line above indented less than it (the
 /// line that opens the block) to the first line after it indented no deeper than that opener
 /// (its close). A line at the left margin gives its paragraph instead (the non-blank lines
-/// around it). At most MAX_BODY lines.
+/// around it).
 pub fn block(lines: &[&str], n: i64) -> (i64, i64) {
     let at = (n - 1) as usize;
     let Some(line) = lines.get(at) else { return (n, n) };
@@ -62,19 +62,19 @@ pub fn block(lines: &[&str], n: i64) -> (i64, i64) {
     let own = indent(line);
     if own == 0 {
         let mut s = at;
-        while s > 0 && !blank(lines[s - 1]) && at - s < 15 {
+        while s > 0 && !blank(lines[s - 1]) {
             s -= 1;
         }
         let mut e = at;
-        while e + 1 < lines.len() && !blank(lines[e + 1]) && e - at < 30 {
+        while e + 1 < lines.len() && !blank(lines[e + 1]) {
             e += 1;
         }
         return (s as i64 + 1, e as i64 + 1);
     }
-    let Some(s) = (0..at).rev().take(MAX_BODY as usize).find(|&i| !blank(lines[i]) && indent(lines[i]) < own) else { return (n, n) };
+    let Some(s) = (0..at).rev().find(|&i| !blank(lines[i]) && indent(lines[i]) < own) else { return (n, n) };
     let base = indent(lines[s]);
     let mut e = at;
-    for (i, l) in lines.iter().enumerate().skip(at + 1).take(MAX_BODY as usize) {
+    for (i, l) in lines.iter().enumerate().skip(at + 1) {
         if blank(l) {
             continue;
         }
@@ -88,7 +88,7 @@ pub fn block(lines: &[&str], n: i64) -> (i64, i64) {
         }
         e = i;
     }
-    (s as i64 + 1, (e as i64 + 1).min(s as i64 + MAX_BODY))
+    (s as i64 + 1, e as i64 + 1)
 }
 
 /// The definition around line `n` that the index did not record (code inside a macro
@@ -100,7 +100,7 @@ pub fn enclosing_def(lines: &[&str], n: i64) -> Option<(i64, i64, String)> {
     let at = (n - 1) as usize;
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut cur = indent(lines.get(at)?);
-    for i in (0..at).rev().take(400) {
+    for i in (0..at).rev() {
         let l = lines[i];
         if l.trim().is_empty() || indent(l) >= cur {
             continue;
@@ -167,7 +167,7 @@ pub(super) fn merged(mut gs: Vec<Group>) -> Vec<Group> {
 /// The outline of a definition from `start` to `end` (1-based): its first line, then each line
 /// at the body's own indentation that is code (not blank, not a comment or an annotation): an
 /// enum's constants, a class's fields and method signatures, a function's top-level statements;
-/// and its closing line. At most 60 lines.
+/// and its closing line.
 pub fn outline(lines: &[&str], start: i64, end: i64) -> Vec<i64> {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let (s, e) = ((start - 1).max(0) as usize, (end as usize).min(lines.len()));
@@ -191,10 +191,27 @@ pub fn outline(lines: &[&str], start: i64, end: i64) -> Vec<i64> {
         let code = t.trim_end().trim_end_matches([';', ',']).len() > 1 && !["//", "/*", "*", "#", "@", "--", "\"\"\"", "'''"].iter().any(|p| t.starts_with(p));
         if d == level && code {
             out.push(i as i64 + 1);
-            if out.len() >= 60 {
-                break;
-            }
         }
     }
     out
+}
+
+/// The last line of the statement that starts on line `n` (1-based): while its round and square
+/// brackets are open, the statement goes on (a call written over several lines). Not past `end`.
+pub fn statement(lines: &[&str], n: i64, end: i64) -> i64 {
+    let mut depth = 0i64;
+    for (i, l) in lines.iter().enumerate().skip((n - 1).max(0) as usize) {
+        for c in l.chars() {
+            match c {
+                '(' | '[' => depth += 1,
+                ')' | ']' => depth -= 1,
+                _ => {}
+            }
+        }
+        let at = i as i64 + 1;
+        if depth <= 0 || at >= end {
+            return at;
+        }
+    }
+    n
 }

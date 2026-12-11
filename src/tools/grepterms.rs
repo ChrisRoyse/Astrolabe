@@ -235,7 +235,6 @@ pub fn terms(text: &str) -> Vec<Term> {
             out.push(t);
         }
     }
-    out.truncate(24);
     out
 }
 
