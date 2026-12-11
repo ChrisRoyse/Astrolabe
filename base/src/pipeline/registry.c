@@ -2495,10 +2495,37 @@ static const char *same_module_candidate(const cbm_registry_t *r, const char *mo
     return NULL;
 }
 
+/* Zig: a qualified callee `Inner.init` written inside `const Outer = struct {...}`
+ * names `module.Outer.Inner.init`; containers are scopes in the QN. The one def in
+ * the module whose QN ends in `.Inner.init`, or NULL when none or several do. Tried
+ * before the bare suffix `init`, which names a different function. */
+static const char *zig_nested_candidate(const cbm_registry_t *r, const char *module_qn,
+                                        size_t scope_len, const char *callee_name) {
+    qn_array_t *arr = (qn_array_t *)cbm_ht_get(r->by_name, simple_name(callee_name));
+    if (!arr || !module_qn)
+        return NULL;
+    size_t name_len = strlen(callee_name);
+    const char *found = NULL;
+    for (int i = 0; i < arr->count; i++) {
+        const char *qn = arr->items[i];
+        if (!qn)
+            continue;
+        size_t qn_len = strlen(qn);
+        if (qn_len > scope_len + name_len + SKIP_ONE && memcmp(qn, module_qn, scope_len) == 0 &&
+            qn[scope_len] == '.' && qn[qn_len - name_len - SKIP_ONE] == '.' &&
+            memcmp(qn + qn_len - name_len, callee_name, name_len) == 0) {
+            if (found)
+                return NULL;
+            found = qn;
+        }
+    }
+    return found;
+}
+
 /* Strategy 2: Same-module match. Scoring elsewhere retains the raw file QN. */
 static cbm_resolution_t resolve_same_module(const cbm_registry_t *r, const char *callee_name,
                                             const char *suffix, const char *module_qn,
-                                            size_t scope_len) {
+                                            size_t scope_len, CBMLanguage lang) {
     /* Scala `Owner.m` in the declaring file: the member may live under the
      * companion object, Owner#object.m. Tried before the plain name, because
      * the term `Owner` is the object even where the class declares a
@@ -2518,6 +2545,8 @@ static cbm_resolution_t resolve_same_module(const cbm_registry_t *r, const char 
             return (cbm_resolution_t){stored_key, "same_module", CONF_SAME_MODULE, REG_RESOLVED};
     }
     stored_key = same_module_candidate(r, module_qn, scope_len, callee_name);
+    if (!stored_key && lang == CBM_LANG_ZIG && suffix && suffix[0])
+        stored_key = zig_nested_candidate(r, module_qn, scope_len, callee_name);
     if (!stored_key && suffix && suffix[0])
         stored_key = same_module_candidate(r, module_qn, scope_len, suffix);
     if (stored_key)
@@ -3524,7 +3553,7 @@ static cbm_resolution_t registry_resolve_chain(const cbm_registry_t *r, const ch
         resolve_import_map(r, prefix, suffix, import_map_keys, import_map_vals, import_map_count);
     if (!(res.qualified_name && res.qualified_name[0])) {
         /* Strategy 2: same module */
-        res = resolve_same_module(r, callee_name, suffix, module_qn, scope_len);
+        res = resolve_same_module(r, callee_name, suffix, module_qn, scope_len, lang);
     }
     if (!(res.qualified_name && res.qualified_name[0])) {
         /* Strategy 3+4: name lookup */
