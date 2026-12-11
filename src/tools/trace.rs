@@ -122,7 +122,8 @@ pub fn call(args: &Value) -> Res<String> {
             body.push('\n');
         }
         let walk = if guess { "every step may be name-matched (~)" } else { "past the direct ones, resolver-backed edges only" };
-        body.push_str(&format!("{via} edges, every step up; {walk}\n"));
+        let refs = if types.contains(&"CALLS") { " and call references (`this.&m`, `Type::m`)" } else { "" };
+        body.push_str(&format!("{via} edges{refs}, every step up; {walk}\n"));
         let status = if lead { Status::Candidate } else { Status::Exact };
         return Ok(Packet::new(status, items, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget));
     }

@@ -21,6 +21,18 @@ use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 /// followed: a guessed `executor.submit({...})` is no dispatch to every override. `firm_only` keeps resolver-backed edges only.
 pub fn callers(p: &Project, id: i64, types: &[&str], firm_only: bool) -> Res<Vec<Nb>> {
     let mut all = atom::neighbours(p, id, types, false, usize::MAX, firm_only)?;
+    if types.contains(&"CALLS") {
+        // A function handed over by reference (`this.&m`, `Type::m`) runs from where it is handed.
+        for mut nb in atom::neighbours(p, id, &["CALL_REFERENCE"], false, usize::MAX, firm_only)? {
+            match all.iter_mut().find(|x| x.id == nb.id) {
+                Some(x) => x.firm |= nb.firm,
+                None => {
+                    nb.refers = true;
+                    all.push(nb)
+                }
+            }
+        }
+    }
     if firm_only || !types.contains(&"CALLS") {
         return Ok(all);
     }

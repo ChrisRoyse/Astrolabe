@@ -28,6 +28,8 @@ pub struct Nb {
     pub at: Option<i64>,
     /// The base marks it a test (a Zig `test` block, a Rust `#[test]`), whatever its file.
     pub test: bool,
+    /// Reached over a call reference only: it hands the callee over (`this.&m`), no call seen.
+    pub refers: bool,
 }
 
 impl Nb {
@@ -433,7 +435,7 @@ fn precise_calls(p: &Project, pc: &crate::precise::Precise, id: i64, out: bool, 
             continue;
         }
         if let Some(a) = by_id(p, other)? {
-            all.push(Nb { id: a.id, name: a.name.clone(), file: a.file.clone(), start: a.start, n: 1, firm: true, at: Some(line), test: a.is_test() });
+            all.push(Nb { id: a.id, name: a.name.clone(), file: a.file.clone(), start: a.start, n: 1, firm: true, at: Some(line), test: a.is_test(), refers: false });
         }
     }
     Ok(())
@@ -441,11 +443,14 @@ fn precise_calls(p: &Project, pc: &crate::precise::Precise, id: i64, out: bool, 
 
 fn base_neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, firm_only: bool) -> Res<Vec<Nb>> {
     let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
-    // A TESTS edge stands on the test's call to the atom, and is as sure as that call.
+    // A TESTS edge stands on the test's call to the atom, and is as sure as that call. A call
+    // reference a language server bound has no strategy; a Groovy `this.&m` names its name guess.
     let firm = format!(
         "case when e.type = 'TESTS' then exists(select 1 from edges k where k.source_id = e.source_id and k.target_id = e.target_id \
-         and k.type = 'CALLS' and {} = 1) when e.type <> 'CALLS' then 1 else {} end",
+         and k.type = 'CALLS' and {} = 1) when e.type = 'CALL_REFERENCE' and json_extract(e.properties,'$.strategy') is not null then {} \
+         when e.type <> 'CALLS' then 1 else {} end",
         crate::firm::sql("k.properties"),
+        crate::firm::sql("e.properties"),
         crate::firm::sql("e.properties")
     );
     let q = format!(
@@ -476,6 +481,7 @@ fn base_neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, 
                 firm: is_firm,
                 at: r.get::<_, Option<i64>>(5).ok().flatten(),
                 test: r.get::<_, i64>(6).map_err(|e| sql("read neighbours", e))? != 0,
+                refers: false,
             });
         }
     }

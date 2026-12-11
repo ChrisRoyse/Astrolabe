@@ -187,7 +187,8 @@ pub fn call(args: &Value) -> Res<String> {
                 continue;
             }
             soft |= !nb.firm;
-            let l = format!("  {} {}  {}:{}  {}  calls {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
+            let verb = if nb.refers { "passes by reference" } else { "calls" };
+            let l = format!("  {} {}  {}:{}  {}  {verb} {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
             if !nb.in_tests() && !through.iter().any(|t| t.0 == nb.id) {
                 through.push((nb.id, nb.name.clone(), nb.file.clone()));
             }
