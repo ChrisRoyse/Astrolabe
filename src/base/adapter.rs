@@ -1,20 +1,27 @@
-//! Schema adapter for base 0.12.1 (`user_version` 3). Read-only access to one project database.
+//! Schema adapter for base 0.12.1 (`user_version` 3) and 0.13.0 (`user_version` 7, which only adds
+//! tables, columns and an index Astrolabe does not read). Read-only access to one project database.
 
 use crate::fail::{sql, Fail, Res};
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-const USER_VERSION: i64 = 3;
-/// SHA-256 of the whitespace-normalised DDL, measured at M0 on three databases.
-const DDL_SHA256: &str = "74c5a0a52fff6dfe740ef7be9823eead2908ac7bbf7e2fa204e308debfe76311";
+/// `user_version` and SHA-256 of the whitespace-normalised DDL of each supported base release:
+/// 0.12.1 measured at M0 on three databases, 0.13.0 on gin (11 December 2026).
+const SCHEMAS: [(i64, &str); 2] = [
+    (3, "74c5a0a52fff6dfe740ef7be9823eead2908ac7bbf7e2fa204e308debfe76311"),
+    (7, "4aa4dca7b0fba8d9917206051ae20a59e7b6bc5f66214b3d0b5885ecb9201c15"),
+];
 
 pub struct Project {
     pub name: String,
     pub root: PathBuf,
-    /// `<db_uid>.<mutation_gen>` from the base's `store_meta`: the index generation.
+    /// `<db_uid>.<mutation_gen>` from the base's `store_meta`, then `+<n>` after the n-th patch
+    /// (`sync`): the index generation as answers name it.
     pub generation: String,
     pub con: Connection,
+    /// Calls from a compiler-grade index, when built against this generation (`precise`).
+    pub precise: Option<crate::precise::Precise>,
 }
 
 pub struct FileRow {
@@ -41,7 +48,7 @@ pub fn hex(bytes: &[u8]) -> String {
 fn unsupported(found: String) -> Fail {
     Fail::new(
         "base_schema_unsupported",
-        format!("the project database has {found}; this build reads user_version {USER_VERSION} with DDL {}", &DDL_SHA256[..12]),
+        format!("the project database has {found}; this build reads {}", SCHEMAS.iter().map(|(v, d)| format!("user_version {v} with DDL {}", &d[..12])).collect::<Vec<_>>().join(" or ")),
         format!("re-index with a supported base release ({})", crate::paths::SUPPORTED_BASE.join(", ")),
     )
 }
@@ -51,13 +58,15 @@ pub fn open(db: &Path, name: &str) -> Res<Project> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let con = Connection::open_with_flags(db, flags).map_err(|e| sql("open project database", e))?;
     con.pragma_update(None, "cache_size", -2048).map_err(|e| sql("set cache_size", e))?;
+    // A patch writes in one short transaction; a reader waits it out rather than fail.
+    con.busy_timeout(std::time::Duration::from_secs(30)).map_err(|e| sql("set busy_timeout", e))?;
     let uv: i64 = con.query_row("pragma user_version", [], |r| r.get(0)).map_err(|e| sql("read user_version", e))?;
-    if uv != USER_VERSION {
+    let Some(&(_, want)) = SCHEMAS.iter().find(|(v, _)| *v == uv) else {
         return Err(unsupported(format!("user_version {uv}")));
-    }
+    };
     let ddl = ddl_hash(&con)?;
-    if ddl != DDL_SHA256 {
-        return Err(unsupported(format!("DDL {}", &ddl[..12])));
+    if ddl != want {
+        return Err(unsupported(format!("user_version {uv} with DDL {}", &ddl[..12])));
     }
     let root: String = con
         .query_row("select root_path from projects where name = ?1", [name], |r| r.get(0))
@@ -65,8 +74,15 @@ pub fn open(db: &Path, name: &str) -> Res<Project> {
     let meta = |k: &str| -> Res<String> {
         con.query_row("select v from store_meta where k = ?1", [k], |r| r.get(0)).map_err(|e| sql("read store_meta", e))
     };
-    let generation = format!("{}.{}", meta("db_uid")?, meta("mutation_gen")?);
-    Ok(Project { name: name.to_string(), root: PathBuf::from(root), generation, con })
+    let base_generation = format!("{}.{}", meta("db_uid")?, meta("mutation_gen")?);
+    let generation = match meta(crate::sync::PATCH_KEY).ok().and_then(|v| v.parse::<u64>().ok()) {
+        Some(n) if n > 0 => format!("{base_generation}+{n}"),
+        _ => base_generation.clone(),
+    };
+    // Precise calls are bound to the generation they were built against: after a patch they are
+    // set aside until `astrolabe precise` builds them again.
+    let precise = crate::precise::open(name, &generation);
+    Ok(Project { name: name.to_string(), root: PathBuf::from(root), generation, con, precise })
 }
 
 fn ddl_hash(con: &Connection) -> Res<String> {
@@ -120,7 +136,7 @@ impl Project {
             .con
             .prepare_cached("select label, name, file_path, start_line, end_line from nodes where id = ?1 and project = ?2")
             .map_err(|e| sql("search", e))?;
-        let mut out = Vec::with_capacity(limit);
+        let mut out = Vec::with_capacity(limit.min(scored.len()));
         for (_, id) in scored {
             if out.len() >= limit {
                 break;

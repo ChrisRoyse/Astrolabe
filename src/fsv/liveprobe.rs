@@ -1,6 +1,6 @@
 //! Probe: what keeps the index in step with a session, and what is remembered from one.
-//! The overlay of changed files: a function that moved and changed its signature, a function
-//! added after the index, and a tree put back as it was. Memory: a moment stored in one
+//! The index patched before a call answers (`sync`): a function that moved and changed its
+//! signature, a function added after the index, and a tree put back as it was. Memory: a moment stored in one
 //! session is found from another by a name it holds, is not handed back to the session that
 //! lived it, and is found from another project.
 
@@ -35,28 +35,36 @@ pub fn run() -> Res<Value> {
         Ok(pk)
     };
 
-    // 1. Edit: handler moves down and takes a new argument; a new function appears.
+    // 1. Edit: handler moves down and takes a new argument; a new function appears. Since #1185
+    // freshness the index is patched before a call answers (`sync`); the row the index holds is read
+    // directly before and after, so the probe sees the index behind the file first.
     scratch.write("repo/app.py", &format!("# a new first line\n{}\n\ndef added_later(y):\n    return y * 2\n", APP.replace("def handler(x):", "def handler(x, strict=False):")))?;
-    let before = ask("handler")?;
+    let row = || -> Res<(i64, String)> {
+        let db = paths::base_store()?.join(format!("{name}.db"));
+        let con = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| crate::fail::sql("open the probe index", e))?;
+        con.query_row("select start_line, coalesce(json_extract(properties, '$.signature'), '') from nodes where project = ?1 and name = 'handler'", [&name], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(|e| crate::fail::sql("read handler", e))
+    };
+    let before = row()?;
     let t = std::time::Instant::now();
-    let (code, said, _) = run_self(&["live", &repo], &[])?;
-    let ms = t.elapsed().as_millis();
     let after = ask("handler")?;
+    let ms = t.elapsed().as_millis();
     let new = ask("added_later")?;
     let same = ask("untouched")?;
-    audits.push(json!({"step": "edit, then overlay", "before": before, "action": said.trim(), "after": {"handler": after, "added_later": new}}));
-    checks.push(check("before the overlay a changed file is reported as stale", before.starts_with("status stale"), json!(before.lines().next()), json!("status stale")));
-    checks.push(check("the overlay is built from the one changed file", code == 0 && said.contains("1 changed files"), json!(said.trim()), json!("1 changed files")));
-    checks.push(check("the moved, changed function is answered as it is now", after.starts_with("status exact") && after.contains("app.py:6") && after.contains("strict=False") && after.contains("overlay of changed files"), json!(after), json!("exact, app.py:6, strict=False, says it is from the overlay")));
-    checks.push(check("a function added after the index is found, and said to be new", new.contains("added_later(y)") && new.contains("not in the full index yet"), json!(new), json!("added_later(y), not in the full index yet")));
-    checks.push(check("an unchanged file is answered from the full index as before", same.starts_with("status exact") && !same.contains("overlay"), json!(same.lines().next()), json!("status exact, no overlay")));
-    checks.push(check("building the overlay takes seconds, not a full index", ms < 15_000, json!(ms), json!("< 15000 ms")));
+    let row_after = row()?;
+    audits.push(json!({"step": "edit, then ask", "index_row_before": before, "index_row_after": row_after, "after": {"handler": after, "added_later": new}}));
+    checks.push(check("before any call the index still holds the old handler", before.0 == 5 && !before.1.contains("strict"), json!(before), json!([5, "(x)"])));
+    checks.push(check("the first call answers the changed function as it is now, from a patched index", after.starts_with("status exact") && after.contains("app.py:6") && after.contains("strict=False") && after.lines().next().is_some_and(|l| l.contains('+') && l.ends_with("(clean)")), json!(after), json!("exact, app.py:6, strict=False, index <gen>+<n> (clean)")));
+    checks.push(check("the index row itself was patched", row_after.0 == 6 && row_after.1.contains("strict"), json!(row_after), json!([6, "(x, strict=False)"])));
+    checks.push(check("a function added after the index is found", new.starts_with("status exact") && new.contains("added_later(y)"), json!(new.lines().take(2).collect::<Vec<_>>()), json!("exact, added_later(y)")));
+    checks.push(check("an unchanged file is answered as before", same.starts_with("status exact") && same.contains("untouched"), json!(same.lines().next()), json!("status exact")));
+    checks.push(check("the first answer after the edit, patch included, takes seconds, not a full index", ms < 15_000, json!(ms), json!("< 15000 ms")));
 
-    // 2. The tree goes back: the overlay goes away.
+    // 2. The tree goes back: what was added is gone, and handler is back where it was.
     scratch.write("repo/app.py", APP)?;
-    let (_, said, _) = run_self(&["live", &repo], &[])?;
-    let gone = !crate::base::project_names()?.iter().any(|n| *n == crate::live::overlay_name(&name));
-    checks.push(check("with nothing changed the overlay is removed", said.contains("nothing changed") && gone, json!([said.trim(), gone]), json!(["nothing changed", true])));
+    let gone = ask("added_later")?;
+    let back = ask("handler")?;
+    checks.push(check("with the edit undone the added function is gone and handler is back", gone.starts_with("status not_in_index") && back.contains("app.py:5") && !back.contains("strict"), json!([gone.lines().next(), back.lines().nth(1)]), json!(["status not_in_index", "app.py:5, no strict"])));
 
     // 3. Memory across sessions and projects.
     let mut s = Server::start(None)?;

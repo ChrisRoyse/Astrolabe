@@ -81,7 +81,7 @@ pub fn run() -> Res<Value> {
     checks.push(check("a recorded failure is listed for the repository and for its file", shown.contains(&text) && in_file.contains(&text) && mid.len() == before.len() + 1, json!([shown.contains(&text), in_file.contains(&text)]), json!([true, true])));
     checks.push(check("once marked fixed it is no longer listed, and both notes are kept", !gone.contains(&text) && after.len() == before.len() + 2, json!({"listed": gone.contains(&text), "notes": after.len()}), json!({"listed": false, "notes": before.len() + 2})));
 
-    // Boundary 3: ensure on a current index does nothing; after an edit it re-indexes.
+    // Boundary 3: ensure on a current index does nothing; after an edit it patches the index.
     let (c1, out1, _) = run_self(&["ensure", &repo], &[])?;
     s.stop();
     scratch.write("repo/app.py", "def helper(x):\n    return x + 1\n\n\ndef handler(x):\n    return helper(x)\n\n\n# TODO: remove\ndef added(x):\n    return handler(x) * 2\n")?;
@@ -92,7 +92,8 @@ pub fn run() -> Res<Value> {
     audits.push(json!({"boundary": "ensure", "before": {"exit": c1, "line": out1.trim()}, "action": "edit app.py (new function, one TODO); ensure",
                        "after": {"exit": c2, "line": out2.trim(), "err": err2.trim(), "new_symbol": first_line(&added), "diagnose": marks}}));
     checks.push(check("ensure leaves a current index alone", c1 == 0 && out1.contains("is current"), json!(out1.trim()), json!("index of <project> is current")));
-    checks.push(check("ensure re-indexes after an edit and the new symbol is found", c2 == 0 && out2.starts_with("re-indexed") && status_of(&added) == "exact", json!([out2.trim(), status_of(&added)]), json!(["re-indexed ...", "exact"])));
+    // Since #1185 freshness, ensure patches the changed files into the index rather than re-indexing.
+    checks.push(check("ensure patches the index after an edit and the new symbol is found", c2 == 0 && out2.starts_with("patched") && status_of(&added) == "exact", json!([out2.trim(), status_of(&added)]), json!(["patched ...", "exact"])));
     checks.push(check("a debt marker in the file is counted", marks.contains("debt markers  1"), json!(marks.contains("debt markers  1")), json!(true)));
 
     // Boundary 4: a task that names a file by part of a word finds it; nonsense finds nothing.

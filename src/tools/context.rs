@@ -24,7 +24,6 @@ const FILES: usize = 6;
 /// Most names read back when picking seeds by the words in them.
 const NAME_LEADS: usize = 40;
 const EXPAND: usize = 4;
-const FAN: usize = 25;
 const JOINED: usize = 6;
 const BODIES: usize = 3;
 /// A word in more names than this is too common to pick seeds by.
@@ -198,10 +197,20 @@ pub fn call(args: &Value) -> Res<String> {
         // Where the task names its code, word matches are only a few extra leads.
         let named_code = seeds.iter().any(|s| s.why == "named in the task" && callable(&s.atom));
         let most = if named_code { (named + 1).min(SEEDS) } else if named > 0 { (named + 3).min(SEEDS) } else { SEEDS };
+        let mut more = 0usize;
         for lead in one_of.into_iter().chain(leads) {
-            if seeds.len() < most && !seeds.iter().any(|s| s.atom.id == lead.atom.id) {
-                seeds.push(lead);
+            if seeds.iter().any(|s| s.atom.id == lead.atom.id) {
+                continue;
             }
+            if seeds.len() < most {
+                seeds.push(lead);
+            } else {
+                more += 1;
+            }
+        }
+        // Leads ranked below those shown are counted, with the call that lists every match.
+        if more > 0 {
+            notes.push(format!("and {more} more matches ranked lower; every one: locate text=<the task's key words>\n"));
         }
         if seeds.is_empty() && !common.is_empty() {
             notes.push(format!("too common to rank alone: {}; add a rarer word\n", common.join(" ")));
@@ -217,7 +226,7 @@ pub fn call(args: &Value) -> Res<String> {
     let mut joined: Vec<Joined> = Vec::new();
     for s in seeds.iter().filter(|s| callable(&s.atom)).take(EXPAND) {
         for (out, how) in [(true, "called by"), (false, "calls")] {
-            for nb in atom::neighbours(p, s.atom.id, &["CALLS"], out, FAN, true)? {
+            for nb in atom::neighbours(p, s.atom.id, &["CALLS"], out, usize::MAX, true)? {
                 if seeds.iter().any(|x| x.atom.id == nb.id) || nb.file.is_empty() || nb.file.starts_with('<') || crate::pathkind::is_test(&nb.file) {
                     continue;
                 }
@@ -233,6 +242,8 @@ pub fn call(args: &Value) -> Res<String> {
     }
     joined.retain(|j| j.score >= 5);
     joined.sort_by(|a, b| b.score.cmp(&a.score).then(a.id.cmp(&b.id)));
+    // The best-joined are listed; the rest are counted with the call that lists them (#1185 rule 1).
+    let more_joined = joined.len().saturating_sub(JOINED);
     joined.truncate(JOINED);
 
     // The cheap lines first: they say the most for their size.
@@ -242,13 +253,17 @@ pub fn call(args: &Value) -> Res<String> {
         for j in &joined {
             tail.push_str(&format!("  {}  {}:{}  {}  {}\n", j.name, j.file, j.start, rid(j.id), j.how));
         }
+        if more_joined > 0 {
+            let first = seeds.iter().find(|s| callable(&s.atom)).map(|s| rid(s.atom.id)).unwrap_or_default();
+            tail.push_str(&format!("  and {more_joined} more joined less often; all of them: trace from={first} direction=up depth=1, and direction=down\n"));
+        }
     }
     let mut tests: Vec<(String, usize)> = Vec::new();
     // Tests and co-change are read from the seeds that are sure when there are any: a test of
     // a mere lead says nothing about the code the task named.
     let any_sure = seeds.iter().any(|s| s.sure);
     for s in seeds.iter().filter(|s| s.sure || !any_sure).take(EXPAND) {
-        for nb in atom::neighbours(p, s.atom.id, &["TESTS"], false, 30, false)? {
+        for nb in atom::neighbours(p, s.atom.id, &["TESTS"], false, usize::MAX, false)? {
             match tests.iter_mut().find(|t| t.0 == nb.file) {
                 Some(t) => t.1 += 1,
                 None => tests.push((nb.file, 1)),
@@ -257,7 +272,7 @@ pub fn call(args: &Value) -> Res<String> {
     }
     tests.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     if !tests.is_empty() {
-        tail.push_str(&format!("tests  {}\n", tests.iter().take(4).map(|t| t.0.as_str()).collect::<Vec<_>>().join("  ")));
+        tail.push_str(&format!("tests  {}\n", tests.iter().map(|t| t.0.as_str()).collect::<Vec<_>>().join("  ")));
     }
     let seed_files: Vec<&str> = {
         let mut f: Vec<&str> = seeds.iter().filter(|s| s.sure || !any_sure).map(|s| s.atom.file.as_str()).filter(|f| !f.is_empty()).collect();
@@ -266,17 +281,17 @@ pub fn call(args: &Value) -> Res<String> {
     };
     if let Some(sd) = side {
         let mut partners: Vec<String> = Vec::new();
-        for f in seed_files.iter().take(3) {
+        for f in &seed_files {
             let Some(fid) = sd.file_id(f) else { continue };
             let total = sd.file_commits(fid);
-            for (path, n) in sd.partners(fid, 4)? {
+            for (path, n) in sd.partners(fid, usize::MAX)? {
                 if n >= 3 && n * 4 >= total && !seed_files.contains(&path.as_str()) && !partners.iter().any(|x| x.starts_with(&format!("{path}("))) {
                     partners.push(format!("{path}({n} of {total} with {f})"));
                 }
             }
         }
         if !partners.is_empty() {
-            tail.push_str(&format!("changes-with  {}\n", partners.iter().take(4).cloned().collect::<Vec<_>>().join("  ")));
+            tail.push_str(&format!("changes-with  {}\n", partners.join("  ")));
         }
         let all = sd.recipes()?;
         // With code named in the task, a recipe is shown only when it is about that code's files.

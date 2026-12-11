@@ -122,7 +122,7 @@ pub fn call(args: &Value) -> Res<String> {
     let budget = budget_of(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let ctx = Ctx::open(args)?;
-    let side = ctx.side.as_ref().ok_or_else(|| Fail::new("sidecar_stale", format!("project {} has no current sidecar", ctx.p.name), format!("run `astrolabe enrich {}`", ctx.p.name)))?;
+    let side = ctx.side.as_ref().ok_or_else(|| Fail::new("busy", "this index has no summary tables yet, and another index job holds the lease, so they cannot be built now", "retry the same call when that job finishes (seconds to minutes)"))?;
     let (found, choice) = atom::find_read(&ctx.p, reference, args["file"].as_str())?;
     let a = match found {
         Found::None => return Ok(missing(&ctx, reference).emit(args, budget)),

@@ -23,6 +23,11 @@ pub struct Session {
     told_order: VecDeque<String>,
     pub tokens_sent: usize,
     pub tokens_saved: usize,
+    /// File ranges `open` sent, per project and file: the lines and the file's hash then.
+    ranges: HashMap<String, Vec<(u64, u64, String)>>,
+    /// The last answer that came in parts, whole, with the call it answered (#1185 W8.2): later
+    /// parts are cut from it, so every part comes from the same answer and none is recomputed.
+    pub paged: Option<(String, String)>,
 }
 
 impl Session {
@@ -55,5 +60,19 @@ impl Session {
 
     pub fn told(&self, uid: &str) -> Option<&Told> {
         self.told.get(uid)
+    }
+
+    /// The earlier range of this file, unchanged since (same hash), that holds `start..=end`.
+    pub fn sent_range(&self, file: &str, sha: &str, start: u64, end: u64) -> Option<(u64, u64)> {
+        self.ranges.get(file)?.iter().find(|(a, b, h)| h == sha && *a <= start && end <= *b).map(|(a, b, _)| (*a, *b))
+    }
+
+    pub fn mark_range(&mut self, file: &str, sha: &str, start: u64, end: u64) {
+        let v = self.ranges.entry(file.to_string()).or_default();
+        v.retain(|(_, _, h)| h == sha);
+        v.push((start, end, sha.to_string()));
+        if v.len() > 64 {
+            v.remove(0);
+        }
     }
 }

@@ -70,3 +70,19 @@ pub(super) fn left_out(groups: &[Group], out: &[bool], lead: &str, mut room: usi
     };
     format!("{lead}: {} lines in {} files: {}{more}\n", rest.values().sum::<usize>(), rest.len(), list.join("; "))
 }
+
+/// The hand rule, kept as the baseline the need model is measured against: a searched definition
+/// whole (a type as its outline), a block outside any symbol whole, else each hit's statement.
+pub(super) fn hand_level(g: &Group, lines: &[&str]) -> u8 {
+    match &g.sym {
+        Some(s) if g.hits.iter().any(|h| h.kind == "definition") => {
+            let first = lines.get((s.start - 1).max(0) as usize).copied().unwrap_or("");
+            let words: Vec<&str> = first.split(|c: char| !super::grepterms::ident(c)).filter(|w| !w.is_empty()).collect();
+            let is_type = ["Class", "Enum", "Interface", "Struct", "Trait", "Type", "Impl", "Union", "Record"].contains(&s.label.as_str())
+                || words.iter().any(|w| ["class", "enum", "struct", "interface", "trait", "impl", "union", "record", "object"].contains(w));
+            if is_type { 2 } else { 3 }
+        }
+        Some(s) if s.id == 0 && s.label == "block" => 3,
+        _ => 1,
+    }
+}

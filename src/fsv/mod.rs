@@ -1,19 +1,20 @@
 //! Full State Verification probes. Each runs the real binary on the real path, reads the
 //! source of truth back through a different route, and prints a JSON record with verdicts.
 
-mod askall;
 mod budget;
 mod checksprobe;
-mod decideprobe;
 mod needprobe;
 mod diagnoseprobe;
 mod enrichprobe;
 mod guard;
 mod historyprobe;
+mod jsonprobe;
 mod liveprobe;
 mod manifest;
 mod observeprobe;
 mod openprobe;
+mod partsprobe;
+mod traceup;
 mod understandprobe;
 
 use crate::fail::{io, Fail, Res};
@@ -49,10 +50,11 @@ pub fn run(args: &[String]) -> i32 {
         "checks" => checksprobe::run(),
         "live" => liveprobe::run(),
         "understand" => understandprobe::run(),
-        "decide" => decideprobe::run(rest),
         "need" => needprobe::run(rest),
-        "askall" => askall::run(rest),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, decide, need, askall")),
+        "traceup" => traceup::run(rest),
+        "json" => jsonprobe::run(rest),
+        "parts" => partsprobe::run(rest),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, need, traceup, json")),
     };
     match result {
         Ok(record) => {

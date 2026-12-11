@@ -48,6 +48,8 @@ pub fn serve() -> i32 {
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     let mut sess = Session::default();
+    // Files saved while the session runs are patched into the index as they change (`sync`).
+    crate::sync::watch::start();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         let line = line.trim();

@@ -24,7 +24,8 @@ fn fts_expr(text: &str, joiner: &str) -> Option<String> {
 }
 
 fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
-    let limit = args["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
+    // Every match, unless the agent sets `limit` (#1185 rule 1).
+    let limit = args["limit"].as_u64().map_or(usize::MAX, |l| l.max(1) as usize);
     let p = base::resolve(args["project"].as_str())?;
     let all = fts_expr(text, " ").ok_or_else(|| Fail::new("bad_args", "`text` holds no searchable term", "pass words or identifiers"))?;
     let mut matched = "all terms";
@@ -48,7 +49,7 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     });
     if hits.is_empty() {
         let body = format!("no atom matches `{text}` in project {}\n", p.name);
-        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).reading(read.as_ref()).render());
+        return Ok(Packet::new(Status::NotInIndex, 0, &p.generation, body).reading(read.as_ref()).emit(args, usize::MAX));
     }
     let cap = bytes_for(budget).saturating_sub(160);
     let mut body = format!("match {matched} · lexical rank, uncalibrated\n");
@@ -77,11 +78,11 @@ fn text_search(args: &Value, text: &str, budget: usize) -> Res<String> {
     let status = if !stale.is_empty() { Status::Stale } else if cut { Status::Partial } else { Status::Candidate };
     let mut pk = Packet::new(status, shown, &p.generation, body).reading(read.as_ref());
     pk.stale_files = stale;
-    Ok(pk.render())
+    Ok(pk.emit(args, usize::MAX))
 }
 
 fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
-    let rows = args["limit"].as_u64().unwrap_or(50).clamp(1, 500);
+    let rows = args["limit"].as_u64().unwrap_or(u32::MAX as u64).max(1);
     let p = base::resolve(args["project"].as_str())?;
     let (name, gen) = (p.name.clone(), p.generation.clone());
     drop(p); // no handle on the database while the base child runs
@@ -109,25 +110,17 @@ fn graph(args: &Value, cypher: &str, budget: usize) -> Res<String> {
     if dropped > 0 {
         body.push_str(&format!("left out {dropped} lines for the budget\n"));
     }
-    Ok(Packet::new(Status::Candidate, items, &gen, body).render())
+    Ok(Packet::new(Status::Candidate, items, &gen, body).emit(args, usize::MAX))
 }
 
 pub fn call(args: &Value) -> Res<String> {
-    let budget = args["budget_tokens"].as_u64().unwrap_or(1500) as usize;
+    let budget = args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize);
     if tokens(200) > budget {
         return Err(Fail::new("over_budget", format!("budget_tokens {budget} is too small for any answer"), "pass at least 100"));
     }
-    match (args["ask"].as_str(), args["text"].as_str(), args["cypher"].as_str()) {
-        (Some(q), None, None) => {
-            if q.trim().is_empty() {
-                return Err(Fail::new("bad_args", "`ask` is empty", "ask a question about the code in words"));
-            }
-            let p = base::resolve(args["project"].as_str())?;
-            // An `ask` answer is cut only by a budget the agent passes (#1185: no default cap).
-            crate::ask::call(&p, q, args["budget_tokens"].as_u64().map_or(usize::MAX, |b| b as usize))
-        }
-        (None, Some(t), None) => text_search(args, t, budget),
-        (None, None, Some(c)) => graph(args, c, budget),
-        _ => Err(Fail::new("bad_args", "pass exactly one of `ask`, `text` or `cypher`", "ask for a question in words, text for a lexical search, cypher for a graph query")),
+    match (args["text"].as_str(), args["cypher"].as_str()) {
+        (Some(t), None) => text_search(args, t, budget),
+        (None, Some(c)) => graph(args, c, budget),
+        _ => Err(Fail::new("bad_args", "pass exactly one of `text` or `cypher`", "text for a lexical search, cypher for a graph query; for what calls or reaches an atom, use trace")),
     }
 }

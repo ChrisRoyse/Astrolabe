@@ -77,3 +77,17 @@ pub fn admit_index(declared_mb: u64, ceiling_mb: u64) -> Res<Lease> {
     let _ = writeln!(f, "pid {} declared_mb {declared_mb}", std::process::id());
     Ok(Lease { _lock: f, declared_mb })
 }
+
+/// The lease for a short read-only job (a graph query): waits for an index job to let go, up to
+/// `secs`, rather than answering busy at once and costing the agent a turn (#1185: seven `query`
+/// calls in one benchmark run were refused while an index job ran).
+pub fn admit_waiting(declared_mb: u64, ceiling_mb: u64, secs: u64) -> Res<Lease> {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    loop {
+        match admit_index(declared_mb, ceiling_mb) {
+            Err(f) if f.code == "busy" && std::time::Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(250)),
+            Err(f) if f.code == "busy" => return Err(Fail::new("busy", format!("an index job held the lease for all of {secs} s"), "retry when it finishes (`orient area=index` shows its state)")),
+            other => return other,
+        }
+    }
+}

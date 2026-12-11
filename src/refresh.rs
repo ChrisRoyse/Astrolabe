@@ -9,8 +9,16 @@ use crate::{enrich, gate, sidecar};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-/// Indexes a repository and builds its sidecar. Returns what was read.
+/// Indexes a repository and builds its sidecar, under the project's sync lock (no patch of it runs
+/// meanwhile). Returns what was read.
 pub fn index_path(path: &Path, name: Option<&str>) -> Res<Value> {
+    let n = name.map(str::to_string).unwrap_or_else(|| child::default_name(path));
+    let _held = crate::sync::lock(&n, std::time::Duration::from_secs(600))?;
+    index_unlocked(path, name)
+}
+
+/// `index_path` for a caller that already holds the project's sync lock.
+pub fn index_unlocked(path: &Path, name: Option<&str>) -> Res<Value> {
     let r = child::index(path, name)?;
     let e = enrich_project(&r.name)?;
     Ok(json!({"project": r.name, "nodes": r.nodes, "edges": r.edges, "files": r.files,
@@ -33,7 +41,7 @@ pub fn enrich_project(name: &str) -> Res<Value> {
 }
 
 /// Indexed files whose bytes no longer match the index. One `stat` per file; a hash only
-/// where size or time differ.
+/// where size or time differ. (`sync::changed` adds new files.)
 pub fn changed_files(p: &Project) -> Res<Vec<String>> {
     let mut st = p
         .con
@@ -67,7 +75,8 @@ pub struct Ensured {
 }
 
 /// Makes the index of the repository at `dir` current: indexes it when no project holds it,
-/// re-indexes when files changed (or when `force`), and otherwise does nothing.
+/// patches the changed files into it when files changed (`sync`), re-indexes in full when
+/// `force`, and otherwise does nothing.
 pub fn ensure(dir: &Path, force: bool) -> Res<Ensured> {
     let dir = std::fs::canonicalize(dir).map_err(|e| io("repo_missing", "resolve the directory", e, "pass an existing directory"))?;
     let dir = PathBuf::from(dir.to_string_lossy().trim_start_matches(r"\\?\").to_string());
@@ -88,12 +97,28 @@ pub fn ensure(dir: &Path, force: bool) -> Res<Ensured> {
             Ok(Ensured { project: v["project"].as_str().unwrap_or("").to_string(), action: "indexed", changed: 0, wall_ms: t.elapsed().as_millis() })
         }
         Some(p) => {
-            let changed = changed_files(&p)?.len();
+            let changed = crate::sync::changed(&p).len();
             let stale_side = sidecar::open(&p).is_err();
             let (name, root) = (p.name.clone(), p.root.clone());
             drop(p); // no handle on the database while the base child runs
-            if changed > 0 || force {
+            if changed > 0 && !force {
+                let s = crate::sync::current(&name, None, std::time::Duration::from_secs(600))?;
+                if s.action == "patched" {
+                    let _ = crate::sync::refresh_facts(&name);
+                }
+                if !stale_side || s.action == "re-indexed" {
+                    return Ok(Ensured { project: name, action: s.action, changed: s.files, wall_ms: t.elapsed().as_millis() });
+                }
+            }
+            if force {
+                // Precise calls, where built once for this project, are rebuilt for the new index.
+                let had_precise = crate::precise::built_once(&name);
                 index_path(&root, Some(&name))?;
+                if had_precise {
+                    if let Ok(p) = base::resolve(Some(&name)) {
+                        let _ = crate::precise::build(&p);
+                    }
+                }
                 return Ok(Ensured { project: name, action: "re-indexed", changed, wall_ms: t.elapsed().as_millis() });
             }
             if stale_side {
@@ -110,6 +135,7 @@ pub fn ensure_line(dir: &Path, force: bool) -> Res<String> {
     Ok(match e.action {
         "current" => format!("index of {} is current", e.project),
         "re-indexed" => format!("re-indexed {} ({} files had changed) in {:.1} s", e.project, e.changed, e.wall_ms as f64 / 1000.0),
+        "patched" => format!("patched {} ({} files had changed) in {:.1} s", e.project, e.changed, e.wall_ms as f64 / 1000.0),
         other => format!("{other} {} in {:.1} s", e.project, e.wall_ms as f64 / 1000.0),
     })
 }
@@ -117,7 +143,8 @@ pub fn ensure_line(dir: &Path, force: bool) -> Res<String> {
 /// A failure that tells a model how to get an index for where it is.
 pub fn hint(f: Fail) -> Fail {
     if f.code == "project_unknown" {
-        Fail::new("project_unknown", f.message, "call `orient` with `area: \"index\"` and `refresh: true` to index the repository that holds the working directory (seconds to a minute), or pass `project`")
+        let fix = format!("{}; or call `orient` with `area: \"index\"` and `refresh: true` to index the repository that holds the working directory (seconds to a minute)", f.remediation);
+        Fail::new("project_unknown", f.message, fix)
     } else {
         f
     }

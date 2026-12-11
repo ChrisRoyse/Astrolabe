@@ -1,6 +1,5 @@
 //! Astrolabe: one process, stdio MCP, no async runtime.
 
-mod ask;
 mod atom;
 mod base;
 mod card;
@@ -10,6 +9,7 @@ mod cover_run;
 mod danger;
 mod enrich;
 mod fail;
+mod firm;
 mod fsv;
 mod gate;
 mod history;
@@ -28,10 +28,13 @@ mod os;
 mod packet;
 mod pathkind;
 mod paths;
+mod precise;
 mod refresh;
 mod risks;
 mod session;
+mod shadow;
 mod sidecar;
+mod sync;
 mod tools;
 mod readings;
 mod understand;
@@ -45,13 +48,14 @@ astrolabe index <path> [--name <name>]   index a repository with the base
 astrolabe ensure [path] [--force]        index the repository here if it is new or has changed
 astrolabe enrich <project>               rebuild the sidecar for an indexed project
 astrolabe live [path]                    index the files changed since the last full index, in a second or two
+astrolabe sync [path]                    patch the files changed since the index into it now (a serving process does this as files are saved)
 astrolabe verdict <path> -- <command>    run the project's own check after a session; its result is kept with the attempt
 astrolabe forget <project>               delete a project's index and sidecar
 astrolabe observe <project> --python <exe> | --cargo | --go | --node | --lcov <file>  [-- <test arguments>]
                                          run the tests and record what the code did
 astrolabe projects                       list indexed projects
+astrolabe precise <project>              build precise call edges from the SCIP indexers under <cache>/tools
 astrolabe call <tool> '<json-args>'      run one tool and print its packet
-astrolabe decide                         read sentences (one JSON string per line) on stdin; print what the decision model makes of each
 astrolabe fsv <probe> [args]             run a verification probe (budget, manifest, open, guard, enrich, history)
 astrolabe --version";
 
@@ -110,11 +114,12 @@ fn main() {
             .and_then(|n| forget(n)),
         "observe" => observe::run(rest),
         "live" => live::run(rest),
+        "sync" => sync::run(rest),
         "verdict" => verdict::run(rest),
         "track" => track::report(),
         "projects" => projects(),
+        "precise" => precise::command(rest),
         "call" => call(rest),
-        "decide" => ask::decide_lines(),
         "--version" | "version" => Ok(format!("astrolabe {}", env!("CARGO_PKG_VERSION"))),
         "--help" | "help" => Ok(HELP.to_string()),
         other => Err(Fail::new("bad_args", format!("unknown command `{other}`"), HELP)),

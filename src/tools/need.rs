@@ -91,9 +91,48 @@ fn fnv(s: &str, buckets: u64) -> u32 {
     (h % buckets) as u32
 }
 
+const IDENT_EXTRA: &str = "_./:-#$\\";
+const TRIM: &str = ".:,-/";
+
+fn ident(c: char) -> bool {
+    c.is_alphanumeric() || IDENT_EXTRA.contains(c)
+}
+
+/// Tokens as `a1.tokens` cuts them, which `needmodel.feats` reads: identifier runs whole (trailing `.:,-/` split off),
+/// every other non-space char alone.
+fn tokens(text: &str) -> Vec<String> {
+    let cs: Vec<char> = text.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < cs.len() {
+        let c = cs[i];
+        if c.is_whitespace() {
+            i += 1;
+            continue;
+        }
+        if ident(c) {
+            let mut j = i;
+            while j < cs.len() && ident(cs[j]) {
+                j += 1;
+            }
+            let mut k = j;
+            while k > i + 1 && TRIM.contains(cs[k - 1]) {
+                k -= 1;
+            }
+            out.push(cs[i..k].iter().collect());
+            out.extend(cs[k..j].iter().map(|ch| ch.to_string()));
+            i = j;
+        } else {
+            out.push(c.to_string());
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Hashed words and word pairs of the line, lower-cased (`needmodel.feats`).
 pub fn feats(t: &str, buckets: u64) -> Vec<u32> {
-    let toks: Vec<String> = crate::ask::model::tokens(t).into_iter().map(|(w, _, _)| w.to_lowercase()).collect();
+    let toks: Vec<String> = tokens(t).into_iter().map(|w| w.to_lowercase()).collect();
     let mut f: BTreeSet<u32> = BTreeSet::new();
     f.insert(fnv("n|bias", buckets));
     for w in &toks {

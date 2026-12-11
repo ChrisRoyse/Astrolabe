@@ -14,7 +14,6 @@ use crate::sidecar::Side;
 use rusqlite::params;
 use serde_json::Value;
 
-const MAX_FILES: usize = 40;
 
 /// Companion files that the change does not touch. Role-level recipe findings were tried
 /// and dropped: in suite A6 they fired on half of all commits and were borne out no more
@@ -52,7 +51,7 @@ fn companions(p: &Project, side: &Side, files: &[String], out: &mut Vec<String>)
 fn conventions(p: &Project, side: &Side, files: &[String], out: &mut Vec<String>) -> Res<usize> {
     let mut checked = 0;
     let mut has_name = p.con.prepare_cached("select 1 from file_hashes where project = ?1 and (rel_path = ?2 or rel_path like '%/' || ?2) limit 1").map_err(|e| sql("find a test file", e))?;
-    let mut classes = p.con.prepare_cached("select id, name from nodes where project = ?1 and file_path = ?2 and label = 'Class' limit 40").map_err(|e| sql("list classes", e))?;
+    let mut classes = p.con.prepare_cached("select id, name from nodes where project = ?1 and file_path = ?2 and label = 'Class'").map_err(|e| sql("list classes", e))?;
     for f in files {
         let (_, ext) = stem_ext(base(f));
         if !is_test(f) && !ext.is_empty() {
@@ -105,15 +104,14 @@ fn untested(p: &Project, files: &[String], changed: &[Atom], out: &mut Vec<Strin
             .con
             .prepare_cached(
                 "select n.name, not exists (select 1 from edges e where e.target_id = n.id and e.type = 'TESTS') from nodes n \
-                 where n.project = ?1 and n.file_path = ?2 and n.label in ('Function','Method') order by n.start_line limit 400",
+                 where n.project = ?1 and n.file_path = ?2 and n.label in ('Function','Method') order by n.start_line",
             )
             .map_err(|e| sql("list functions", e))?;
         for f in files.iter().filter(|f| !is_test(f)) {
             let rows: Vec<(String, bool)> = st.query_map(params![p.name, f], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("list functions", e))?.filter_map(Result::ok).collect();
             let bare: Vec<&str> = rows.iter().filter(|r| r.1).map(|r| r.0.as_str()).collect();
             if !bare.is_empty() {
-                let more = if bare.len() > 6 { format!(" +{}", bare.len() - 6) } else { String::new() };
-                out.push(format!("  {f}  {} of {} functions: {}{more}\n", bare.len(), rows.len(), bare.iter().take(6).cloned().collect::<Vec<_>>().join(" ")));
+                out.push(format!("  {f}  {} of {} functions: {}\n", bare.len(), rows.len(), bare.join(" ")));
             }
         }
     }
@@ -125,7 +123,7 @@ pub fn call(args: &Value) -> Res<String> {
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
     let ctx = Ctx::open(args)?;
     let p = &ctx.p;
-    let side = ctx.side.as_ref().ok_or_else(|| Fail::new("sidecar_stale", format!("project {} has no current sidecar", p.name), format!("run `astrolabe enrich {}`", p.name)))?;
+    let side = ctx.side.as_ref().ok_or_else(|| Fail::new("busy", "this index has no summary tables yet, and another index job holds the lease, so they cannot be built now", "retry the same call when that job finishes (seconds to minutes)"))?;
     let mut files: Vec<String> = Vec::new();
     let mut changed: Vec<Atom> = Vec::new();
     let add = |f: &str, files: &mut Vec<String>| {
@@ -150,7 +148,6 @@ pub fn call(args: &Value) -> Res<String> {
     if files.is_empty() {
         return Err(Fail::new("bad_args", "nothing to check", "pass `diff` (unified diff text) or `files`"));
     }
-    files.truncate(MAX_FILES);
     let unknown: Vec<&String> = files.iter().filter(|f| p.file(f).ok().flatten().is_none() && !side.has_path(f)).collect();
     let (mut miss, mut dev, mut bare) = (Vec::new(), Vec::new(), Vec::new());
     let mut checked = companions(p, side, &files, &mut miss)?;
@@ -159,7 +156,7 @@ pub fn call(args: &Value) -> Res<String> {
 
     let mut body = String::new();
     let mut items = 0usize;
-    for (title, lines, share) in [("usually changes too, absent here", &miss, cap * 2 / 5), ("departs from a convention", &dev, cap / 4), ("no test reaches", &bare, cap / 4)] {
+    for (title, lines, share) in [("usually changes too, absent here", &miss, cap / 5 * 2), ("departs from a convention", &dev, cap / 4), ("no test reaches", &bare, cap / 4)] {
         if lines.is_empty() {
             continue;
         }

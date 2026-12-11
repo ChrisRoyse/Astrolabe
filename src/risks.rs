@@ -114,7 +114,7 @@ pub fn run(p: &Project, side: &Connection) -> Res<Stats> {
         stats.lists += u64::from(!top.rows.is_empty());
     }
     // The most-called functions that no test reaches, over resolver-backed calls.
-    let firm = "(json_extract(e.properties,'$.strategy') like 'lsp_%' or json_extract(e.properties,'$.strategy') = 'import_map')";
+    let firm = format!("{} = 1", crate::firm::sql("e.properties"));
     let q = format!(
         "select n.name, c.k, n.id from (select e.target_id t, count(*) k from edges e where e.project = ?1 and e.type = 'CALLS' and {firm} \
          group by e.target_id order by k desc limit 3000) c join nodes n on n.id = c.t \

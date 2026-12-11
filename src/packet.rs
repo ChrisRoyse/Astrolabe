@@ -52,10 +52,6 @@ impl Packet {
         self
     }
 
-    pub fn render(&self) -> String {
-        self.render_within(usize::MAX)
-    }
-
     /// Renders the packet; the `next` line is kept only if the whole stays within `budget` tokens.
     pub fn render_within(&self, budget: usize) -> String {
         let fresh = if self.stale_files.is_empty() { "clean".to_string() } else { format!("stale:{}", self.stale_files.len()) };

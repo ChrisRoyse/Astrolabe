@@ -9,6 +9,7 @@ description = "Small MCP server: the most understanding of a codebase for the fe
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = "1"
 sha2 = "0.10"
+notify = { version = "8", default-features = false }
 
 [profile.release]
 opt-level = 3

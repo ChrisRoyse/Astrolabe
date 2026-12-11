@@ -1,5 +1,6 @@
 //! `trace`: how control or structure gets from one atom outward, or to another atom.
-//! Breadth-first over index range reads, bounded by depth and by atoms visited.
+//! Breadth-first over index range reads, bounded by depth and by atoms visited. Upwards with
+//! neither `to` nor `depth`, the whole walk is shaped instead (`reach.rs`).
 
 use super::explain::{ambiguous, missing};
 use super::{budget_or_all, Ctx};
@@ -15,14 +16,29 @@ use std::collections::{HashMap, VecDeque};
 /// expansion is one index range read per edge type; every edge of an expanded atom is read.
 const VISIT_CAP: usize = 20_000;
 
-fn edge_types(via: &str) -> Res<&'static [&'static str]> {
-    Ok(match via {
+/// The edge types `via` names: one of the four groups, or any edge type the index records
+/// (`tests`, `usage`, `writes`, ...), in any case.
+fn edge_types(p: &crate::base::adapter::Project, via: &str) -> Res<Vec<String>> {
+    let group: &[&str] = match via {
         "calls" => &["CALLS"],
         "imports" => &["IMPORTS"],
         "types" => &["IMPLEMENTS", "INHERITS", "OVERRIDE"],
         "deploy" => &["HTTP_CALLS", "GRPC_CALLS", "HANDLES", "DEPLOYS", "CONFIGURES", "SPAWNS", "LISTENS_ON", "EMITS"],
-        other => return Err(Fail::new("bad_args", format!("`via` cannot be `{other}`"), "use calls, imports, types or deploy")),
-    })
+        _ => &[],
+    };
+    if !group.is_empty() {
+        return Ok(group.iter().map(|t| t.to_string()).collect());
+    }
+    let mut st = p.con.prepare_cached("select distinct type from edges where project = ?1").map_err(|e| crate::fail::sql("trace", e))?;
+    let known: Vec<String> = st.query_map([&p.name], |r| r.get(0)).map_err(|e| crate::fail::sql("trace", e))?.filter_map(Result::ok).collect();
+    match known.iter().find(|t| t.eq_ignore_ascii_case(via)) {
+        Some(t) => Ok(vec![t.clone()]),
+        None => Err(Fail::new(
+            "bad_args",
+            format!("`via` cannot be `{via}`"),
+            format!("use calls, imports, types, deploy, or an edge type this index records: {}", known.iter().map(|t| t.to_lowercase()).collect::<Vec<_>>().join(", ")),
+        )),
+    }
 }
 
 struct Step {
@@ -76,11 +92,13 @@ pub fn call(args: &Value) -> Res<String> {
         other => return Err(Fail::new("bad_args", format!("`direction` cannot be `{other}`"), "use down (what it reaches) or up (what reaches it)")),
     };
     let via = args["via"].as_str().unwrap_or("calls");
-    let types = edge_types(via)?;
     let guess = args["guess"].as_bool().unwrap_or(false);
     let to = args["to"].as_str().filter(|s| !s.trim().is_empty());
-    let depth = args["depth"].as_u64().unwrap_or(if to.is_some() { 6 } else { 2 }).clamp(1, 8) as u32;
+    let depth = args["depth"].as_u64().unwrap_or(if to.is_some() { 6 } else { 2 }).max(1) as u32;
     let ctx = Ctx::open(args)?;
+    let owned = edge_types(&ctx.p, via)?;
+    let types: Vec<&str> = owned.iter().map(String::as_str).collect();
+    let types = types.as_slice();
     let (start, from_choice) = match one(&ctx, from, args, cap, budget)? {
         Ok(a) => a,
         Err(packet) => return Ok(packet),
@@ -95,6 +113,19 @@ pub fn call(args: &Value) -> Res<String> {
     let read = reading(&start, &from_choice, goal_read.as_ref());
     let cap = cap.saturating_sub(read.as_ref().map(crate::understand::Reading::bytes).unwrap_or(0));
     let goal = goal_read.map(|(g, _)| g);
+
+    if !down && goal.is_none() && args["depth"].as_u64().is_none() {
+        let (lines, items, lead) = super::reach::up(&ctx.p, &start, types, guess)?;
+        let mut body = card::head(&start, 1);
+        for l in lines {
+            body.push_str(&l);
+            body.push('\n');
+        }
+        let walk = if guess { "every step may be name-matched (~)" } else { "past the direct ones, resolver-backed edges only" };
+        body.push_str(&format!("{via} edges, every step up; {walk}\n"));
+        let status = if lead { Status::Candidate } else { Status::Exact };
+        return Ok(Packet::new(status, items, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget));
+    }
 
     // A tree printed to a budget the agent set is not expanded far past what can be shown.
     let visit_cap = if goal.is_some() { VISIT_CAP } else { (cap / 30).clamp(120, VISIT_CAP) };
@@ -208,8 +239,14 @@ pub fn call(args: &Value) -> Res<String> {
             stack.extend(k.iter().rev());
         }
     }
+    let mut unlinked = false;
     if total == 0 {
         body.push_str(&format!("nothing {} over {scope}\n", if down { "reached" } else { "reaches it" }));
+        if let Some(note) = (!down).then(|| super::shape::unlinked_note(&ctx.p, &start.name)).flatten() {
+            body.push_str(&note);
+            body.push('\n');
+            unlinked = true;
+        }
     } else if shown < total {
         body.push_str(&format!("left out {} of {total} for the budget · {scope}\n", total - shown));
     } else {
@@ -218,6 +255,6 @@ pub fn call(args: &Value) -> Res<String> {
     if capped {
         body.push_str(&format!("stopped expanding at {visit_cap} atoms; lower `depth` or start nearer\n"));
     }
-    let status = if any_soft { Status::Candidate } else { Status::Exact };
+    let status = if any_soft || unlinked { Status::Candidate } else { Status::Exact };
     Ok(Packet::new(status, shown, &ctx.p.generation, body).reading(read.as_ref()).emit(args, budget))
 }

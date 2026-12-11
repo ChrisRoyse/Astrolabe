@@ -307,7 +307,23 @@ fn reading(ctx: &Ctx, text: &str, shown: &[Hit], forced: bool) -> Res<Option<Rea
     Ok(Some(r))
 }
 
+/// Whether `mean` is a reading (parts copied from an `as` or `alt` line), not the agent's own words.
+fn is_reading(mean: &str) -> bool {
+    mean.trim().trim_matches('"').split(" + ").map(str::trim).all(|part| part.split_once('=').is_some_and(|(k, v)| matches!(k.trim(), "frame" | "name" | "lead" | "words" | "any") && !v.trim().is_empty()))
+}
+
 pub fn call(args: &Value) -> Res<String> {
+    // `mean` in the agent's own words is not a reading: the text is searched as written, and the
+    // answer says so, rather than costing the agent a turn on an error.
+    if let Some(m) = args["mean"].as_str().filter(|m| !m.trim().is_empty() && !is_reading(m)) {
+        let mut plain = args.clone();
+        if let Some(o) = plain.as_object_mut() {
+            o.remove("mean");
+        }
+        let out = call(&plain)?;
+        let note = format!("mean  `{}` is not a reading (frame=, name=, lead=, words=, any= from an `as` or `alt` line); the text was searched as written\n", m.trim());
+        return Ok(crate::packet::insert_line(&out, &note));
+    }
     let text = args["text"].as_str().map(str::trim).filter(|s| !s.is_empty()).ok_or_else(|| atom::not_found(""))?;
     let budget = budget_of(args)?;
     let limit = args["limit"].as_u64().unwrap_or(10).clamp(1, 50) as usize;

@@ -4,7 +4,7 @@ use crate::fail::{Fail, Res};
 use std::path::PathBuf;
 
 /// Base releases with a schema adapter.
-pub const SUPPORTED_BASE: &[&str] = &["0.12.1"];
+pub const SUPPORTED_BASE: &[&str] = &["0.13.0", "0.12.1"];
 
 fn home() -> Res<PathBuf> {
     let v = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
@@ -37,6 +37,11 @@ pub fn base_bin() -> Res<PathBuf> {
     }
     let exe = if cfg!(windows) { "codebase-memory-mcp.exe" } else { "codebase-memory-mcp" };
     let mut tried = Vec::new();
+    // Astrolabe's own base first: 0.13.0 with its F# member patch (`<cache>/bin`), so the base the
+    // user runs on its own is neither needed nor changed.
+    if let Ok(r) = root() {
+        tried.push(r.join("bin").join(exe));
+    }
     if let Some(l) = std::env::var_os("LOCALAPPDATA") {
         tried.push(PathBuf::from(l).join("Programs").join("codebase-memory-mcp").join(exe));
     }

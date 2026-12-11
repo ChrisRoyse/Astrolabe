@@ -46,6 +46,7 @@ pub fn open(p: &Project) -> Res<Side> {
     let con = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
         .map_err(|e| side_sql("open the sidecar", e))?;
     con.pragma_update(None, "cache_size", -1024).map_err(|e| side_sql("set cache_size", e))?;
+    con.busy_timeout(std::time::Duration::from_secs(30)).map_err(|e| side_sql("set busy_timeout", e))?;
     let s = Side { con };
     let gen = s.meta("base_generation")?;
     if gen != p.generation {

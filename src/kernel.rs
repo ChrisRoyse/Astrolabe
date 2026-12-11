@@ -59,7 +59,7 @@ fn held_out(id: u32) -> bool {
 
 /// Whether a `CALLS` edge came from a resolver (decision #1168).
 fn firm(properties: &str) -> bool {
-    properties.contains("\"strategy\":\"lsp_") || properties.contains("\"strategy\":\"import_map\"")
+    crate::firm::properties(properties)
 }
 
 struct Graph {

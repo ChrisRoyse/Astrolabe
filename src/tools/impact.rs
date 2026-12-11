@@ -11,8 +11,6 @@ use crate::packet::{bytes_for, Packet, OVERHEAD};
 use rusqlite::params;
 use serde_json::Value;
 
-const MAX_CHANGED: usize = 40;
-
 /// `(file, old-side line ranges)` from a unified diff.
 pub fn parse_diff(diff: &str) -> Vec<(String, Vec<(i64, i64)>)> {
     let mut out: Vec<(String, Vec<(i64, i64)>)> = Vec::new();
@@ -55,6 +53,22 @@ pub fn atoms_in(p: &Project, file: &str, ranges: &[(i64, i64)]) -> Res<Vec<Atom>
     Ok(out)
 }
 
+/// The functions and methods defined in a file.
+fn defined_in(p: &Project, file: &str) -> Res<Vec<Atom>> {
+    let mut st = p
+        .con
+        .prepare_cached("select id from nodes where project = ?1 and file_path = ?2 and label in ('Function','Method') order by start_line")
+        .map_err(|e| sql("find a file's atoms", e))?;
+    let ids: Vec<i64> = st.query_map(params![p.name, file], |r| r.get(0)).map_err(|e| sql("find a file's atoms", e))?.filter_map(Result::ok).collect();
+    let mut out = Vec::new();
+    for id in ids {
+        if let Some(a) = atom::by_id(p, id)? {
+            out.push(a);
+        }
+    }
+    Ok(out)
+}
+
 pub fn strings(v: &Value) -> Vec<String> {
     match v {
         Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
@@ -87,8 +101,17 @@ pub fn call(args: &Value) -> Res<String> {
             }
         }
     }
+    // A file named whole: every function and method in it is in the change, so their callers
+    // outside it are what depends on it (#1185 r10: `files` alone read no caller and answered
+    // "nothing depends" for a file whose method has 12 call sites).
+    let mut whole: Vec<Atom> = Vec::new();
     for f in strings(&args["files"]) {
         add_file(&f, &mut files);
+        for a in defined_in(p, &f.replace('\\', "/"))? {
+            if !changed.iter().chain(whole.iter()).any(|x| x.id == a.id) {
+                whole.push(a);
+            }
+        }
     }
     for r in strings(&args["atoms"]) {
         match atom::find(p, &r, None)? {
@@ -105,7 +128,6 @@ pub fn call(args: &Value) -> Res<String> {
     if changed.is_empty() && files.is_empty() && unknown.is_empty() {
         return Err(Fail::new("bad_args", "nothing to assess", "pass `diff` (unified diff text), `files` or `atoms`"));
     }
-    changed.truncate(MAX_CHANGED);
     let indexed: Vec<&String> = files.iter().filter(|f| p.file(f).ok().flatten().is_some()).collect();
     for f in files.iter().filter(|f| !indexed.contains(f)) {
         unknown.push(format!("{f} (file not in index)"));
@@ -136,25 +158,48 @@ pub fn call(args: &Value) -> Res<String> {
     let changed_lines: Vec<String> = changed.iter().map(|a| format!("  {}  {}:{}  {}\n", a.short(), a.file, a.start, rid(a.id))).collect();
     section("changed", changed_lines, &mut body, &mut items, cap / 5);
 
-    // Tests that reach a changed atom are listed under tests, not again as callers.
-    let mut test_ids: Vec<i64> = Vec::new();
-    for a in &changed {
-        test_ids.extend(atom::neighbours(p, a.id, &["TESTS"], false, 60, false)?.iter().map(|n| n.id));
-    }
-    // Callers outside the change, over resolver-backed call edges.
+    // Every caller outside the change (#1185: no cap), each with the line that makes the call, read
+    // from the file now, so the places to edit are seen without opening them. Name-matched edges
+    // are kept and marked `~>`: in most languages they are the only ones recorded. Callers in test
+    // files go under tests.
+    let mut texts: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+    let mut code_at = |file: &str, line: Option<i64>| -> String {
+        let Some(l) = line else { return String::new() };
+        let lines = texts.entry(file.to_string()).or_insert_with(|| std::fs::read(p.root.join(file)).map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect()).unwrap_or_default());
+        lines.get((l - 1).max(0) as usize).map(|t| format!("  {l}: {}", t.split_whitespace().collect::<Vec<_>>().join(" "))).unwrap_or_default()
+    };
     let mut callers: Vec<String> = Vec::new();
-    for a in &changed {
-        for nb in atom::neighbours(p, a.id, &["CALLS"], false, 30, true)? {
-            if changed.iter().any(|x| x.id == nb.id) || test_ids.contains(&nb.id) {
+    let mut test_callers: Vec<String> = Vec::new();
+    let mut soft = false;
+    let inside = |id: i64| changed.iter().chain(whole.iter()).any(|x| x.id == id);
+    let mut uncalled: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    for a in changed.iter().chain(whole.iter()) {
+        let nbs = atom::neighbours(p, a.id, &["CALLS"], false, usize::MAX, false)?;
+        if nbs.is_empty() {
+            uncalled.insert(a.name.as_str());
+        }
+        for nb in nbs {
+            if inside(nb.id) {
                 continue;
             }
-            let l = format!("  {}  {}:{}  {}  calls {}\n", nb.name, nb.file, nb.start, rid(nb.id), a.name);
-            if !callers.contains(&l) {
-                callers.push(l);
+            soft |= !nb.firm;
+            let l = format!("  {} {}  {}:{}  {}  calls {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
+            let list = if crate::pathkind::is_test(&nb.file) { &mut test_callers } else { &mut callers };
+            if !list.contains(&l) {
+                list.push(l);
             }
         }
     }
+    callers.sort();
     section("callers outside the change", callers, &mut body, &mut items, cap / 4);
+    // No recorded caller is not no caller: the lines that name such a member, none linked to it.
+    let found = super::shape::unlinked_names(p, &uncalled);
+    let unlinked: Vec<String> = uncalled
+        .iter()
+        .filter_map(|n| found.get(*n).map(|(lines, nf)| format!("  {n}  `.{n}` is written on {lines} lines in {nf} files: locate text={n}\n")))
+        .collect();
+    let leads = !unlinked.is_empty();
+    section("no recorded caller, yet named as a member elsewhere (calls the index did not link)", unlinked, &mut body, &mut items, cap / 6);
 
     // Files that usually change with these and are not in the change.
     let mut partners: Vec<(i64, i64, String, String)> = Vec::new();
@@ -164,7 +209,7 @@ pub fn call(args: &Value) -> Res<String> {
         for f in &files {
             let Some(fid) = side.file_id(f) else { continue };
             let total = side.file_commits(fid);
-            for (path, n) in side.partners(fid, 12)? {
+            for (path, n) in side.partners(fid, 200)? {
                 if files.contains(&path) || n * 5 < total {
                     continue;
                 }
@@ -183,9 +228,9 @@ pub fn call(args: &Value) -> Res<String> {
     section("usually changes with it, absent here", partner_lines, &mut body, &mut items, cap / 4);
 
     // Tests: those that reach a changed atom, then those that cover a changed file.
-    let mut tests: Vec<String> = Vec::new();
-    for a in &changed {
-        for nb in atom::neighbours(p, a.id, &["TESTS"], false, 20, false)? {
+    let mut tests: Vec<String> = test_callers;
+    for a in changed.iter().chain(whole.iter()) {
+        for nb in atom::neighbours(p, a.id, &["TESTS"], false, usize::MAX, false)? {
             let l = format!("  {}  {}:{}  {}  tests {}\n", nb.name, nb.file, nb.start, rid(nb.id), a.name);
             if !tests.iter().any(|t: &String| t.contains(&rid(nb.id))) {
                 tests.push(l);
@@ -196,7 +241,7 @@ pub fn call(args: &Value) -> Res<String> {
     for f in &files {
         let id: Option<i64> = file_node.query_map(params![p.name, f], |r| r.get(0)).map_err(|e| sql("find file node", e))?.filter_map(Result::ok).next();
         let Some(id) = id else { continue };
-        for nb in atom::neighbours(p, id, &["TESTS_FILE"], false, 20, false)? {
+        for nb in atom::neighbours(p, id, &["TESTS_FILE"], false, usize::MAX, false)? {
             let l = format!("  {}  covers {f}\n", nb.file);
             if !tests.contains(&l) {
                 tests.push(l);
@@ -211,10 +256,10 @@ pub fn call(args: &Value) -> Res<String> {
             .prepare_cached(
                 "select t.file_path, count(distinct n.id) from nodes n join edges e on e.target_id = n.id and e.type = 'TESTS' \
                  join nodes t on t.id = e.source_id where n.project = ?1 and n.file_path = ?2 and t.file_path <> ?2 \
-                 group by t.file_path order by 2 desc limit 8",
+                 group by t.file_path order by 2 desc",
             )
             .map_err(|e| sql("find reaching tests", e))?;
-        for f in files.iter().take(20) {
+        for f in &files {
             let rows: Vec<(String, i64)> = reach.query_map(params![p.name, f], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("find reaching tests", e))?.filter_map(Result::ok).collect();
             for (test_file, n) in rows {
                 if !tests.iter().any(|t| t.trim_start().starts_with(&format!("{test_file}  "))) {
@@ -225,6 +270,9 @@ pub fn call(args: &Value) -> Res<String> {
     }
     section("tests to run", tests, &mut body, &mut items, cap / 3);
 
+    if soft {
+        body.push_str("~> is a name-matched call edge, a lead to check, not a resolver-backed fact\n");
+    }
     if !history {
         body.push_str("no git history was read, so co-change is unknown\n");
     }
@@ -234,6 +282,14 @@ pub fn call(args: &Value) -> Res<String> {
     if items == 0 {
         body.push_str("nothing in the index depends on this change\n");
     }
-    let status = if items == 0 && !unknown.is_empty() { Status::NotInIndex } else if !history && items == 0 { Status::Underpowered } else { Status::Exact };
+    let status = if items == 0 && !unknown.is_empty() {
+        Status::NotInIndex
+    } else if !history && items == 0 {
+        Status::Underpowered
+    } else if leads {
+        Status::Candidate
+    } else {
+        Status::Exact
+    };
     Ok(Packet::new(status, items, &p.generation, body).emit(args, budget))
 }

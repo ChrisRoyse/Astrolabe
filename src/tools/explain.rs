@@ -72,10 +72,11 @@ fn above(ctx: &Ctx, reference: &str) -> Res<Above> {
     let mut level: Vec<(i64, String)> = vec![(class.id, class.name.clone())];
     let mut seen = vec![class.id];
     let mut looked: Vec<String> = Vec::new();
-    for _ in 0..8 {
+    // Every level up, until no type is above: `seen` keeps a cycle from repeating.
+    loop {
         let mut next: Vec<(i64, String)> = Vec::new();
         for (id, path) in &level {
-            for parent in atom::neighbours(&ctx.p, *id, &["INHERITS", "IMPLEMENTS"], true, 12, false)? {
+            for parent in atom::neighbours(&ctx.p, *id, &["INHERITS", "IMPLEMENTS"], true, usize::MAX, false)? {
                 if seen.contains(&parent.id) {
                     continue;
                 }

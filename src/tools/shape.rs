@@ -25,7 +25,7 @@ pub struct Row {
     pub root: bool,
 }
 
-fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str) -> String {
+fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str, unlinked: &HashMap<String, (usize, usize)>) -> String {
     let arrow = if r.nb.firm { "->" } else { "~>" };
     let lead = if walk { format!("{}", r.depth) } else { arrow.to_string() };
     let mut s = format!("    {lead} {} :{}  {}", r.nb.name, r.nb.start, rid(r.nb.id));
@@ -39,8 +39,67 @@ fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str) -> Str
         }
         chain.push(about.to_string());
         s.push_str(&format!("  entry: {}", chain.join(" > ")));
+        if let Some((lines, files)) = unlinked.get(&r.nb.name) {
+            s.push_str(&format!("  · yet `.{}` is written on {lines} lines in {files} files, none linked to it in the index: locate text={}", r.nb.name, r.nb.name));
+        }
     }
     s
+}
+
+/// For product entry points: the lines that call a member of the same name (`.name`, `::name`,
+/// `->name`); none of them is linked to the entry point. An "entry point" is only the absence of a
+/// recorded caller; calls through a functor, an interface or a dynamic receiver are not
+/// recorded, and an agent told "entry" without this goes looking for them (#1185 r9: ocaml-lsp's
+/// `request` is written as `.request` on 143 lines in 60 files). Cost: one read of each indexed file
+/// holding one of the names, only when a walk reaches product entry points.
+fn unlinked(p: &Project, roots: &[&Row]) -> HashMap<String, (usize, usize)> {
+    unlinked_names(p, &roots.iter().map(|r| r.nb.name.as_str()).collect())
+}
+
+/// The note for one atom with no recorded caller: the lines that name a member `.name` (none of
+/// them linked to it), or `None` when no line does. A recorded absence is not an absence of
+/// callers: the base links no C# extension-method call (`builder.AddChaosBehavior(...)`, 11 call
+/// sites in polly, 0 edges), no call through a functor or an interface.
+pub fn unlinked_note(p: &Project, name: &str) -> Option<String> {
+    let found = unlinked_names(p, &[name].into_iter().collect());
+    let (lines, files) = found.get(name)?;
+    Some(format!("yet `.{name}` is written on {lines} lines in {files} files, none linked to it in the index: locate text={name}"))
+}
+
+pub fn unlinked_names(p: &Project, names: &std::collections::BTreeSet<&str>) -> HashMap<String, (usize, usize)> {
+    let names: std::collections::BTreeSet<&str> = names.iter().copied().filter(|n| n.len() > 2).collect();
+    let mut out: HashMap<String, (usize, usize)> = HashMap::new();
+    if names.is_empty() {
+        return out;
+    }
+    let files: Vec<String> = p
+        .con
+        .prepare_cached("select file_path from nodes where project = ?1 and label = 'File'")
+        .and_then(|mut st| st.query_map([&p.name], |r| r.get::<_, String>(0)).map(|rows| rows.filter_map(Result::ok).collect()))
+        .unwrap_or_default();
+    for f in files {
+        let Ok(body) = std::fs::read_to_string(p.root.join(&f)) else { continue };
+        for name in names.iter().filter(|n| body.contains(**n)) {
+            let n = body.lines().filter(|l| member_call(l, name)).count();
+            if n > 0 {
+                let e = out.entry(name.to_string()).or_default();
+                e.0 += n;
+                e.1 += 1;
+            }
+        }
+    }
+    out
+}
+
+/// True when the line names a member `name`: `.name`, `::name` or `->name`, followed by a
+/// character that cannot continue a name.
+fn member_call(line: &str, name: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '\'';
+    line.match_indices(name).any(|(i, _)| {
+        let before = &line[..i];
+        let after = line[i + name.len()..].chars().next();
+        (before.ends_with('.') || before.ends_with("::") || before.ends_with("->")) && !after.is_some_and(word)
+    })
 }
 
 /// The line a call sits on, as it is on disk now.
@@ -63,6 +122,9 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         tests.len(),
         rows.len() - firm
     )];
+    if rows.is_empty() {
+        out.extend(unlinked_note(p, &about.name));
+    }
     if walk {
         let mut by: BTreeMap<usize, usize> = BTreeMap::new();
         for r in rows {
@@ -71,6 +133,9 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         out.push(format!("by steps from it: {}", by.iter().map(|(d, n)| format!("{d}: {n}")).collect::<Vec<_>>().join(" · ")));
     }
     let by_id: HashMap<i64, &Row> = rows.iter().map(|r| (r.nb.id, r)).collect();
+    // Every row, as a tree to the walk's last step: `trace` with a depth lists rather than shapes.
+    let soft = if rows.iter().any(|r| !r.nb.firm) { " guess=true" } else { "" };
+    let list = format!("trace from={} direction=up depth={}{soft}", rid(about.id), rows.iter().map(|r| r.depth).max().unwrap_or(1));
     if walk {
         let roots = product.iter().filter(|r| r.root).count();
         let test_roots = tests.iter().filter(|r| r.root).count();
@@ -89,9 +154,11 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         for r in &listed {
             by_file.entry(r.nb.file.as_str()).or_default().push(r);
         }
+        let roots: Vec<&Row> = if walk { listed.iter().filter(|r| r.root).copied().collect() } else { Vec::new() };
+        let unlinked = unlinked(p, &roots);
         for (f, rs) in by_file {
             out.push(format!("  {f}"));
-            out.extend(rs.iter().map(|r| row_line(r, walk, &by_id, &about.name)));
+            out.extend(rs.iter().map(|r| row_line(r, walk, &by_id, &about.name, &unlinked)));
         }
     }
     if !between.is_empty() {
@@ -99,7 +166,7 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         for r in &between {
             *by_dir.entry(dir(&r.nb.file).to_string()).or_default() += 1;
         }
-        out.push(format!("product code in between: how many per folder · list them: trace from={} direction=up", rid(about.id)));
+        out.push(format!("product code in between: how many per folder · list them: {list}"));
         out.extend(by_dir.iter().map(|(d, n)| format!("  {n}  {d}/")));
     }
     if !tests.is_empty() {
@@ -107,7 +174,7 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         for r in &tests {
             *by_dir.entry(dir(&r.nb.file).to_string()).or_default() += 1;
         }
-        let how = if walk { format!("trace from={} direction=up", rid(about.id)) } else { format!("locate text={} in=<folder>", about.name) };
+        let how = if walk { list.clone() } else { format!("locate text={} in=<folder>", about.name) };
         out.push(format!("tests: how many per folder · list them: {how}"));
         out.extend(by_dir.iter().map(|(d, n)| format!("  {n}  {d}/")));
     }

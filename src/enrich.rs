@@ -113,6 +113,19 @@ fn spans(p: &Project, side: &Connection, out: &mut Enriched) -> Res<()> {
     Ok(())
 }
 
+/// Fact kinds computed from the graph alone, recomputed after a patch (`sync::side`).
+pub const GRAPH_FACTS: &[&str] = &["fanin", "entry", "hot", "label", "lang", "area", "coverage", "complex", "long", "loopscan", "loopalloc", "recursion", "untested", "dup", "fixprone"];
+
+/// The graph's fact kinds again, for an index a patch changed: they are deleted and recomputed.
+pub fn refresh_graph_facts(p: &Project, side: &Connection) -> Res<()> {
+    for k in GRAPH_FACTS {
+        side.execute("delete from facts where kind = ?1", [k]).map_err(|e| w("clear facts", e))?;
+    }
+    facts(p, side)?;
+    crate::risks::run(p, side)?;
+    Ok(())
+}
+
 /// Aggregates that cost tens to hundreds of milliseconds on a large graph, computed once.
 fn facts(p: &Project, side: &Connection) -> Res<()> {
     let mut put = side.prepare("insert into facts(kind, rank, key, n, node_id) values (?1, ?2, ?3, ?4, ?5)").map_err(|e| w("write facts", e))?;
@@ -129,7 +142,7 @@ fn facts(p: &Project, side: &Connection) -> Res<()> {
         }
         Ok(())
     };
-    let firm = "(json_extract(properties,'$.strategy') like 'lsp_%' or json_extract(properties,'$.strategy') = 'import_map')";
+    let firm = format!("{} = 1", crate::firm::sql("properties"));
     let fanin = format!(
         "select n.name, c.k, n.id from (select target_id t, count(*) k from edges where project = ?1 and type = 'CALLS' and {firm}          group by target_id order by k desc limit 400) c join nodes n on n.id = c.t          where coalesce(json_extract(n.properties,'$.is_test'),0) = 0 and n.file_path <> ''          and n.label in ('Function','Method','Class','Struct','Interface') order by c.k desc limit 200"
     );

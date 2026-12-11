@@ -120,7 +120,12 @@ pub(super) struct Group {
 /// Levels: 0 the symbol and its hit line numbers (only under a budget the agent set); 1 each hit
 /// as its whole statement (a call written over several lines in full), under the symbol's
 /// signature; 2 a type's outline (members, constants, method signatures) with its hits; 3 the
-/// whole definition or block. Blank lines inside are left out: the numbers show them.
+/// whole definition or block; 4 (`locate detail=2`) each hit with `AROUND` lines either side, inside
+/// its symbol. Blank lines inside are left out: the numbers show them.
+/// Lines either side of a hit at `locate detail=2`: the median an agent read past a shown line
+/// in the benchmark sessions (#1185 W2.1, `eval/bench/reads.py`).
+const AROUND: i64 = 15;
+
 pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std::collections::BTreeSet<i64>>) -> String {
     let mut out = String::new();
     match &g.sym {
@@ -152,6 +157,14 @@ pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std
         (2, Some(s)) => {
             for n in super::extent::outline(lines, s.start, s.end) {
                 show.insert(n, false);
+            }
+        }
+        (4, _) => {
+            let (lo, hi) = g.sym.as_ref().map(|s| (s.start, s.end)).unwrap_or((1, lines.len() as i64));
+            for h in &g.hits {
+                for n in (h.line - AROUND).max(lo)..=(h.line + AROUND).min(hi) {
+                    show.insert(n, false);
+                }
             }
         }
         _ => {}
@@ -190,22 +203,6 @@ pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std
         out.push_str(&format!("    {ns} {t}\n"));
     }
     out
-}
-
-/// The hand rule, kept as the baseline the need model is measured against: a searched definition
-/// whole (a type as its outline), a block outside any symbol whole, else each hit's statement.
-fn hand_level(g: &Group, lines: &[&str]) -> u8 {
-    match &g.sym {
-        Some(s) if g.hits.iter().any(|h| h.kind == "definition") => {
-            let first = lines.get((s.start - 1).max(0) as usize).copied().unwrap_or("");
-            let words: Vec<&str> = first.split(|c: char| !ident(c)).filter(|w| !w.is_empty()).collect();
-            let is_type = ["Class", "Enum", "Interface", "Struct", "Trait", "Type", "Impl", "Union", "Record"].contains(&s.label.as_str())
-                || words.iter().any(|w| ["class", "enum", "struct", "interface", "trait", "impl", "union", "record", "object"].contains(w));
-            if is_type { 2 } else { 3 }
-        }
-        Some(s) if s.id == 0 && s.label == "block" => 3,
-        _ => 1,
-    }
 }
 
 /// The files that hold a term, read from disk now, with each hit when `lines` is set.
@@ -252,11 +249,17 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     if terms.is_empty() {
         return Ok(None);
     }
-    let files: Vec<String> = {
+    let mut files: Vec<String> = {
         let mut st = p.con.prepare_cached("select file_path from nodes where project = ?1 and label = 'File' order by file_path").map_err(|e| sql("list files", e))?;
         let rows = st.query_map([&p.name], |r| r.get::<_, String>(0)).map_err(|e| sql("list files", e))?;
         rows.filter_map(Result::ok).collect()
     };
+    // Files git knows that the base did not index (a language it does not parse, such as Perl's
+    // `.t` tests): searched too, as grep would, so "every occurrence" holds (#1185: a benchmark
+    // agent missed every test caller of a Perl function because only indexed files were searched).
+    let unindexed = super::scope::unindexed(&p.root, &files);
+    let extra = unindexed.len();
+    files.extend(unindexed);
     let scope = super::scope::Scope::parse(args["in"].as_str(), &p.root);
     let tests_only = args["job"].as_str() == Some("tests");
     let inside = |f: &&String| scope.as_ref().is_none_or(|s| s.holds(f)) && (!tests_only || is_test(f));
@@ -375,14 +378,17 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     let split: BTreeMap<&String, Vec<&str>> = texts.iter().map(|(f, t)| (f, t.lines().collect())).collect();
     // What each group shows is the need model's choice (src/tools/need.rs), from the search and
     // the group; the hand rule is kept only as the baseline it is measured against. Without the
-    // model every group shows its statements, and the answer says why.
-    let hand: Vec<u8> = groups.iter().map(|g| hand_level(g, &split[&g.file])).collect();
-    let (choice, no_model) = match super::need::model() {
+    // model every group shows its statements (no model is installed: it failed its sealed test).
+    let hand: Vec<u8> = groups.iter().map(|g| super::findgroups::hand_level(g, &split[&g.file])).collect();
+    let (choice, _no_model) = match super::need::model() {
         Ok(m) => (super::need::decide_all(&m, &groups, &order, &split, text, args["in"].as_str().unwrap_or(""), terms.len()), None),
         Err(e) => (vec![Some(1); groups.len()], Some(e.message)),
     };
+    // The level the agent asked for, when it asked: 0 hit lines, 1 statements, 2 lines around each
+    // hit, 3 whole definitions (#1185 W2.2). Without it, the model's choice or statements.
+    let asked = args["detail"].as_u64().map(|d| match d { 0 => 0u8, 1 => 1, 2 => 4, _ => 3 });
     for (g, c) in groups.iter_mut().zip(&choice) {
-        g.level = c.unwrap_or(0);
+        g.level = asked.unwrap_or(c.unwrap_or(0));
     }
     // Only a budget the agent set cuts the answer: the lowest-ranked groups are lowered to their
     // hit line numbers, then left out, and the answer says where.
@@ -440,7 +446,10 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     let mut body = String::new();
     let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();
     let nfiles = groups.iter().map(|g| &g.file).collect::<std::collections::BTreeSet<_>>().len();
-    body.push_str(&format!("{} · in {nfiles} files\n", counts.join(" · ")));
+    // Said so that a complete answer reads as complete: no second search with a variant is needed.
+    let searched = files.iter().filter(inside).count();
+    let also = if extra > 0 { format!(", {extra} of them not in the index") } else { String::new() };
+    body.push_str(&format!("{} · in {nfiles} files · every occurrence in the {searched} files searched{also}, as on disk now\n", counts.join(" · ")));
     // Files are written in rank order; a file whose lines read exactly as an earlier file's
     // (generated copies) is named once with the file it repeats.
     let mut items = 0;
@@ -472,9 +481,6 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
                 body.push_str(text);
             }
         }
-    }
-    if let Some(why) = &no_model {
-        body.push_str(&format!("every group shows its statements: {why}\n"));
     }
     // Groups not shown are named, each file with its hits, by folder: those the model judged not
     // needed for this search, and those a budget the agent set left out.

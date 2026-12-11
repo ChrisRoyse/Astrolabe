@@ -111,6 +111,18 @@ impl Atom {
     }
 }
 
+/// The innermost symbol in `file` whose span holds `line` (not the file or module itself).
+fn at_line(p: &Project, file: &str, line: i64) -> Res<Option<Atom>> {
+    let q = format!(
+        "select {COLS} from nodes where project = ?1 and (file_path = ?2 or substr(file_path, -length(?2) - 1) = '/' || ?2) \
+         and start_line <= ?3 and end_line >= ?3 and label not in ('File', 'Module', 'Folder', 'Package') \
+         order by end_line - start_line, start_line desc limit 1"
+    );
+    let mut st = p.con.prepare_cached(&q).map_err(|e| sql("find atom at line", e))?;
+    let mut rows = st.query_map(params![p.name, file, line], row).map_err(|e| sql("find atom at line", e))?;
+    rows.next().transpose().map_err(|e| sql("find atom at line", e))
+}
+
 pub fn by_id(p: &Project, id: i64) -> Res<Option<Atom>> {
     let q = format!("select {COLS} from nodes where id = ?1 and project = ?2");
     let mut st = p.con.prepare_cached(&q).map_err(|e| sql("read atom", e))?;
@@ -169,9 +181,35 @@ pub fn find_read(p: &Project, reference: &str, file: Option<&str>) -> Res<(Found
 
 fn resolve(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<(Found, Choice)> {
     let reference = reference.trim();
-    let mut choice = Choice::default();
+    let choice = Choice::default();
     if let Some(id) = parse_rid(reference) {
         return Ok((by_id(p, id)?.map(|a| Found::One(Box::new(a))).unwrap_or(Found::None), choice));
+    }
+    // A declaration keyword in front (`sub Mojo::Util::url_unescape`, `func Render`) names nothing.
+    for kw in ["sub ", "func ", "def ", "fn ", "function ", "fun ", "method "] {
+        if let Some(rest) = reference.strip_prefix(kw) {
+            return resolve(p, rest, file, pins);
+        }
+    }
+    // `render/json.go:AsciiJSON.Render`: the form agents write for a symbol in a file. The left
+    // side is a path when it holds a `/` or an extension; `a::b` (Rust, C++) is not split.
+    // `file.fs:271` (or `gin.go:250-255`) is the innermost symbol whose span holds the (first)
+    // line; `bytesconv.go::BytesToString` is split at the `::` that follows the path.
+    if file.is_none() {
+        let path_like = |left: &str| left.contains(['/', '\\']) || left.rsplit_once('.').is_some_and(|(_, ext)| !ext.is_empty() && ext.len() <= 5);
+        let split = match reference.split_once("::") {
+            Some((left, right)) if path_like(left) => Some((left, right)),
+            _ => reference.rsplit_once(':'),
+        };
+        if let Some((left, right)) = split {
+            if path_like(left) && !left.ends_with(':') && !right.is_empty() && !right.starts_with(':') {
+                let first = right.split_once('-').filter(|(_, b)| b.bytes().all(|c| c.is_ascii_digit()) && !b.is_empty()).map_or(right, |(a, _)| a);
+                if let Ok(line) = first.parse::<i64>() {
+                    return Ok((at_line(p, &left.replace('\\', "/"), line)?.map(|a| Found::One(Box::new(a))).unwrap_or(Found::None), choice));
+                }
+                return resolve(p, right, Some(left), pins);
+            }
+        }
     }
     if reference.contains('/') || reference.contains('\\') {
         let rel = reference.replace('\\', "/");
@@ -180,6 +218,64 @@ fn resolve(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<
         let mut rows = st.query_map(params![p.name, rel], row).map_err(|e| sql("find file", e))?;
         if let Some(a) = rows.next().transpose().map_err(|e| sql("find file", e))? {
             return Ok((Found::One(Box::new(a)), choice));
+        }
+    }
+    // Go's `internal/bytesconv.BytesToString`: a package directory, then the name in it.
+    if file.is_none() {
+        if let Some((dir, tail)) = reference.replace('\\', "/").rsplit_once('/') {
+            if let Some((pkg, name)) = tail.split_once('.') {
+                if !pkg.is_empty() && !name.is_empty() {
+                    // Strict: the file filter alone only narrows when something matches it.
+                    let within = format!("{dir}/{pkg}/");
+                    let (found, why) = resolve(p, name, Some(&within), pins)?;
+                    let inside = |a: &Atom| a.file.contains(&within);
+                    let found = match found {
+                        Found::One(a) if inside(&a) => Found::One(a),
+                        Found::Many(list) if list.iter().all(inside) => Found::Many(list),
+                        _ => Found::None,
+                    };
+                    return Ok((found, why));
+                }
+            }
+        }
+    }
+    // Go's `binding.BindBody`: no type `binding` holds it, but a folder `binding` holds a
+    // `BindBody`. Tried only after `Type.member` found nothing, and strict to that folder.
+    if file.is_none() && !reference.contains(['/', '\\', ':', ' ']) {
+        if let Some((pkg, name)) = reference.split_once('.') {
+            if !pkg.is_empty() && !name.is_empty() && !name.contains('.') {
+                let (found, why) = resolve_plain(p, reference, None, pins)?;
+                if !matches!(found, Found::None) {
+                    return Ok((found, why));
+                }
+                let folder = format!("{pkg}/");
+                let inside = |a: &Atom| a.file.starts_with(&folder) || a.file.contains(&format!("/{folder}"));
+                let (found, why) = resolve(p, name, Some(&folder), pins)?;
+                let found = match found {
+                    Found::One(a) if inside(&a) => Found::One(a),
+                    Found::Many(list) if !list.is_empty() && list.iter().all(inside) => Found::Many(list),
+                    _ => Found::None,
+                };
+                return Ok((found, why));
+            }
+        }
+    }
+    resolve_plain(p, reference, file, pins)
+}
+
+/// The ordinary lookup, once the forms above are read: a bare file name, then the name itself.
+fn resolve_plain(p: &Project, reference: &str, file: Option<&str>, pins: bool) -> Res<(Found, Choice)> {
+    let mut choice = Choice::default();
+    // A bare file name (`context.go`) is the file when the index holds one by that name; read as
+    // `Type.member` it would name a member `go` of `context`.
+    if reference.contains('.') && !reference.contains(['/', '\\', '(', ' ']) {
+        let q = format!("select {COLS} from nodes where project = ?1 and label = 'File' and (file_path = ?2 or substr(file_path, -length(?2) - 1) = '/' || ?2)");
+        let mut st = p.con.prepare_cached(&q).map_err(|e| sql("find file", e))?;
+        let mut files: Vec<Atom> = st.query_map(params![p.name, reference], row).map_err(|e| sql("find file", e))?.filter_map(Result::ok).collect();
+        match files.len() {
+            0 => {}
+            1 => return Ok((Found::One(Box::new(files.remove(0))), choice)),
+            _ => return Ok((Found::Many(files), choice)),
         }
     }
     let dotted = reference.replace("::", ".").replace('#', ".");
@@ -263,13 +359,84 @@ impl Choice {
 /// `(target_id, type)`; never the whole edge list of a hub. `firm_only` drops name-matched
 /// call edges before the cap applies. Order is the index order; duplicates are merged.
 pub fn neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, firm_only: bool) -> Res<Vec<Nb>> {
+    // Call edges, where a precise index was built: it confirms, drops and adds (`precise`).
+    let mut all = if let (Some(pc), ["CALLS"]) = (&p.precise, types) {
+        let mut all = base_neighbours(p, id, types, out, cap, false)?;
+        precise_calls(p, pc, id, out, &mut all)?;
+        if firm_only {
+            all.retain(|n| n.firm);
+        }
+        all
+    } else {
+        base_neighbours(p, id, types, out, cap, firm_only)?
+    };
+    if types == ["CALLS"] && all.iter().any(|n| !n.firm && n.at.is_some()) {
+        unshadow(p, id, out, &mut all)?;
+    }
+    Ok(all)
+}
+
+/// Drops name-matched call edges whose caller binds the callee's name itself (`shadow`).
+fn unshadow(p: &Project, id: i64, out: bool, all: &mut Vec<Nb>) -> Res<()> {
+    let Some(me) = by_id(p, id)? else { return Ok(()) };
+    let mut files = crate::shadow::Files::new(&p.root);
+    all.retain(|n| {
+        let Some(at) = n.at.filter(|_| !n.firm) else { return true };
+        let (file, start, caller, callee) = if out { (&me.file, me.start, &me.name, &n.name) } else { (&n.file, n.start, &n.name, &me.name) };
+        !files.shadowed(file, start, at, caller, callee)
+    });
+    Ok(())
+}
+
+/// Applies the precise calls to one node's call edges, where both files are covered: a call it
+/// records is resolver-backed; a name-matched edge it does not record is dropped; a call the base
+/// missed is added, with its line.
+fn precise_calls(p: &Project, pc: &crate::precise::Precise, id: i64, out: bool, all: &mut Vec<Nb>) -> Res<()> {
+    let Some(me) = by_id(p, id)? else { return Ok(()) };
+    if !pc.covers(&me.file) {
+        return Ok(());
+    }
+    let sure: std::collections::HashMap<i64, i64> = pc.calls(id, out)?.into_iter().collect();
+    all.retain_mut(|n| {
+        if sure.contains_key(&n.id) {
+            n.firm = true;
+            if n.at.is_none() {
+                n.at = sure.get(&n.id).copied();
+            }
+            true
+        } else if !pc.covers(&n.file) {
+            true
+        } else if n.firm {
+            // The base called it resolver-backed and the precise index, covering both files, has
+            // no such call: 0.12.1 marked a Go call through a parameter named `handle` as
+            // `lsp_strategy_cross_file` to the method `RouterGroup.handle` (gin). Kept as a lead,
+            // not a fact: some indexers miss real calls, so it is not dropped.
+            n.firm = false;
+            true
+        } else {
+            false
+        }
+    });
+    for (other, line) in sure {
+        if all.iter().any(|n| n.id == other) {
+            continue;
+        }
+        if let Some(a) = by_id(p, other)? {
+            all.push(Nb { id: a.id, name: a.name.clone(), file: a.file.clone(), start: a.start, n: 1, firm: true, at: Some(line) });
+        }
+    }
+    Ok(())
+}
+
+fn base_neighbours(p: &Project, id: i64, types: &[&str], out: bool, cap: usize, firm_only: bool) -> Res<Vec<Nb>> {
     let (here, there) = if out { ("source_id", "target_id") } else { ("target_id", "source_id") };
     // A TESTS edge stands on the test's call to the atom, and is as sure as that call.
-    let firm = "case when e.type = 'TESTS' then exists(select 1 from edges k where k.source_id = e.source_id and k.target_id = e.target_id \
-                and k.type = 'CALLS' and (coalesce(json_extract(k.properties,'$.strategy'),'') like 'lsp_%' or json_extract(k.properties,'$.strategy') = 'import_map')) \
-                when e.type <> 'CALLS' then 1 \
-                when coalesce(json_extract(e.properties,'$.strategy'),'') like 'lsp_%' then 1 \
-                when json_extract(e.properties,'$.strategy') = 'import_map' then 1 else 0 end";
+    let firm = format!(
+        "case when e.type = 'TESTS' then exists(select 1 from edges k where k.source_id = e.source_id and k.target_id = e.target_id \
+         and k.type = 'CALLS' and {} = 1) when e.type <> 'CALLS' then 1 else {} end",
+        crate::firm::sql("k.properties"),
+        crate::firm::sql("e.properties")
+    );
     let q = format!(
         "select n.id, n.name, n.file_path, n.start_line, {firm}, json_extract(e.properties,'$.line') from edges e join nodes n on n.id = e.{there} \
          where e.{here} = ?1 and e.type = ?2 {} limit ?3",

@@ -143,3 +143,25 @@ fn glob(p: &[u8], s: &[u8]) -> bool {
         Some(c) => s.first() == Some(c) && glob(&p[1..], &s[1..]),
     }
 }
+
+/// Text files git tracks (or sees as new and not ignored) under `root` that are not in `indexed`,
+/// sorted. Empty when `root` is no git checkout. Binary and very large files are skipped later,
+/// when read.
+pub fn unindexed(root: &std::path::Path, indexed: &[String]) -> Vec<String> {
+    let mut c = std::process::Command::new("git");
+    c.arg("-C").arg(root).args(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let Ok(out) = c.output() else { return Vec::new() };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let have: std::collections::HashSet<&str> = indexed.iter().map(String::as_str).collect();
+    let mut v: Vec<String> = String::from_utf8_lossy(&out.stdout).split('\0').filter(|f| !f.is_empty() && !have.contains(f)).map(str::to_string).collect();
+    v.sort();
+    v.dedup();
+    v
+}

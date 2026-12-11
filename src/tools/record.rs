@@ -18,7 +18,7 @@ fn check(args: &Value, command: &str) -> Res<String> {
     let ctx = Ctx::open(args)?;
     let output = args["output"].as_str().unwrap_or("");
     let Some(kind) = crate::checks::kind_of(command) else {
-        return Ok(Packet::new(Status::Exact, 0, &ctx.p.generation, "not a check this index knows; nothing recorded\n".to_string()).render());
+        return Ok(Packet::new(Status::Exact, 0, &ctx.p.generation, "not a check this index knows; nothing recorded\n".to_string()).emit(args, usize::MAX));
     };
     let found = crate::checks::findings(output, &ctx.p.root);
     let pass = match args["exit"].as_i64() {
@@ -43,7 +43,7 @@ fn check(args: &Value, command: &str) -> Res<String> {
     for (what, day, fix) in d.closed_before.iter().take(2) {
         body.push_str(&format!("  closed here before ({day})  {what}\n    by the change  {fix}\n"));
     }
-    Ok(Packet::new(Status::Exact, found.len().max(1), &ctx.p.generation, body).render())
+    Ok(Packet::new(Status::Exact, found.len().max(1), &ctx.p.generation, body).emit(args, usize::MAX))
 }
 
 /// A moment of a session, kept whole: `experience` is what happened, `keys` the things it was about.
@@ -52,17 +52,17 @@ fn experience(args: &Value, text: &str) -> Res<String> {
     let text: String = text.chars().take(4000).collect();
     if args["kind"].as_str() == Some("ask") {
         let n = crate::track::ask(&ctx.p.name, args["session"].as_str().unwrap_or(""), &text)?;
-        return Ok(Packet::new(Status::Exact, n, &ctx.p.generation, "kept in the track record\n".to_string()).render());
+        return Ok(Packet::new(Status::Exact, n, &ctx.p.generation, "kept in the track record\n".to_string()).emit(args, usize::MAX));
     }
     if args["kind"].as_str() == Some("verdict") {
         let tied = crate::memory::verdict(&ctx.p.name, &text)?;
-        return Ok(Packet::new(if tied { Status::Exact } else { Status::NotInIndex }, usize::from(tied), &ctx.p.generation, if tied { "verdict kept with the newest attempt\n" } else { "no attempt is remembered here to tie a verdict to\n" }.to_string()).render());
+        return Ok(Packet::new(if tied { Status::Exact } else { Status::NotInIndex }, usize::from(tied), &ctx.p.generation, if tied { "verdict kept with the newest attempt\n" } else { "no attempt is remembered here to tie a verdict to\n" }.to_string()).emit(args, usize::MAX));
     }
     let session = args["session"].as_str().unwrap_or("");
     crate::memory::add(&ctx.p.name, session, args["kind"].as_str().unwrap_or("turn"), args["keys"].as_str().unwrap_or(""), &text)?;
     // The account of an attempt: forecast how a judge it did not write will find it, and say what the record holds.
     let record = if args["kind"].as_str() == Some("episode") { crate::track::note(&ctx.p.name, session, &text)? } else { String::new() };
-    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, format!("remembered\n{record}{}", if record.is_empty() { "" } else { "\n" })).render())
+    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, format!("remembered\n{record}{}", if record.is_empty() { "" } else { "\n" })).emit(args, usize::MAX))
 }
 
 pub fn call(args: &Value) -> Res<String> {
@@ -92,5 +92,5 @@ pub fn call(args: &Value) -> Res<String> {
     };
     let id = notes::add(&ctx.p.name, kind, &subject, &file, outcome, text)?;
     let body = format!("recorded n:{id}  {kind} {outcome}  about {about}\n");
-    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, body).render())
+    Ok(Packet::new(Status::Exact, 1, &ctx.p.generation, body).emit(args, usize::MAX))
 }
