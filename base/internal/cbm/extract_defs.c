@@ -12403,6 +12403,18 @@ static void extract_elixir_call(CBMExtractCtx *ctx, TSNode node, const CBMLangSp
                 }
                 branch = cbm_find_child_by_kind(branch, "else_block");
             }
+        } else if (strcmp(macro, "defimpl") == 0) {
+            /* `defimpl Proto, for: T do ... end`: its defs are functions like any
+             * module's (QNs carry no module). No class: the first argument names
+             * the protocol, not a module of this code. */
+            TSNode do_block = cbm_find_child_by_kind(cur, "do_block");
+            uint32_t dbc = ts_node_is_null(do_block) ? 0 : ts_node_child_count(do_block);
+            for (int di = (int)dbc - SKIP_CHAR; di >= 0; di--) {
+                TSNode dchild = ts_node_child(do_block, (uint32_t)di);
+                if (!ts_node_is_null(dchild) && strcmp(ts_node_type(dchild), "call") == 0) {
+                    ts_nstack_push(&stack, dchild);
+                }
+            }
         } else if (strcmp(macro, "defmodule") == 0) {
             TSNode do_block = emit_elixir_module_class(ctx, cur);
             if (!ts_node_is_null(do_block)) {
