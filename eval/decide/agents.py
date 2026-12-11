@@ -17,6 +17,15 @@ Usage:
   python eval/decide/agents.py run <tasks.json> <astrolabe.exe> [first:last]
   python eval/decide/agents.py claude <tasks.json> <astrolabe.exe> <decide model> [first:last]
   python eval/decide/agents.py extract <out.jsonl>
+  python eval/decide/agents.py usage <tasks.json> <astrolabe.exe> <decide model> <agent> [first:last]
+
+`usage` (#1185 layer-2 data): the tasks of usagetasks.py, each run by headless Claude Code driving
+`agent` (deepseek-flash, deepseek-pro, qwen4 or sonnet) through its Messages API: DeepSeek's
+Anthropic endpoint (key read from Infisical at run time, never written), the local Qwen4 server's,
+or Anthropic's. Tools: Astrolabe and Read only (no Grep, Glob, Bash, edits, web or subagents), so
+what reaches the symbol is seen through Astrolabe. Astrolabe lists every row flat
+(`ASTROLABE_SHAPE=off`) and the MCP output ceiling is raised, so what the agent goes on to use is
+seen among all rows. Sessions go to runs/usage-<agent>/.
 """
 import json
 import os
@@ -146,6 +155,61 @@ def claude(tasks_path, exe, model, span):
         print(f"{tag} {time.time() - t0:.0f}s asks {len(list(asks_in(dest)))} removed {removed}", flush=True)
 
 
+AGENTS = {
+    "deepseek-flash": ("https://api.deepseek.com/anthropic", "deepseek-flash"),
+    "deepseek-pro": ("https://api.deepseek.com/anthropic", "deepseek-v4-pro"),
+    "qwen4": ("http://127.0.0.1:9931", "qwen4-35b-a3b"),
+    "sonnet": (None, "claude-sonnet-5-5"),
+}
+
+
+def deepseek_key():
+    out = subprocess.run(["infisical", "secrets", "get", "DEEPSEEK_API_KEY", "--env", "dev", "--projectId", "00000000-0000-0000-0000-000000000000",
+                          "--plain", "--silent"], capture_output=True, text=True, cwd=r"C:\code\poly")
+    key = out.stdout.strip()
+    if not key.startswith("sk-"):
+        raise SystemExit("DEEPSEEK_API_KEY could not be read from Infisical")
+    return key
+
+
+def usage(tasks_path, exe, model, agent, span):
+    tasks = json.load(open(tasks_path, encoding="utf-8"))
+    a, b = (int(x) for x in span.split(":")) if span else (0, len(tasks))
+    url, name = AGENTS[agent]
+    out_dir = os.path.join(HOME, "decide", "runs", f"usage-{agent}")
+    os.makedirs(out_dir, exist_ok=True)
+    cfg = os.path.join(out_dir, "mcp.json")
+    json.dump({"mcpServers": {"astrolabe": {"command": exe.replace("\\", "/"), "args": [],
+                                            "env": {"ASTROLABE_DECIDE_MODEL": model, "ASTROLABE_SHAPE": "off"}}}}, open(cfg, "w"), indent=1)
+    env = dict(os.environ, MAX_MCP_OUTPUT_TOKENS="400000", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+    if url:
+        env.update(ANTHROPIC_BASE_URL=url, ANTHROPIC_MODEL=name, ANTHROPIC_SMALL_FAST_MODEL=name, CLAUDE_CODE_SUBAGENT_MODEL=name, ANTHROPIC_API_KEY="")
+        env["ANTHROPIC_AUTH_TOKEN"] = deepseek_key() if "deepseek" in url else "local"
+    cli = shutil.which("claude")
+    for t in tasks[a:b]:
+        tag = t["id"].replace(":", "__").replace("/", "_")
+        dest = os.path.join(out_dir, tag + ".jsonl")
+        if os.path.exists(dest):
+            continue
+        t0 = time.time()
+        with open(dest + ".part", "w", encoding="utf-8") as sink:
+            p = subprocess.Popen([cli, "-p", "--model", name, "--mcp-config", cfg, "--strict-mcp-config", "--setting-sources", "project",
+                                  "--no-session-persistence", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions",
+                                  "--disallowedTools", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Task", "Grep", "Glob", "Bash"],
+                                 cwd=t["root"], stdin=subprocess.PIPE, stdout=sink, stderr=subprocess.DEVNULL, env=env)
+            p.stdin.write(t["prompt"].encode("utf-8"))
+            p.stdin.close()
+            try:
+                p.wait(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+                p.wait()
+        open(dest + ".part", "a", encoding="utf-8").write(json.dumps({"type": "task", "task": t, "agent": agent, "secs": time.time() - t0}) + "\n")
+        os.replace(dest + ".part", dest)
+        tools = sum(1 for l in open(dest, encoding="utf-8") if '"tool_use"' in l)
+        print(f"{agent} {t['id']} {time.time() - t0:.0f}s tool lines {tools}", flush=True)
+
+
 def asks_in(path):
     for line in open(path, encoding="utf-8"):
         try:
@@ -173,6 +237,8 @@ def extract(out):
 if __name__ == "__main__":
     if sys.argv[1] == "run":
         run(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "")
+    elif sys.argv[1] == "usage":
+        usage(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6] if len(sys.argv) > 6 else "")
     elif sys.argv[1] == "claude":
         claude(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else "")
     else:

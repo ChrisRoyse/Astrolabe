@@ -72,7 +72,11 @@ impl Rel<'_> {
     /// An answer about what reaches an atom (`out` false) is shaped: product rows listed, tests
     /// counted per folder. A question about tests themselves, or a symmetric one, is listed whole.
     fn shaped(&self, out: bool) -> bool {
-        !out && !self.both && !self.types.iter().any(|t| t.starts_with("TESTS"))
+        // `ASTROLABE_SHAPE=off` lists every row flat: the collection arm of the layer-2 data runs,
+        // so what agents go on to use is seen among all rows, not only the ones the shape lists.
+        static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let off = *OFF.get_or_init(|| std::env::var("ASTROLABE_SHAPE").is_ok_and(|v| v == "off"));
+        !off && !out && !self.both && !self.types.iter().any(|t| t.starts_with("TESTS"))
     }
     /// What the rows are, for the totals line.
     fn noun(&self) -> String {
