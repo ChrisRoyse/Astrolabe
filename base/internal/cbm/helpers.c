@@ -1521,6 +1521,18 @@ char *cbm_func_name_node_text(CBMArena *a, TSNode name_node, const char *source,
     }
 
     char *text = cbm_node_text(a, name_node, source);
+    /* Zig `test "name" {...}` is named by its string. Spelled as written, quotes and
+     * all, so a test named like a function in the same file is a node of its own,
+     * not one node with it (zls offsets.zig: `fn indexToPosition` and
+     * `test "indexToPosition"`). Here, so the def name and the call-scope QN, which
+     * both route through this function, cannot disagree. */
+    if (text && lang == CBM_LANG_ZIG && strcmp(ts_node_type(name_node), "string_content") == 0) {
+        TSNode str = ts_node_parent(name_node);
+        TSNode decl = ts_node_is_null(str) ? str : ts_node_parent(str);
+        if (!ts_node_is_null(decl) && strcmp(ts_node_type(decl), "test_declaration") == 0) {
+            return cbm_arena_sprintf(a, "test \"%s\"", text);
+        }
+    }
     /* A C keyword is never a function name: the definition is an error-recovery
      * artifact. No name means no def and no call scope (calls inside fall back
      * to the enclosing scope), the same as any unnamed definition. */
