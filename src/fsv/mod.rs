@@ -4,6 +4,7 @@
 mod budget;
 mod checksprobe;
 mod decideprobe;
+mod needprobe;
 mod diagnoseprobe;
 mod enrichprobe;
 mod guard;
@@ -48,7 +49,8 @@ pub fn run(args: &[String]) -> i32 {
         "live" => liveprobe::run(),
         "understand" => understandprobe::run(),
         "decide" => decideprobe::run(rest),
-        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, decide")),
+        "need" => needprobe::run(rest),
+        _ => Err(Fail::new("probe_unknown", format!("no probe named `{name}`"), "use one of: budget, manifest, open, guard, enrich, history, diagnose, observe, checks, live, understand, decide, need")),
     };
     match result {
         Ok(record) => {

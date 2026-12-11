@@ -189,6 +189,22 @@ pub(super) fn render(g: &Group, lines: &[&str], level: u8, done: Option<&mut std
     out
 }
 
+/// The hand rule, kept as the baseline the need model is measured against: a searched definition
+/// whole (a type as its outline), a block outside any symbol whole, else each hit's statement.
+fn hand_level(g: &Group, lines: &[&str]) -> u8 {
+    match &g.sym {
+        Some(s) if g.hits.iter().any(|h| h.kind == "definition") => {
+            let first = lines.get((s.start - 1).max(0) as usize).copied().unwrap_or("");
+            let words: Vec<&str> = first.split(|c: char| !ident(c)).filter(|w| !w.is_empty()).collect();
+            let is_type = ["Class", "Enum", "Interface", "Struct", "Trait", "Type", "Impl", "Union", "Record"].contains(&s.label.as_str())
+                || words.iter().any(|w| ["class", "enum", "struct", "interface", "trait", "impl", "union", "record", "object"].contains(w));
+            if is_type { 2 } else { 3 }
+        }
+        Some(s) if s.id == 0 && s.label == "block" => 3,
+        _ => 1,
+    }
+}
+
 /// The files that hold a term, read from disk now, with each hit when `lines` is set.
 fn holding<'a>(p: &Project, files: impl Iterator<Item = &'a String>, terms: &[super::grepterms::Term], lines: bool) -> Vec<Found> {
     let mut found = Vec::new();
@@ -333,33 +349,27 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     }
     let mut place: Vec<usize> = (0..groups.len()).collect();
     place.sort_by_key(|&i| (file_rank[&groups[i].file], groups[i].sym.as_ref().map(|s| s.start).unwrap_or(0)));
-    // What each group needs, not what a size allows: a definition the agent searched for is read
-    // whole (a type as its outline: members, constants, method signatures); a block outside any
-    // symbol whole; every other hit as its whole statement under its symbol's signature.
     let split: BTreeMap<&String, Vec<&str>> = texts.iter().map(|(f, t)| (f, t.lines().collect())).collect();
-    let is_def = |g: &Group| g.sym.is_some() && g.hits.iter().any(|h| h.kind == "definition");
-    for g in groups.iter_mut() {
-        let def = is_def(g);
-        g.level = match &g.sym {
-            Some(s) if def => {
-                let first = split[&g.file].get((s.start - 1).max(0) as usize).copied().unwrap_or("");
-                let words: Vec<&str> = first.split(|c: char| !ident(c)).filter(|w| !w.is_empty()).collect();
-                let is_type = ["Class", "Enum", "Interface", "Struct", "Trait", "Type", "Impl", "Union", "Record"].contains(&s.label.as_str())
-                    || words.iter().any(|w| ["class", "enum", "struct", "interface", "trait", "impl", "union", "record", "object"].contains(w));
-                if is_type { 2 } else { 3 }
-            }
-            Some(s) if s.id == 0 && s.label == "block" => 3,
-            _ => 1,
-        };
+    // What each group shows is the need model's choice (src/tools/need.rs), from the search and
+    // the group; the hand rule is kept only as the baseline it is measured against. Without the
+    // model every group shows its statements, and the answer says why.
+    let hand: Vec<u8> = groups.iter().map(|g| hand_level(g, &split[&g.file])).collect();
+    let (choice, no_model) = match super::need::model() {
+        Ok(m) => (super::need::decide_all(&m, &groups, &order, &split, text, args["in"].as_str().unwrap_or(""), terms.len()), None),
+        Err(e) => (vec![Some(1); groups.len()], Some(e.message)),
+    };
+    for (g, c) in groups.iter_mut().zip(&choice) {
+        g.level = c.unwrap_or(0);
     }
     // Only a budget the agent set cuts the answer: the lowest-ranked groups are lowered to their
     // hit line numbers, then left out, and the answer says where.
-    let mut shown: Vec<bool> = vec![true; groups.len()];
+    let judged: Vec<bool> = choice.iter().map(Option::is_none).collect();
+    let mut shown: Vec<bool> = choice.iter().map(Option::is_some).collect();
     if let Some(b) = args["budget_tokens"].as_u64() {
         let cap = bytes_for(b as usize).saturating_sub(OVERHEAD + 200);
         let size = |g: &Group, l: u8| render(g, &split[&g.file], l, None).len() + g.file.len() + 1;
-        let mut used: usize = groups.iter().map(|g| size(g, g.level)).sum();
-        for &i in order.iter().rev() {
+        let mut used: usize = groups.iter().zip(&shown).filter(|(_, s)| **s).map(|(g, _)| size(g, g.level)).sum();
+        for &i in order.iter().rev().filter(|&&i| shown[i]) {
             if used <= cap {
                 break;
             }
@@ -367,7 +377,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
             groups[i].level = 0;
             used = used - was + size(&groups[i], 0);
         }
-        for &i in order.iter().rev() {
+        for &i in order.iter().rev().filter(|&&i| !judged[i]) {
             if used <= cap {
                 break;
             }
@@ -401,9 +411,8 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
         }
     }
     if args["groups"].as_bool() == Some(true) {
-        let levels: Vec<u8> = groups.iter().map(|g| g.level).collect();
         let names: Vec<String> = terms.iter().map(|t| t.shown()).collect();
-        return Ok(Some(super::findgroups::dump(&groups, &levels, &order, &texts, &names, &count)));
+        return Ok(Some(super::findgroups::dump(&groups, &hand, &choice, &order, &texts, &names, &count)));
     }
     let mut body = String::new();
     let counts: Vec<String> = terms.iter().zip(&count).map(|(t, n)| format!("`{}` {n}{}", t.shown(), if t.define { " (definitions shown)" } else { "" })).collect();
@@ -441,36 +450,15 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
             }
         }
     }
-    if shown.iter().any(|s| !s) {
-        let mut rest: BTreeMap<&str, usize> = BTreeMap::new();
-        for g in groups.iter().enumerate().filter(|(i, _)| !shown[*i]).map(|(_, g)| g) {
-            *rest.entry(g.file.as_str()).or_insert(0) += g.hits.len();
-        }
-        // Said by folder, so the list stays within the budget the agent set.
-        let mut dirs: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
-        for (f, n) in &rest {
-            let e = dirs.entry(f.rsplit_once('/').map_or(".", |(d, _)| d)).or_insert((0, 0));
-            e.0 += 1;
-            e.1 += n;
-        }
-        let mut by_n: Vec<(&str, usize, usize)> = dirs.iter().map(|(d, (f, n))| (*d, *f, *n)).collect();
-        by_n.sort_by_key(|x| (std::cmp::Reverse(x.2), x.0));
-        let mut room = bytes_for(budget).saturating_sub(OVERHEAD + body.len() + 120);
-        let mut list: Vec<String> = Vec::new();
-        for (d, files, n) in &by_n {
-            let item = format!("{d}/ ({n} in {files})");
-            if item.len() + 2 > room {
-                break;
-            }
-            room -= item.len() + 2;
-            list.push(item);
-        }
-        let more = match (list.len(), by_n.len() - list.len()) {
-            (_, 0) => String::new(),
-            (0, k) => format!("in {k} folders"),
-            (_, k) => format!(", and {k} more folders"),
-        };
-        body.push_str(&format!("left out for budget_tokens: {} lines in {} files: {}{more}\n", rest.values().sum::<usize>(), rest.len(), list.join(", ")));
+    if let Some(why) = &no_model {
+        body.push_str(&format!("every group shows its statements: {why}\n"));
+    }
+    // Groups not shown are named, each file with its hits, by folder: those the model judged not
+    // needed for this search, and those a budget the agent set left out.
+    let cut: Vec<bool> = shown.iter().zip(&judged).map(|(s, j)| !s && !j).collect();
+    for (lead, out) in [("not shown, judged not needed for this search", &judged), ("left out for budget_tokens", &cut)] {
+        let room = bytes_for(budget).saturating_sub(OVERHEAD + body.len() + 120);
+        body.push_str(&super::findgroups::left_out(&groups, out, lead, room));
     }
     let status = if stale.is_empty() { Status::Exact } else { Status::Stale };
     let mut pk = Packet::new(status, items, &p.generation, body);

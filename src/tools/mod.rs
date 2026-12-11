@@ -10,6 +10,7 @@ pub mod impact;
 pub mod find;
 pub mod findgroups;
 pub mod grepterms;
+pub mod need;
 pub mod scope;
 pub mod locate;
 pub mod open;
