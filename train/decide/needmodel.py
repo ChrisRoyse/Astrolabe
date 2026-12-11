@@ -71,7 +71,9 @@ def train_rows(path):
         for i in ep.get("labelled", []):
             g = ep["groups"][i]
             if g.get("kept"):
-                out.append((ep["repo"], text(ep, g), NAMES.index(g["need"]), allowed(g)))
+                # Bytes shown at each decision (none shows nothing; count..whole are the four level texts).
+                sizes = [0] + [len(x.encode("utf-8")) for x in g["levels"]]
+                out.append((ep["repo"], text(ep, g), NAMES.index(g["need"]), allowed(g), sizes))
     return out
 
 
@@ -101,6 +103,10 @@ def fnv(s):
 
 
 CWPOW = 1.0  # class weight = (inverse frequency) ** CWPOW; set by --cw, chosen on held training repos only
+SHOW = np.array([0, 0, 1, 1, 1], np.float32)  # the levels that show text; --bias adds to their logits
+MORE = np.array([0, 0, 0, 1, 1], np.float32)  # the levels that show more than statements; --more adds to them
+BIAS = 0.0  # set by --bias, chosen on held training repos only (report prints the choice)
+MOREB = 0.0  # set by --more, chosen likewise
 
 
 def pick(z, ok):
@@ -113,10 +119,11 @@ def held(rows, hold):
     return [r for r in rows if r[0] not in hold], [r for r in rows if r[0] in hold]
 
 
-def report(name, decide, val):
+def report(name, logits, val):
     if not val:
         return
-    preds = [decide(r[1], r[3]) for r in val]
+    Z = [logits(r[1]) for r in val]
+    preds = [pick(z, r[3]) for z, r in zip(Z, val)]
     golds = [r[2] for r in val]
     fs = []
     for c in range(5):
@@ -127,6 +134,29 @@ def report(name, decide, val):
             fs.append(2 * tp / (2 * tp + fp + fn))
     print(f"{name} on held training repos: {len(val)} groups accuracy {sum(p == y for p, y in zip(preds, golds)) / len(val):.3f} "
           f"macro-F1 {sum(fs) / len(fs):.3f} predicted {np.bincount(preds, minlength=5).tolist()} gold {np.bincount(golds, minlength=5).tolist()}")
+    # What the sealed thresholds weigh: a needed group shown less than it needs (lost meaning), and
+    # a group not needed that is shown anyway (spent tokens). Shown text grows none = count < statement < outline < whole.
+    rank = [0, 0, 1, 2, 3]  # none and count show no text
+    need = [(p, y) for p, y in zip(preds, golds) if y >= 2]
+    under = sum(rank[p] < rank[y] for p, y in need)
+    extra = sum(p >= 2 for p, y in zip(preds, golds) if y < 2)
+    print(f"  needed groups shown less than needed: {under}/{len(need)}; groups not needed but shown: {extra}/{sum(y < 2 for y in golds)}")
+    # The bias toward showing, chosen as the pre-registration weighs the sealed set: the fewest needed
+    # groups shown less than needed, with the bytes shown at most 1.12x what the labels themselves
+    # show (87,122 / 77,757, the agent's tokens over the oracle's).
+    oracle = sum(r[4][r[2]] for r in val)
+    best = None
+    for b in np.arange(-2, 6.01, 0.5):
+        for b2 in np.arange(-2, 6.01, 0.5):
+            ps = [pick(z + b * SHOW + b2 * MORE, r[3]) for z, r in zip(Z, val)]
+            u = sum(rank[p] < rank[y] for p, y in zip(ps, golds) if y >= 2)
+            cost = sum(r[4][p] for p, r in zip(ps, val))
+            if cost <= 1.12 * oracle and (best is None or (u, cost) < best[2:]):
+                best = (float(b), float(b2), u, cost)
+    if best:
+        print(f"  --bias={best[0]:.1f} --more={best[1]:.1f}: needed groups shown less than needed {best[2]}/{len(need)}, bytes {best[3]} vs labels' {oracle}")
+    else:
+        print(f"  no bias keeps the bytes within 1.12x the labels' {oracle}")
 
 
 def train_h(path, out, permute=False, hold=()):
@@ -159,7 +189,9 @@ def train_h(path, out, permute=False, hold=()):
             v[rows_i] = 0.999 * v[rows_i] + 0.001 * grad * grad
             W[rows_i] -= lr * m[rows_i] / (np.sqrt(v[rows_i]) + 1e-8)
         print(f"epoch {ep} loss {tot / len(rows):.4f}", flush=True)
-    meta = {"arm": "H", "classes": NAMES, "buckets": BUCKETS, "permuted": permute, "examples": len(rows), "counts": np.bincount(y, minlength=5).tolist()}
+    W[fnv("n|bias")] += BIAS * SHOW + MOREB * MORE  # every text has the bias feature, so this shifts the showing levels exactly
+    meta = {"arm": "H", "classes": NAMES, "buckets": BUCKETS, "permuted": permute, "examples": len(rows), "counts": np.bincount(y, minlength=5).tolist(),
+            "cw": CWPOW, "bias": BIAS, "more": MOREB}
     blob = json.dumps(meta).encode()
     used = np.flatnonzero(np.abs(W).sum(1) > 0)
     with open(out, "wb") as f:  # ASTNEED1: magic, json meta, then (u32 bucket, 5 x f32) for each used bucket
@@ -171,7 +203,7 @@ def train_h(path, out, permute=False, hold=()):
             f.write(W[b].astype("<f4").tobytes())
     print("wrote", out, os.path.getsize(out), "buckets", len(used), "examples", len(rows), meta["counts"])
     m = H(out)
-    report("H", lambda t, ok: pick(m.logits(t), ok), val)
+    report("H", m.logits, val)
 
 
 class H:
@@ -244,11 +276,13 @@ def train_a2(path, hf, out, layers, permute=False, epochs=4, hold=()):
             tot += loss.item()
         print(f"epoch {ep} loss {tot / math.ceil(len(order) / bs):.4f}", flush=True)
     meta = {"arm": "A2-need", "layers": layers, "classes": NAMES, "permuted": permute, "examples": len(rows), "cfg": cfg, "maxlen": MAXLEN,
-            "ternary": False, "counts": np.bincount(y, minlength=5).tolist()}
+            "ternary": False, "counts": np.bincount(y, minlength=5).tolist(), "cw": CWPOW, "bias": BIAS, "more": MOREB}
+    with torch.no_grad():  # the bias toward showing, added to the head's bias for the levels that show text
+        net.heads[0].bias += torch.tensor(BIAS * SHOW + MOREB * MORE, device=net.heads[0].bias.device)
     torch.save({"meta": meta, "state": {k: v.cpu() for k, v in net.state_dict().items()}}, out)
     print("wrote", out)
     m = A2(out, hf)
-    report(f"A2 L{layers}", lambda t, ok: pick(m.logits(t), ok), val)
+    report(f"A2 L{layers}", m.logits, val)
 
 
 class A2:
@@ -346,6 +380,8 @@ if __name__ == "__main__":
     opt = {a.split("=")[0]: (a.split("=", 1)[1] if "=" in a else True) for a in sys.argv if a.startswith("--")}
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     CWPOW = float(opt.get("--cw", 1.0))
+    BIAS = float(opt.get("--bias", 0.0))
+    MOREB = float(opt.get("--more", 0.0))
     if args[0] == "h":
         hold = tuple(opt["--hold"].split(",")) if opt.get("--hold") else ()
         train_h(args[1], args[2], bool(opt.get("--permute")), hold)
