@@ -198,7 +198,8 @@ pub fn terms(text: &str) -> Vec<Term> {
     let mut out: Vec<Term> = Vec::new();
     for alt in alternatives(&cs) {
         let meta = regex || alt.iter().any(|(c, esc)| !esc && ".*+?[]^${}".contains(*c));
-        if meta && alt.iter().any(|(c, _)| c.is_whitespace()) {
+        let lead: String = alt.iter().map(|(c, _)| *c).skip_while(|c| c.is_whitespace()).take_while(|c| ident(*c)).collect();
+        if meta && alt.iter().any(|(c, _)| c.is_whitespace()) && !DEFINES.contains(&lead.as_str()) {
             // Names listed with spaces (`chunk.moduleIds styles.get`): each name is also its own
             // pattern, read as grep reads it, beside the whole text.
             let raw: String = alt.iter().map(|(c, _)| *c).collect();
@@ -216,7 +217,10 @@ pub fn terms(text: &str) -> Vec<Term> {
         let first = literal.split(|c: char| !ident(c)).find(|w| !w.is_empty()).unwrap_or("");
         let t = if DEFINES.contains(&first) {
             // The name defined, read from the syntax, at any length (`enum OS`); else the last word.
-            let name = defined_name(&literal).or_else(|| words.last().cloned());
+            // Read from the text with its brackets: `func (wg *watcherGroup) choose` names
+            // `choose`, which the literal (brackets taken as grouping) would lose.
+            let raw: String = alt.iter().map(|(c, _)| *c).collect();
+            let name = defined_name(&raw).or_else(|| defined_name(&literal)).or_else(|| words.last().cloned());
             name.map(|n| Term { with: words.iter().filter(|w| **w != n).cloned().collect(), text: n, define: true, after: vec![] })
         } else if !meta && literal.chars().count() >= 2 {
             // Names written among words ("freeze() header from_maybe_shared") are searched for
