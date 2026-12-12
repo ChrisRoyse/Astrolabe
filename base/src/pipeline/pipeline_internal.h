@@ -980,6 +980,16 @@ const cbm_gbuf_node_t *cbm_pipeline_zig_inline_import_target(const cbm_gbuf_t *g
                                                              const char *source_rel,
                                                              const char *callee);
 
+/* Zig: a call `x.m(...)` whose receiver's declared type the extractor read
+ * (CBMCall.receiver_type: `Builder`, `types.Range`, or `@This` for the
+ * caller's own container). The type's head is an import alias (through the
+ * import map) or a container of the calling file. Returns the Function or
+ * Method `m` of that type, found by exact QN, or NULL; bound as `type_chain`.
+ * MUST be applied in pass_calls.c and pass_parallel.c alike. */
+const cbm_gbuf_node_t *cbm_pipeline_zig_receiver_target(
+    const cbm_gbuf_t *gb, const char *project, const cbm_gbuf_node_t *source, const char **imp_keys,
+    const char **imp_vals, int imp_count, const char *callee, const char *receiver_type);
+
 const cbm_gbuf_node_t *cbm_pipeline_resolve_import_node(const cbm_pipeline_ctx_t *ctx,
                                                         const char *source_rel,
                                                         const char *source_file_qn,

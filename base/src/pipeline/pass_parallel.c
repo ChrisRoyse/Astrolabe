@@ -4324,7 +4324,17 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
         if (lang == CBM_LANG_ZIG) {
             const cbm_gbuf_node_t *zt = cbm_pipeline_zig_inline_import_target(
                 rc->main_gbuf, rc->project_name, source_node->file_path, call->callee_name);
-            if (zt) {
+            if (!zt && call->receiver_type) {
+                zt = cbm_pipeline_zig_receiver_target(rc->main_gbuf, rc->project_name, source_node, imp_keys,
+                                                      imp_vals, imp_count, call->callee_name,
+                                                      call->receiver_type);
+                if (zt) {
+                    target_node = zt;
+                    res.qualified_name = zt->qualified_name;
+                    res.strategy = "type_chain";
+                    res.confidence = 0.95;
+                }
+            } else if (zt) {
                 target_node = zt;
                 res.qualified_name = zt->qualified_name;
                 res.strategy = "import_map";

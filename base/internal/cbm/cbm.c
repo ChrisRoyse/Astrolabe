@@ -4537,6 +4537,78 @@ static const char *groovy_local_type(CBMArena *a, const char *src, int from, int
     return found;
 }
 
+/* Zig: the type a parameter's or local's declaration gives `name`, scanning
+ * `src[from, to)` for the last `name: T` (past `*`, `?`, `const`) or
+ * `name = T{`. T is an identifier path (`Builder`, `types.Range`); a type
+ * built by a call (`std.ArrayList(u8)`) gives nothing. When the file binds
+ * `const T = @This();` (T is in `this_names`, as `|T|`), T is returned as
+ * `@This`. Arena string or NULL. */
+static const char *zig_local_type(CBMArena *a, const char *src, const char *this_names, int from,
+                                  int to, const char *name, int nl) {
+    int fs = -1, fe = -1;
+    for (int p = from; p + nl < to; p++) {
+        if (memcmp(src + p, name, (size_t)nl) != 0 || (p > from && gl_word(src[p - 1])) ||
+            gl_word(src[p + nl]) || (p > 0 && src[p - 1] == '.')) {
+            continue;
+        }
+        int q = p + nl;
+        while (q < to && (src[q] == ' ' || src[q] == '\t')) {
+            q++;
+        }
+        bool colon = q < to && src[q] == ':';
+        bool assign = q + 1 < to && src[q] == '=' && src[q + 1] != '=';
+        if (!colon && !assign) {
+            continue;
+        }
+        q++;
+        for (;;) {
+            while (q < to && (src[q] == ' ' || src[q] == '\t')) {
+                q++;
+            }
+            if (colon && q < to && (src[q] == '*' || src[q] == '?')) {
+                q++;
+                continue;
+            }
+            if (colon && q + 6 <= to && memcmp(src + q, "const", 5) == 0 && !gl_word(src[q + 5])) {
+                q += 5;
+                continue;
+            }
+            break;
+        }
+        int te = q;
+        while (te < to && (gl_word(src[te]) || src[te] == '.')) {
+            te++;
+        }
+        if (te == q || !isalpha((unsigned char)src[q]) || src[te - 1] == '.') {
+            continue;
+        }
+        int after = te;
+        while (after < to && (src[after] == ' ' || src[after] == '\t')) {
+            after++;
+        }
+        if (after < to && src[after] == '(') {
+            continue;
+        }
+        if (assign && (after >= to || src[after] != '{')) {
+            continue;
+        }
+        fs = q;
+        fe = te;
+    }
+    if (fs < 0) {
+        return NULL;
+    }
+    int tl = fe - fs;
+    if (this_names && tl < 120 && !memchr(src + fs, '.', (size_t)tl)) {
+        char key[128];
+        snprintf(key, sizeof(key), "|%.*s|", tl, src + fs);
+        if (strstr(this_names, key)) {
+            return cbm_arena_strdup(a, "@This");
+        }
+    }
+    return cbm_arena_strndup(a, src + fs, (size_t)tl);
+}
+
 static CBMFileResult *extract_file_ex_body(
     const char *source, int source_len, CBMLanguage language, const char *project,
     const char *rel_path, int64_t timeout_micros, const char **extra_defines,
@@ -5431,10 +5503,46 @@ static CBMFileResult *extract_file_ex_body(
         }
     }
 
-    /* Groovy: a call whose receiver is a local gets that local's declared
-     * type (CBMCall.receiver_type), read from the enclosing method's text
-     * before the call. */
-    if (language == CBM_LANG_GROOVY && result->calls.count > 0 && def_count > 0) {
+    /* Groovy and Zig: a call whose receiver is a local (or, in Zig, a
+     * parameter) gets that variable's declared type (CBMCall.receiver_type),
+     * read from the enclosing function's text before the call. */
+    if ((language == CBM_LANG_GROOVY || language == CBM_LANG_ZIG) && result->calls.count > 0 &&
+        def_count > 0) {
+        /* Zig: the names a file binds to `@This()`, as `|T|U|`. */
+        char *this_names = NULL;
+        if (language == CBM_LANG_ZIG) {
+            static const char tn[] = " = @This()";
+            size_t cap = 2, used = 1;
+            for (int k = 6; k + (int)sizeof(tn) - 1 <= source_len; k++) {
+                if (memcmp(source + k, tn, sizeof(tn) - 1) != 0) {
+                    continue;
+                }
+                int b = k;
+                while (b > 0 && gl_word(source[b - 1])) {
+                    b--;
+                }
+                if (b == k || b < 6 || memcmp(source + b - 6, "const ", 6) != 0) {
+                    continue;
+                }
+                size_t need = used + (size_t)(k - b) + 1;
+                if (need + 1 > cap) {
+                    cap = (need + 1) * 2;
+                    char *nb = (char *)realloc(this_names, cap);
+                    if (!nb) {
+                        break;
+                    }
+                    if (!this_names) {
+                        nb[0] = '|';
+                        nb[1] = '\0';
+                    }
+                    this_names = nb;
+                }
+                memcpy(this_names + used, source + b, (size_t)(k - b));
+                used += (size_t)(k - b);
+                this_names[used++] = '|';
+                this_names[used] = '\0';
+            }
+        }
         int nlines = 1;
         for (int k = 0; k < source_len; k++) {
             nlines += source[k] == '\n';
@@ -5483,11 +5591,15 @@ static CBMFileResult *extract_file_ex_body(
                 int from = line_at[best->start_line];
                 int to = call->site_start_byte > 0 ? (int)call->site_start_byte : line_at[call->start_line <= nlines ? call->start_line : nlines];
                 if (to > from) {
-                    call->receiver_type = groovy_local_type(&result->arena, source, from, to, cn, hl);
+                    call->receiver_type =
+                        language == CBM_LANG_ZIG
+                            ? zig_local_type(&result->arena, source, this_names, from, to, cn, hl)
+                            : groovy_local_type(&result->arena, source, from, to, cn, hl);
                 }
             }
             free(line_at);
         }
+        free(this_names);
     }
 
     // param_count is a standalone structural smell (independent of calls). Prefer

@@ -4227,6 +4227,69 @@ const cbm_gbuf_node_t *cbm_pipeline_zig_inline_import_target(const cbm_gbuf_t *g
     return hit;
 }
 
+const cbm_gbuf_node_t *cbm_pipeline_zig_receiver_target(
+    const cbm_gbuf_t *gb, const char *project, const cbm_gbuf_node_t *source, const char **imp_keys,
+    const char **imp_vals, int imp_count, const char *callee, const char *receiver_type) {
+    if (!gb || !project || !source || !source->qualified_name || !source->file_path || !callee ||
+        !receiver_type || !receiver_type[0]) {
+        return NULL;
+    }
+    const char *dot = strchr(callee, '.');
+    if (!dot || !dot[1] || strchr(dot + 1, '.')) {
+        return NULL; /* `x.m` only */
+    }
+    const char *m = dot + 1;
+    char *owner = NULL; /* QN of the type */
+    if (strcmp(receiver_type, "@This") == 0) {
+        const char *last = strrchr(source->qualified_name, '.');
+        if (last) {
+            owner = strndup(source->qualified_name, (size_t)(last - source->qualified_name));
+        }
+    } else {
+        const char *hd = strchr(receiver_type, '.');
+        size_t hl = hd ? (size_t)(hd - receiver_type) : strlen(receiver_type);
+        const char *rest = hd ? hd : "";
+        for (int i = 0; i < imp_count && !owner; i++) {
+            if (imp_keys && imp_vals && imp_keys[i] && imp_vals[i] &&
+                strlen(imp_keys[i]) == hl && strncmp(imp_keys[i], receiver_type, hl) == 0) {
+                size_t n = strlen(imp_vals[i]) + strlen(rest) + SKIP_ONE;
+                owner = malloc(n);
+                if (owner) {
+                    snprintf(owner, n, "%s%s", imp_vals[i], rest);
+                }
+            }
+        }
+        if (!owner) {
+            char *mqn = cbm_pipeline_fqn_module(project, source->file_path);
+            if (mqn) {
+                size_t n = strlen(mqn) + strlen(receiver_type) + 2;
+                owner = malloc(n);
+                if (owner) {
+                    snprintf(owner, n, "%s.%s", mqn, receiver_type);
+                }
+                free(mqn);
+            }
+        }
+    }
+    if (!owner) {
+        return NULL;
+    }
+    size_t n = strlen(owner) + strlen(m) + 2;
+    char *qn = malloc(n);
+    const cbm_gbuf_node_t *hit = NULL;
+    if (qn) {
+        snprintf(qn, n, "%s.%s", owner, m);
+        hit = cbm_gbuf_find_by_qn(gb, qn);
+        free(qn);
+    }
+    free(owner);
+    if (!hit || !hit->label ||
+        (strcmp(hit->label, "Function") != 0 && strcmp(hit->label, "Method") != 0)) {
+        return NULL;
+    }
+    return hit;
+}
+
 /* PHP binding evidence is per File. The first field is canonical so its
  * completion bit can be invalidated without allocating, before a rebuild.
  * Node properties are exclusively owned heap strings; both writers run on
