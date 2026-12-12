@@ -1512,6 +1512,99 @@ int cbm_pkgmap_scan_swift_targets(const char *repo_path, cbm_pkg_entries_t *entr
 }
 
 /* Build pkgmap for sequential path (reads manifest files directly) */
+/* Python src layout: beside a pyproject.toml, every package directly under
+ * src/ is importable (sys.path holds src/), not only the one [project] names.
+ * black ships `black` and `blib2to3` from src/; without this `from
+ * blib2to3.pgen2 import driver` bound nothing, so `driver.Driver(g)` and every
+ * call on its result stayed unresolved. Each `D/src/<pkg>/__init__.py` of the
+ * indexed files gives `<pkg>` -> `D/src/<pkg>/__init__`, unless a manifest
+ * already named that package. */
+void cbm_pkgmap_python_src_packages(cbm_pkg_entries_t *lists, int nlists,
+                                    const cbm_file_info_t *files, int file_count) {
+    if (!lists || nlists <= 0) {
+        return;
+    }
+    int *named = malloc((size_t)nlists * sizeof(*named));
+    if (!named) {
+        return;
+    }
+    for (int l = 0; l < nlists; l++) {
+        named[l] = lists[l].count;
+    }
+    /* The pyproject.toml files: discovered ones, and those the manifest walk
+     * parsed (their entries carry where they came from). */
+    const char **dirs = NULL;
+    int ndirs = 0, cap = 0;
+    for (int i = -1; i < nlists; i++) {
+        int n = i < 0 ? file_count : named[i];
+        for (int k = 0; k < n; k++) {
+            const char *rel = i < 0 ? files[k].rel_path : lists[i].items[k].source_rel;
+            if (!rel || strcmp(path_basename(rel), "pyproject.toml") != 0) {
+                continue;
+            }
+            bool seen = false;
+            for (int d = 0; d < ndirs && !seen; d++) {
+                seen = strcmp(dirs[d], rel) == 0;
+            }
+            if (seen) {
+                continue;
+            }
+            if (ndirs == cap) {
+                cap = cap ? cap * PAIR_LEN : CBM_SZ_4;
+                const char **grown = realloc(dirs, (size_t)cap * sizeof(*dirs));
+                if (!grown) {
+                    free(dirs);
+                    free(named);
+                    return;
+                }
+                dirs = grown;
+            }
+            dirs[ndirs++] = rel;
+        }
+    }
+    for (int d = 0; d < ndirs; d++) {
+        const char *rel = dirs[d];
+        size_t dlen = strlen(rel) - strlen("pyproject.toml"); /* "D/" or "" */
+        for (int j = 0; j < file_count; j++) {
+            const char *f = files[j].rel_path;
+            if (!f || strncmp(f, rel, dlen) != 0 || strncmp(f + dlen, "src/", 4) != 0) {
+                continue;
+            }
+            const char *pkg = f + dlen + 4;
+            const char *slash = strchr(pkg, '/');
+            if (!slash || slash == pkg || strcmp(slash, "/__init__.py") != 0) {
+                continue;
+            }
+            size_t plen = (size_t)(slash - pkg);
+            bool known = false;
+            for (int l = 0; l < nlists && !known; l++) {
+                for (int k = 0; k < lists[l].count && !known; k++) {
+                    const char *n = lists[l].items[k].pkg_name;
+                    known = n && strlen(n) == plen && strncmp(n, pkg, plen) == 0;
+                }
+            }
+            if (known) {
+                continue;
+            }
+            char *name = cbm_strndup(pkg, plen);
+            char *entry = cbm_strndup(f, strlen(f) - strlen(".py"));
+            if (!name || !entry) {
+                free(name);
+                free(entry);
+                continue;
+            }
+            int before = lists[0].count;
+            pkg_entries_push(&lists[0], name, entry);
+            if (lists[0].count > before) {
+                lists[0].items[before].source_rel = cbm_mem_strdup(CBM_MEM_CLASS_OTHER, rel);
+                lists[0].items[before].source_seq = before;
+            }
+        }
+    }
+    free(dirs);
+    free(named);
+}
+
 CBMHashTable *cbm_pkgmap_build_from_files(const cbm_file_info_t *files, int file_count,
                                           const char *project_name) {
     cbm_pkg_entries_t entries;
@@ -1532,6 +1625,7 @@ CBMHashTable *cbm_pkgmap_build_from_files(const cbm_file_info_t *files, int file
         cbm_pkgmap_try_parse(basename, files[i].rel_path, source, source_len, &entries);
         cbm_free(CBM_MEM_CLASS_EXTRACT, source);
     }
+    cbm_pkgmap_python_src_packages(&entries, 1, files, file_count);
 
     CBMHashTable *map = cbm_pkgmap_build(&entries, SKIP_ONE, project_name);
     cbm_pkg_entries_free(&entries);
@@ -1569,6 +1663,7 @@ CBMHashTable *cbm_pkgmap_build_from_repo(const char *repo_path, const cbm_file_i
     }
 
     int from_walk = cbm_pkgmap_scan_repo(repo_path, &entries, excluded_dirs, excluded_count);
+    cbm_pkgmap_python_src_packages(&entries, 1, files, file_count);
     cbm_log_info("pkgmap.scan", "manifests_from_files", pkgmap_itoa(from_files),
                  "manifests_from_walk", pkgmap_itoa(from_walk), "entries",
                  pkgmap_itoa(entries.count));

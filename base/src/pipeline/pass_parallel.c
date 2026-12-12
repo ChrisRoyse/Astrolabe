@@ -1580,7 +1580,7 @@ static void extract_worker(int worker_id, void *ctx_ptr) {
 }
 
 static void merge_pkg_entries(cbm_pipeline_ctx_t *ctx, cbm_pkg_entries_t *pkg_entries,
-                              int worker_count) {
+                              int worker_count, const cbm_file_info_t *files, int file_count) {
     if (!pkg_entries) {
         return;
     }
@@ -1589,6 +1589,7 @@ static void merge_pkg_entries(cbm_pipeline_ctx_t *ctx, cbm_pkg_entries_t *pkg_en
      * IGNORED_JSON_FILES) still feed pkgmap. Append into worker 0's
      * array so the existing merge below sees them. */
     cbm_pkgmap_scan_repo(ctx->repo_path, &pkg_entries[0], ctx->excluded_dirs, ctx->excluded_count);
+    cbm_pkgmap_python_src_packages(pkg_entries, worker_count, files, file_count);
     cbm_pipeline_set_pkgmap(cbm_pkgmap_build(pkg_entries, worker_count, ctx->project_name));
     cbm_pipeline_set_pkgmap_repo(ctx->repo_path);
     for (int i = 0; i < worker_count; i++) {
@@ -1794,7 +1795,7 @@ int cbm_parallel_extract_ex(cbm_pipeline_ctx_t *ctx, const cbm_file_info_t *file
         free(err_lists);
     }
 
-    merge_pkg_entries(ctx, pkg_entries, worker_count);
+    merge_pkg_entries(ctx, pkg_entries, worker_count, files, file_count);
 
     cbm_aligned_free(workers);
     free(sorted);

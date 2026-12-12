@@ -1081,6 +1081,10 @@ int cbm_pkgmap_scan_swift_targets(const char *repo_path, cbm_pkg_entries_t *entr
 CBMHashTable *cbm_pkgmap_build_from_repo(const char *repo_path, const cbm_file_info_t *files,
                                          int file_count, const char *project_name,
                                          char **excluded_dirs, int excluded_count);
+/* Python src layout: each package directly under a pyproject.toml's src/ is
+ * importable by its name; entries are added to lists[0]. */
+void cbm_pkgmap_python_src_packages(cbm_pkg_entries_t *lists, int nlists,
+                                    const cbm_file_info_t *files, int file_count);
 CBMHashTable *cbm_pkgmap_build_from_files(const cbm_file_info_t *files, int file_count,
                                           const char *project_name);
 
