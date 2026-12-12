@@ -3121,8 +3121,69 @@ static void pxc_drop_superseded_kt_any(CBMArena *keys, CBMResolvedCallArray *dst
     cbm_ht_free(resolved);
 }
 
+/* Rust: the type engine's crate seed (rust_crates_seed.c) answers a path of a
+ * crate it knows by name, `clap::Command::new` -> `clap.Command.new`, also in
+ * the repository that defines that crate, where the per-file pass, without
+ * the file's import map, has nothing better. The cross pass binds the path to
+ * the project's own item (cbm_pkgmap_rust_paths); the two rows at one
+ * occurrence are then distinct targets, a tombstone in the call join
+ * (pass_parallel.c LSP_IDX_AMBIGUOUS), and the call fell to a name guess. A
+ * row whose target is outside the project is dropped when a cross row at the
+ * same occurrence names a project item with the same leaf. */
+static bool pxc_in_project(const char *caller_qn, const char *qn) {
+    const char *dot = caller_qn ? strchr(caller_qn, '.') : NULL;
+    return dot && qn && strncmp(qn, caller_qn, (size_t)(dot - caller_qn + 1)) == 0;
+}
+
+static void pxc_drop_superseded_rust_seed(CBMArena *keys, CBMResolvedCallArray *dst_calls,
+                                          const CBMResolvedCallArray *src_out) {
+    CBMHashTable *resolved = NULL;
+    for (int j = 0; j < src_out->count; j++) {
+        const CBMResolvedCall *src = &src_out->items[j];
+        if (!src->caller_qn || !src->callee_qn || src->reason ||
+            src->site_end_byte <= src->site_start_byte ||
+            !pxc_in_project(src->caller_qn, src->callee_qn)) {
+            continue;
+        }
+        const char *leaf = cbm_lsp_bare_segment(src->callee_qn);
+        char *k = leaf ? cbm_arena_sprintf(keys, "%s\x1f%s", pxc_occurrence_key(keys, src), leaf)
+                       : NULL;
+        if (!k) {
+            continue;
+        }
+        if (!resolved) {
+            resolved = cbm_ht_create((uint32_t)src_out->count + 1);
+        }
+        if (resolved) {
+            cbm_ht_set(resolved, k, (void *)(uintptr_t)1);
+        }
+    }
+    if (!resolved) {
+        return;
+    }
+    int kept = 0;
+    for (int i = 0; i < dst_calls->count; i++) {
+        const CBMResolvedCall *cur = &dst_calls->items[i];
+        if (cur->caller_qn && cur->callee_qn && !cur->reason &&
+            !pxc_in_project(cur->caller_qn, cur->callee_qn)) {
+            const char *leaf = cbm_lsp_bare_segment(cur->callee_qn);
+            char *k = leaf ? cbm_arena_sprintf(keys, "%s\x1f%s", pxc_occurrence_key(keys, cur), leaf)
+                           : NULL;
+            if (k && cbm_ht_get(resolved, k)) {
+                continue;
+            }
+        }
+        if (kept != i) {
+            dst_calls->items[kept] = *cur;
+        }
+        kept++;
+    }
+    dst_calls->count = kept;
+    cbm_ht_free(resolved);
+}
+
 static void pxc_append_results(CBMArena *dst_arena, CBMResolvedCallArray *dst_calls,
-                               const CBMResolvedCallArray *src_out) {
+                               const CBMResolvedCallArray *src_out, bool rust) {
     if (!dst_calls || !src_out)
         return;
 
@@ -3149,6 +3210,9 @@ static void pxc_append_results(CBMArena *dst_arena, CBMResolvedCallArray *dst_ca
         pxc_supersede_occurrence(dst_arena, dst_calls, src);
     }
     pxc_drop_superseded_kt_any(&keys, dst_calls, src_out);
+    if (rust) {
+        pxc_drop_superseded_rust_seed(&keys, dst_calls, src_out);
+    }
 
     for (int i = 0; i < dst_calls->count; i++) {
         const CBMResolvedCall *rc = &dst_calls->items[i];
@@ -4274,7 +4338,8 @@ static void pxc_walk_registry(const pxc_engine_t *e, const pxc_file_t *f, CBMTyp
                        .out = &out,
                        .synthetic = &synthetic_calls};
     if (e->run_with_registry(f, &walk)) {
-        pxc_append_results(&f->result->arena, &f->result->resolved_calls, &out);
+        pxc_append_results(&f->result->arena, &f->result->resolved_calls, &out,
+                           f->lang == CBM_LANG_RUST);
         pxc_append_synthetic_calls(&f->result->arena, &f->result->calls, &synthetic_calls);
     }
     pxc_scratch_give(PXC_SCRATCH_DISPATCH, &scratch);
@@ -4297,7 +4362,8 @@ static void pxc_walk_defs(const pxc_engine_t *e, const pxc_file_t *f, CBMLSPDef 
                        .out = &out,
                        .synthetic = &synthetic_calls};
     if (e->run_one(f, &walk)) {
-        pxc_append_results(&f->result->arena, &f->result->resolved_calls, &out);
+        pxc_append_results(&f->result->arena, &f->result->resolved_calls, &out,
+                           f->lang == CBM_LANG_RUST);
         pxc_append_synthetic_calls(&f->result->arena, &f->result->calls, &synthetic_calls);
     }
     pxc_scratch_give(PXC_SCRATCH_DISPATCH, &scratch);
