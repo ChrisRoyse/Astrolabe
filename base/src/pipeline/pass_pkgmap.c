@@ -3425,6 +3425,67 @@ static bool rust_child_module(const cbm_pipeline_ctx_t *ctx, const char *root, c
     return false;
 }
 
+/* The crate a root module re-exports under `name` with a top-level
+ * `pub extern crate krate as name;` (or `pub extern crate name;`), read from
+ * root/lib.rs, into out. ripgrep's `grep` facade holds `pub extern crate
+ * grep_searcher as searcher;`, so `grep::searcher::Searcher` is
+ * `grep_searcher::Searcher`. */
+static bool rust_extern_alias(const cbm_pipeline_ctx_t *ctx, const char *root, const char *name,
+                              char *out, size_t outsz) {
+    char abs[PKGMAP_PATH_BUF];
+    int n = snprintf(abs, sizeof(abs), "%s/%s%slib.rs", ctx->repo_path ? ctx->repo_path : "", root,
+                     root[0] ? "/" : "");
+    if (!ctx->repo_path || n <= 0 || n >= (int)sizeof(abs)) {
+        return false;
+    }
+    int len = 0;
+    char *src = pkgmap_read_file(abs, &len);
+    if (!src) {
+        return false;
+    }
+    bool found = false;
+    size_t nl = strlen(name);
+    const char *end = src + len;
+    for (const char *p = src; p < end && !found;) {
+        const char *eol = memchr(p, '\n', (size_t)(end - p));
+        const char *le = eol ? eol : end;
+        const char *q = rust_skip_ws(p);
+        if (q < le && strncmp(q, "pub", RUST_KEYWORD_LEN) == 0 &&
+            isspace((unsigned char)q[RUST_KEYWORD_LEN])) {
+            q = rust_skip_ws(q + RUST_KEYWORD_LEN);
+            if (q < le && strncmp(q, "extern", 6) == 0 && isspace((unsigned char)q[6])) {
+                q = rust_skip_ws(q + 6);
+                if (q < le && strncmp(q, "crate", 5) == 0 && isspace((unsigned char)q[5])) {
+                    const char *k = rust_skip_ws(q + 5);
+                    const char *ke = k;
+                    while (ke < le && rust_ident_byte((unsigned char)*ke)) {
+                        ke++;
+                    }
+                    const char *b = k;
+                    const char *be = ke;
+                    const char *a = rust_skip_ws(ke);
+                    if (a + 2 < le && a[0] == 'a' && a[1] == 's' && isspace((unsigned char)a[2])) {
+                        b = rust_skip_ws(a + 2);
+                        be = b;
+                        while (be < le && rust_ident_byte((unsigned char)*be)) {
+                            be++;
+                        }
+                    }
+                    if (ke > k && (size_t)(be - b) == nl && strncmp(b, name, nl) == 0 &&
+                        (size_t)(ke - k) < outsz) {
+                        memcpy(out, k, (size_t)(ke - k));
+                        out[ke - k] = '\0';
+                        found = true;
+                    }
+                }
+            }
+        }
+        p = eol ? eol + 1 : end;
+    }
+    cbm_free(CBM_MEM_CLASS_EXTRACT, src);
+    return found;
+}
+
 /* Append the segments seg[from..n) to u->path and record each one with the
  * module path above it. False when nothing is named. */
 static bool rust_use_finish(rust_use_t *u, int from) {
@@ -3488,6 +3549,18 @@ static rust_use_kind_t rust_use_scope(const cbm_pipeline_ctx_t *ctx, const char 
         from = 0;
     } else if (!rust_member_root(ctx, head, u->root, sizeof(u->root))) {
         return RUST_USE_NO_TARGET; /* std, core, a dependency */
+    } else {
+        /* A member's root may re-export another crate under a module name. */
+        for (int hop = 0; hop < RUST_USE_MAX_SEGS && from + 1 < u->p.n; hop++) {
+            char krate[CBM_SZ_256];
+            char next[PKGMAP_PATH_BUF];
+            if (!rust_extern_alias(ctx, u->root, u->p.seg[from], krate, sizeof(krate)) ||
+                !rust_member_root(ctx, krate, next, sizeof(next))) {
+                break;
+            }
+            snprintf(u->root, sizeof(u->root), "%s", next);
+            from++;
+        }
     }
     return rust_use_finish(u, from) ? RUST_USE_SCOPED : RUST_USE_NO_TARGET;
 }
