@@ -2739,6 +2739,298 @@ static const cbm_gbuf_node_t *resolve_es_tree_file(const cbm_pipeline_ctx_t *ctx
     return module ? prefer_import_member(ctx, imp, module, false) : NULL;
 }
 
+static const cbm_gbuf_node_t *es_import_member(const cbm_pipeline_ctx_t *ctx,
+                                               const cbm_gbuf_node_t *target, const char *member,
+                                               CBMLanguage lang);
+
+/* ── ECMAScript re-exports ────────────────────────────────────────────
+ *
+ * `import { ref } from '../src/index'` names `ref`, which index.ts does not
+ * define: it re-exports it (`export { ref, .. } from '@vue/reactivity'`,
+ * `export * from './ref'`). Without the definition the import map holds the
+ * index module, `index.ref` is no QN, and the name guess binds the call to
+ * any same-named definition of the importing file. The module's own
+ * `export .. from` lines are read from disk and each is resolved from that
+ * file as an import of the re-exported name. Bounded by ES_REEXPORT_DEPTH,
+ * which only stops a cycle (`a` re-exports `b` re-exports `a`). */
+enum { ES_REEXPORT_DEPTH = 8 };
+static _Thread_local int g_es_reexport_depth = 0;
+
+typedef struct {
+    char **specs; /* the `from` specifier */
+    char **names; /* the name the target module exports */
+    int n;
+    int cap;
+} es_reexp_t;
+
+static const char *es_skip_ws(const char *p, const char *end) {
+    for (;;) {
+        while (p < end && isspace((unsigned char)*p)) {
+            p++;
+        }
+        if (p + 1 < end && p[0] == '/' && p[1] == '/') {
+            const char *nl = memchr(p, '\n', (size_t)(end - p));
+            p = nl ? nl + 1 : end;
+            continue;
+        }
+        if (p + 1 < end && p[0] == '/' && p[1] == '*') {
+            const char *q = p + 2;
+            while (q + 1 < end && !(q[0] == '*' && q[1] == '/')) {
+                q++;
+            }
+            p = q + 1 < end ? q + 2 : end;
+            continue;
+        }
+        return p;
+    }
+}
+
+static bool es_ident_char(char c) {
+    return isalnum((unsigned char)c) || c == '_' || c == '$';
+}
+
+/* `word` at p, followed by no identifier character. */
+static bool es_word(const char *p, const char *end, const char *word) {
+    size_t n = strlen(word);
+    return (size_t)(end - p) >= n && strncmp(p, word, n) == 0 &&
+           (p + n == end || !es_ident_char(p[n]));
+}
+
+static const char *es_ident(const char *p, const char *end, size_t *len) {
+    const char *q = p;
+    while (q < end && es_ident_char(*q)) {
+        q++;
+    }
+    *len = (size_t)(q - p);
+    return q;
+}
+
+/* After `from`: the quoted specifier, copied into the arena of the scan. */
+static const char *es_from_spec(const char *p, const char *end, char *buf, size_t cap) {
+    p = es_skip_ws(p, end);
+    if (!es_word(p, end, "from")) {
+        return NULL;
+    }
+    p = es_skip_ws(p + 4, end);
+    if (p >= end || (*p != '\'' && *p != '"')) {
+        return NULL;
+    }
+    char quote = *p++;
+    const char *q = memchr(p, quote, (size_t)(end - p));
+    if (!q || (size_t)(q - p) >= cap) {
+        return NULL;
+    }
+    memcpy(buf, p, (size_t)(q - p));
+    buf[q - p] = '\0';
+    return buf;
+}
+
+static void es_reexp_add(es_reexp_t *r, const char *spec, const char *name, size_t name_len) {
+    if (r->n == r->cap) {
+        int ncap = r->cap ? r->cap * 2 : 8;
+        char **ns = (char **)realloc(r->specs, (size_t)ncap * sizeof(char *));
+        if (!ns) {
+            return;
+        }
+        r->specs = ns;
+        char **nn = (char **)realloc(r->names, (size_t)ncap * sizeof(char *));
+        if (!nn) {
+            return;
+        }
+        r->names = nn;
+        r->cap = ncap;
+    }
+    char *s = strdup(spec);
+    char *nm = (char *)malloc(name_len + 1);
+    if (!s || !nm) {
+        free(s);
+        free(nm);
+        return;
+    }
+    memcpy(nm, name, name_len);
+    nm[name_len] = '\0';
+    r->specs[r->n] = s;
+    r->names[r->n] = nm;
+    r->n++;
+}
+
+static void es_reexp_free(es_reexp_t *r) {
+    for (int i = 0; i < r->n; i++) {
+        free(r->specs[i]);
+        free(r->names[i]);
+    }
+    free(r->specs);
+    free(r->names);
+    r->specs = r->names = NULL;
+    r->n = r->cap = 0;
+}
+
+/* The `export { a as member } from 'x'` lines that export `member` (each
+ * as `a` of 'x'), then the `export * from 'x'` lines (each as `member`).
+ * The named ones come first: they name the source exactly. */
+static void es_reexport_scan(const char *src, int len, const char *member, es_reexp_t *named,
+                             es_reexp_t *star) {
+    const char *end = src + len;
+    size_t ml = strlen(member);
+    for (const char *p = src; p < end;) {
+        const char *hit = strstr(p, "export");
+        if (!hit || hit >= end) {
+            break;
+        }
+        p = hit + 6;
+        if ((hit > src && es_ident_char(hit[-1])) || (p < end && es_ident_char(*p))) {
+            continue;
+        }
+        const char *q = es_skip_ws(p, end);
+        if (es_word(q, end, "type")) {
+            q = es_skip_ws(q + 4, end);
+        }
+        char spec[PKGMAP_PATH_BUF];
+        if (q < end && *q == '*') {
+            const char *after = es_skip_ws(q + 1, end);
+            if (es_word(after, end, "as")) {
+                continue; /* `export * as ns from`: names the module, not its members */
+            }
+            if (es_from_spec(after, end, spec, sizeof(spec))) {
+                es_reexp_add(star, spec, member, ml);
+            }
+            continue;
+        }
+        if (q >= end || *q != '{') {
+            continue;
+        }
+        const char *close = memchr(q, '}', (size_t)(end - q));
+        if (!close) {
+            break;
+        }
+        const char *inner = NULL;
+        size_t inner_len = 0;
+        for (const char *e = q + 1; e < close;) {
+            e = es_skip_ws(e, close);
+            if (es_word(e, close, "type")) {
+                const char *t = es_skip_ws(e + 4, close);
+                if (t < close && es_ident_char(*t)) {
+                    e = t; /* `type X`; a field called `type` stays a name */
+                }
+            }
+            size_t al = 0;
+            const char *a = e;
+            e = es_ident(e, close, &al);
+            const char *exported = a;
+            size_t el = al;
+            const char *t = es_skip_ws(e, close);
+            if (es_word(t, close, "as")) {
+                t = es_skip_ws(t + 2, close);
+                exported = t;
+                e = es_ident(t, close, &el);
+                t = es_skip_ws(e, close);
+            }
+            if (al > 0 && el == ml && strncmp(exported, member, ml) == 0 && !inner) {
+                inner = a;
+                inner_len = al;
+            }
+            const char *comma = memchr(t, ',', (size_t)(close - t));
+            if (!comma) {
+                break;
+            }
+            e = comma + 1;
+        }
+        if (inner && !(inner_len == 7 && strncmp(inner, "default", 7) == 0) &&
+            es_from_spec(close + 1, end, spec, sizeof(spec))) {
+            es_reexp_add(named, spec, inner, inner_len);
+        }
+        p = close + 1;
+    }
+}
+
+/* A definition the module's file holds under the exact imported name: any
+ * label but a module's own (an exported `const render = ..` is the binding,
+ * so a Variable counts here, unlike a symbol-name fallback). */
+static bool es_member_node(const cbm_gbuf_node_t *n) {
+    return n && n->label && strcmp(n->label, "Module") != 0 && strcmp(n->label, "File") != 0 &&
+           strcmp(n->label, "Folder") != 0;
+}
+
+/* The node an ES named import of `member` binds, given the module its
+ * specifier names: the module's own definition of it, else the definition a
+ * re-export of the module leads to, else the module. A Folder (a tsconfig
+ * alias `@vue/<name>` -> `packages/<name>/src`) is its index module. */
+static const cbm_gbuf_node_t *es_import_member(const cbm_pipeline_ctx_t *ctx,
+                                               const cbm_gbuf_node_t *target, const char *member,
+                                               CBMLanguage lang) {
+    if (!target || !target->label || !member || !member[0]) {
+        return target;
+    }
+    const cbm_gbuf_node_t *module = target;
+    if (strcmp(module->label, "Folder") == 0 && module->file_path) {
+        const cbm_gbuf_node_t *index = es_module_for_path(ctx, module->file_path);
+        if (!index) {
+            return target;
+        }
+        module = index;
+    }
+    if (strcmp(module->label, "Module") != 0 && strcmp(module->label, "File") != 0) {
+        return target;
+    }
+    /* The QN a definition of the module's file gets (an index file's drop
+     * `index`: runtime-test/src/index.ts's `render` is `..runtime-test.src.render`),
+     * then the module's QN plus the name. */
+    char *def_qn = module->file_path
+                       ? cbm_pipeline_fqn_compute(ctx->project_name, module->file_path, member)
+                       : NULL;
+    const cbm_gbuf_node_t *own = def_qn ? cbm_gbuf_find_by_qn(ctx->gbuf, def_qn) : NULL;
+    free(def_qn);
+    if (es_member_node(own)) {
+        return own;
+    }
+    char member_qn[CBM_SZ_512];
+    int w = snprintf(member_qn, sizeof(member_qn), "%s.%s", module->qualified_name, member);
+    own = w > 0 && w < (int)sizeof(member_qn) ? cbm_gbuf_find_by_qn(ctx->gbuf, member_qn) : NULL;
+    if (es_member_node(own)) {
+        return own;
+    }
+    if (!ctx->repo_path || !module->file_path || g_es_reexport_depth >= ES_REEXPORT_DEPTH) {
+        return module;
+    }
+    char abs[PKGMAP_PATH_BUF];
+    w = snprintf(abs, sizeof(abs), "%s/%s", ctx->repo_path, module->file_path);
+    if (w <= 0 || w >= (int)sizeof(abs)) {
+        return module;
+    }
+    int len = 0;
+    char *src = pkgmap_read_file(abs, &len);
+    if (!src) {
+        return module;
+    }
+    es_reexp_t named = {0};
+    es_reexp_t star = {0};
+    es_reexport_scan(src, len, member, &named, &star);
+    cbm_free(CBM_MEM_CLASS_EXTRACT, src);
+    const cbm_gbuf_node_t *found = NULL;
+    char *file_qn = (named.n || star.n)
+                        ? cbm_pipeline_fqn_compute(ctx->project_name, module->file_path, "__file__")
+                        : NULL;
+    g_es_reexport_depth++;
+    es_reexp_t *lists[2] = {&named, &star};
+    for (int l = 0; l < 2 && !found; l++) {
+        for (int i = 0; i < lists[l]->n && !found; i++) {
+            CBMImport imp = {.local_name = lists[l]->names[i],
+                             .module_path = lists[l]->specs[i],
+                             .member = lists[l]->names[i]};
+            const cbm_gbuf_node_t *n = cbm_pipeline_resolve_import_node(
+                ctx, module->file_path, file_qn, lang, &imp, NULL, NULL);
+            if (es_member_node(n)) {
+                found = n;
+            }
+        }
+    }
+    g_es_reexport_depth--;
+    free(file_qn);
+    es_reexp_free(&named);
+    es_reexp_free(&star);
+    return found ? found : module;
+}
+
 /* ── PHP PSR-4 class imports (#1186) ──────────────────────────────── */
 
 typedef enum {
@@ -4162,6 +4454,9 @@ static const cbm_gbuf_node_t *resolve_import_after_path(
     const cbm_gbuf_node_t *target = target_qn ? cbm_gbuf_find_by_qn(ctx->gbuf, target_qn) : NULL;
     free(target_qn);
     if (target && (!php_only || node_in_php_file(target))) {
+        if (!php_only && es_module_importer(src_lang) && imp->member && !imp->is_default) {
+            return es_import_member(ctx, target, imp->member, src_lang);
+        }
         return prefer_import_member(ctx, imp, target, php_only);
     }
 
@@ -4192,8 +4487,13 @@ static const cbm_gbuf_node_t *resolve_import_after_path(
         switch (es_specifier_kind(ctx, source_rel, imp->module_path, path, sizeof(path))) {
         case ES_SPECIFIER_EXTERNAL:
             return NULL;
-        case ES_SPECIFIER_TREE_PATH:
-            return resolve_es_tree_file(ctx, source_rel, source_file_qn, imp, path);
+        case ES_SPECIFIER_TREE_PATH: {
+            const cbm_gbuf_node_t *file =
+                resolve_es_tree_file(ctx, source_rel, source_file_qn, imp, path);
+            return imp->member && !imp->is_default
+                       ? es_import_member(ctx, file, imp->member, src_lang)
+                       : file;
+        }
         case ES_SPECIFIER_OTHER:
             break;
         }
