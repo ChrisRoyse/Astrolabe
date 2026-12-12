@@ -6714,12 +6714,16 @@ static void rust_resolve_against_registry(CBMArena *arena, const char *source, i
     rust_lsp_init(&ctx, arena, source, source_len, reg, module_qn, out);
     ctx.cargo_manifest = manifest;
     ctx.syn_calls = synthetic_calls;
-    rust_collect_uses(&ctx, root);
+    /* The pipeline's resolved imports first: the use map keeps a name's first
+     * row, and a `use` path read from the text names no QN when it goes through
+     * a re-export or another workspace crate (`clap::Command` -> `clap.Command`,
+     * while the struct is `<project>.clap_builder.src.builder.command.Command`). */
     for (int i = 0; i < import_count; i++) {
         if (import_names[i] && import_qns[i]) {
             rust_lsp_add_use(&ctx, import_names[i], import_qns[i]);
         }
     }
+    rust_collect_uses(&ctx, root);
     rust_lsp_process_file(&ctx, root);
 }
 
