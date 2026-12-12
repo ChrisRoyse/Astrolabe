@@ -721,6 +721,11 @@ static const char *rust_relative_qn_in(CBMArena *arena, const char *module_qn, c
     const char *bases[4] = {NULL, NULL, NULL, NULL};
     if (kind == 1) {
         bases[0] = m;
+        /* `self::help::exec` in commands/mod.rs: a child module lives under the
+         * directory form (`commands.help.mod.exec`), not under `commands.mod`. */
+        if (dl != ml) {
+            bases[1] = cbm_arena_strndup(arena, m, dl);
+        }
     } else if (kind == 2) {
         const char *dot = NULL;
         for (size_t i = 0; i < dl; i++) {
@@ -4619,6 +4624,23 @@ static const char *rust_resolve_callable_value(RustLSPContext *ctx, TSNode value
     }
     if (strcmp(kind, "identifier") == 0 && cbm_scope_contains(ctx->current_scope, path)) {
         return cbm_scope_lookup_callable(ctx->current_scope, path);
+    }
+    /* `help::exec` with no `use` of `help`: a path relative to the current
+     * module (Rust 2018), its head a child module (`pub mod help;`). */
+    if (strcmp(kind, "scoped_identifier") == 0 && path[0] >= 'a' && path[0] <= 'z' &&
+        strncmp(path, "self::", 6) != 0 && strncmp(path, "super::", 7) != 0 &&
+        strncmp(path, "crate::", 7) != 0) {
+        const char *sep = strstr(path, "::");
+        char *head = sep ? cbm_arena_strndup(ctx->arena, path, (size_t)(sep - path)) : NULL;
+        if (head && !rust_resolve_use(ctx, head)) {
+            const char *child =
+                rust_relative_path_qn(ctx, cbm_arena_sprintf(ctx->arena, "self::%s", path));
+            const CBMRegisteredFunc *f = child ? cbm_registry_lookup_func(ctx->registry, child)
+                                               : NULL;
+            if (f && !f->receiver_type) {
+                return f->qualified_name;
+            }
+        }
     }
     const char *resolved = rust_resolve_path_expr(ctx, path);
     if (!resolved) {
