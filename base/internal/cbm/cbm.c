@@ -3706,6 +3706,45 @@ static const char *groovy_unqualify_declared_types(CBMArena *a, const char *sour
     return out ? out : view;
 }
 
+/* Groovy: a triple-quoted string that opens with a line continuation
+ * (`"""\` then a line end, so the text starts on the next line) is a syntax
+ * error to tree-sitter-groovy, and the string's lines then read as code
+ * (nextflow: 99 files read more with this alone, none less). The view writes a
+ * space over that `\`. `view` is `source` or a copy of it; returns the view
+ * and sets `rewrote`. */
+static const char *groovy_blank_triple_quote_continuation(CBMArena *a, const char *source,
+                                                          const char *view, int source_len,
+                                                          bool *rewrote) {
+    char *out = view == source ? NULL : (char *)view;
+    *rewrote = false;
+    for (int i = 0; i + 4 < source_len; i++) {
+        char q = source[i];
+        if ((q != '"' && q != '\'') || source[i + 1] != q || source[i + 2] != q ||
+            source[i + 3] != '\\') {
+            continue;
+        }
+        int e = i + 4;
+        if (source[e] == '\r' && e + 1 < source_len) {
+            e++;
+        }
+        if (source[e] != '\n') {
+            continue;
+        }
+        if (!out) {
+            out = (char *)cbm_arena_alloc(a, (size_t)source_len + 1);
+            if (!out) {
+                return view;
+            }
+            memcpy(out, view, (size_t)source_len);
+            out[source_len] = '\0';
+        }
+        out[i + 3] = ' ';
+        *rewrote = true;
+        i += 3;
+    }
+    return out ? out : view;
+}
+
 /* Groovy: a generic method (`protected <T> RetryPolicy<T> retryPolicy(...)`)
  * is a syntax error to tree-sitter-groovy, and its recovery can make the whole
  * file one error. The view blanks the type parameters (`<T>`) to spaces where a
@@ -3825,6 +3864,7 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
         bool unq = false; /* kept only when it reads more of the file */
         masked = groovy_unqualify_declared_types(a, source, masked, source_len, &unq);
         masked = groovy_blank_method_type_params(a, source, masked, source_len, &unq);
+        masked = groovy_blank_triple_quote_continuation(a, source, masked, source_len, &unq);
     }
     bool typed = false;
     const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
