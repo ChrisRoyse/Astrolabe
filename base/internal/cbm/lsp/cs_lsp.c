@@ -4364,7 +4364,8 @@ void cbm_run_cs_lsp(CBMArena *arena, CBMFileResult *result, const char *source, 
         cs_register_extension_twin(
             arena, &reg, &rf, cs_extension_receiver(arena, p0, t0, d->extension_bound, bound_type),
             cs_extension_is_fluent(d->extension_bound, t0,
-                                   d->return_types ? d->return_types[0] : NULL));
+                                   d->return_types && d->return_types[0] ? d->return_types[0]
+                                                                         : d->return_type));
     }
 
     /* Phase B.1: collect typed properties + fields. */
