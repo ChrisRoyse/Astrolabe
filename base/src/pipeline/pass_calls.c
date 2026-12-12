@@ -1501,6 +1501,10 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
                                        res.strategy, target_node->label)) {
         return 0;
     }
+    if (cbm_kotlin_suppress_other_final(lang, call->callee_name, res.strategy, ctx->gbuf,
+                                        target_node)) {
+        return 0;
+    }
     if (cbm_pipeline_same_class_call(lang, call->callee_name, res.strategy, source_node,
                                      target_node)) {
         res.strategy = "same_class";

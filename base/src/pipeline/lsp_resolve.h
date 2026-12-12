@@ -276,6 +276,67 @@ static inline bool cbm_pipeline_same_class_call(CBMLanguage lang, const char *ca
     return al > 0 && al == bl && strncmp(a, b, al) == 0;
 }
 
+/* Kotlin `X.m(...)` bound by name to a method of a final class or object Y
+ * (CBM_PROP_KOTLIN_FINAL) named other than X: no type extends Y, so its members
+ * are reached through Y alone, and the guess is wrong (exposed: `Region.new {}`,
+ * an inherited EntityClass.new, went to a test class's companion `new`; 195 of
+ * the 204 edges into it came through a type name). X is the receiver's last
+ * segment, past a `.Companion`, and must be a capitalized identifier: a
+ * lower-case receiver is a value whose type is unknown here, and a call or
+ * other expression is not a type name. MUST be applied in pass_calls.c and
+ * pass_parallel.c alike. */
+static inline bool cbm_kotlin_suppress_other_final(CBMLanguage lang, const char *callee,
+                                                   const char *strategy, const cbm_gbuf_t *gb,
+                                                   const cbm_gbuf_node_t *tgt) {
+    if (lang != CBM_LANG_KOTLIN || !callee || !strategy || !gb || !tgt || !tgt->label ||
+        strcmp(tgt->label, "Method") != 0) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0) {
+        return false;
+    }
+    const char *end = strrchr(callee, '.');
+    if (!end) {
+        return false;
+    }
+    static const char comp[] = ".Companion";
+    size_t cl = sizeof(comp) - 1;
+    if ((size_t)(end - callee) > cl && strncmp(end - cl, comp, cl) == 0) {
+        end -= cl;
+    }
+    const char *recv = end;
+    while (recv > callee && recv[-1] != '.') {
+        recv--;
+    }
+    size_t rl = (size_t)(end - recv);
+    if (rl == 0 || recv[0] < 'A' || recv[0] > 'Z') {
+        return false;
+    }
+    for (size_t i = 0; i < rl; i++) {
+        char ch = recv[i];
+        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
+              ch == '_')) {
+            return false; /* an expression (`Case().When`, `f(a, B.C).m`), not a type name */
+        }
+    }
+    const char *p = NULL;
+    size_t pl = cbm_pipeline_parent_class(tgt->properties_json, &p);
+    if (pl == 0 || pl >= CBM_SZ_512) {
+        return false;
+    }
+    char owner_qn[CBM_SZ_512];
+    memcpy(owner_qn, p, pl);
+    owner_qn[pl] = '\0';
+    const char *last = strrchr(owner_qn, '.');
+    last = last ? last + 1 : owner_qn;
+    if (strlen(last) == rl && strncmp(last, recv, rl) == 0) {
+        return false;
+    }
+    const cbm_gbuf_node_t *owner = cbm_gbuf_find_by_qn(gb, owner_qn);
+    return owner && owner->properties_json &&
+           strstr(owner->properties_json, "\"" CBM_PROP_KOTLIN_FINAL "\":\"1\"") != NULL;
+}
+
 /* Zig resolves a bare name lexically: `foo()` names a declaration of a container
  * that encloses the call (the file is the outermost). A bare call bound by name to
  * a Function or Method whose container QN is a prefix of the caller's QN is bound by

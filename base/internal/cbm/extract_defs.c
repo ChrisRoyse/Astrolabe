@@ -10406,6 +10406,42 @@ static const char *go_struct_embedded_text(CBMArena *a, TSNode spec, const char 
     return out;
 }
 
+/* A Kotlin class or object no type can extend: an object, or a class without
+ * `open`, `abstract` or `sealed` that is not an interface. */
+static bool kotlin_type_is_final(TSNode node, const char *kind) {
+    if (strcmp(kind, "object_declaration") == 0) {
+        return true;
+    }
+    if (strcmp(kind, "class_declaration") != 0) {
+        return false;
+    }
+    uint32_t n = ts_node_child_count(node);
+    for (uint32_t i = 0; i < n; i++) {
+        TSNode c = ts_node_child(node, i);
+        const char *ck = ts_node_type(c);
+        if (strcmp(ck, "interface") == 0) {
+            return false;
+        }
+        if (strcmp(ck, "modifiers") != 0) {
+            continue;
+        }
+        uint32_t m = ts_node_child_count(c);
+        for (uint32_t j = 0; j < m; j++) {
+            TSNode mc = ts_node_child(c, j);
+            const char *mk = ts_node_type(mc);
+            if (strcmp(mk, "inheritance_modifier") != 0 && strcmp(mk, "class_modifier") != 0) {
+                continue;
+            }
+            TSNode kw = ts_node_child(mc, 0);
+            const char *t = ts_node_is_null(kw) ? "" : ts_node_type(kw);
+            if (strcmp(t, "open") == 0 || strcmp(t, "abstract") == 0 || strcmp(t, "sealed") == 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 static void extract_class_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *spec) {
     CBMArena *a = ctx->arena;
     const char *kind = ts_node_type(node);
@@ -10903,6 +10939,15 @@ static void emit_class_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *s
                 props[2] = NULL;
                 def.extra_props = props;
             }
+        }
+    }
+    if (ctx->language == CBM_LANG_KOTLIN && !def.extra_props && kotlin_type_is_final(node, kind)) {
+        const char **props = cbm_arena_alloc(a, (PAIR_LEN + SKIP_ONE) * sizeof(*props));
+        if (props) {
+            props[0] = CBM_PROP_KOTLIN_FINAL;
+            props[1] = "1";
+            props[2] = NULL;
+            def.extra_props = props;
         }
     }
     def.base_classes = class_base_names(a, node, ctx->source, ctx->language);

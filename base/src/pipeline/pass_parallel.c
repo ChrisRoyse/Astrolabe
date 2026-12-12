@@ -4312,6 +4312,10 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
             }
             continue;
         }
+        if (cbm_kotlin_suppress_other_final(lang, call->callee_name, res.strategy,
+                                            rc->main_gbuf, target_node)) {
+            continue;
+        }
         if (cbm_pipeline_same_class_call(lang, call->callee_name, res.strategy, source_node,
                                          target_node)) {
             res.strategy = "same_class";

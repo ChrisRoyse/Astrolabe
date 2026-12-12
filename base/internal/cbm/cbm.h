@@ -406,6 +406,11 @@ typedef struct CBMDefTypeFacts {
  * (pipeline.h cbm_def_props_local). */
 #define CBM_PROP_LOCAL "local"
 
+/* extra_props key of a Kotlin class or object no other type can extend: no
+ * `open`, `abstract` or `sealed`, not an interface. A member of it is reached
+ * as `X.m` only when X is that type (pipeline.h cbm_kotlin_suppress_other_final). */
+#define CBM_PROP_KOTLIN_FINAL "kotlin_final"
+
 /* Argument captured from a call expression */
 typedef struct {
     const char *expr;      // raw expression text ("payload.info", "MY_URL", "'hello'")
