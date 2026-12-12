@@ -1647,6 +1647,29 @@ static char *resolve_dot_prefix(CBMHashTable *map, const char *module_path,
             continue;
         }
         const char *subpath = module_path + (size_t)(dot - buf) + SKIP_ONE;
+        /* The map holds a project QN (cbm_pkgmap_build): `proj.src.pkg.__init__`
+         * for a Python package. The module under it is that QN, without the
+         * package's `__init__`, and the rest of the dotted path. Run through
+         * cbm_pipeline_fqn_module it came out `proj.proj.src.pkg.__init__.sub`,
+         * which names no node. */
+        size_t plen = project_name ? strlen(project_name) : 0;
+        if (plen && strncmp(base_qn, project_name, plen) == 0 && base_qn[plen] == '.') {
+            size_t blen = strlen(base_qn);
+            static const char init_seg[] = ".__init__";
+            size_t ilen = sizeof(init_seg) - SKIP_ONE;
+            if (blen > ilen && strcmp(base_qn + blen - ilen, init_seg) == 0) {
+                blen -= ilen;
+            }
+            size_t slen = strlen(subpath);
+            char *qn = malloc(blen + SKIP_ONE + slen + SKIP_ONE);
+            if (qn) {
+                memcpy(qn, base_qn, blen);
+                qn[blen] = '.';
+                memcpy(qn + blen + SKIP_ONE, subpath, slen + SKIP_ONE);
+            }
+            free(buf);
+            return qn;
+        }
         char subpath_slashed[PKGMAP_PATH_BUF];
         snprintf(subpath_slashed, sizeof(subpath_slashed), "%s", subpath);
         for (char *c = subpath_slashed; *c; c++) {
