@@ -329,6 +329,80 @@ static inline const cbm_gbuf_node_t *cbm_pipeline_own_class_method(
     return NULL;
 }
 
+/* Rust: a method call `x.m(...)` (receiver syntax: the callee's last `::`
+ * segment holds a `.`) can only reach a fn that takes `self`. A name guess
+ * onto a free Function, or onto a Method whose signature has no `self`
+ * receiver (an associated fn: `MatchesError::unwrap(id, r)`,
+ * `Deserialize::deserialize(deserializer)`), is fabricated (cargo: 984
+ * `x.unwrap()` calls bound to mdman's `fn unwrap(text, front, back)`). Only
+ * name strategies are dropped. MUST be applied in pass_calls.c and
+ * pass_parallel.c alike. */
+static inline bool cbm_rust_suppress_method_call_to_free_fn(CBMLanguage lang, const char *callee,
+                                                            const char *strategy,
+                                                            const cbm_gbuf_node_t *tgt) {
+    if (lang != CBM_LANG_RUST || !callee || !strategy || !tgt || !tgt->label) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "fuzzy") != 0 && strcmp(strategy, "field_type_hint") != 0 &&
+        strcmp(strategy, "same_module") != 0) {
+        return false;
+    }
+    const char *last = callee;
+    for (const char *p = callee; p[0]; p++) {
+        if (p[0] == ':' && p[1] == ':') {
+            last = p + 2;
+        }
+    }
+    if (!strchr(last, '.')) {
+        return false; /* a path call `T::f(..)` may name an associated fn */
+    }
+    if (strcmp(tgt->label, "Function") == 0) {
+        return true;
+    }
+    if (strcmp(tgt->label, "Method") != 0 || !tgt->properties_json) {
+        return false;
+    }
+    const char *sig = strstr(tgt->properties_json, "\"signature\":\"");
+    if (!sig) {
+        return false; /* nothing to read: keep */
+    }
+    const char *p = sig + 13;
+    if (*p != '(') {
+        return false;
+    }
+    p++;
+    for (;;) { /* spaces, and the JSON escapes \r \n \t of a line break */
+        if (*p == ' ') {
+            p++;
+        } else if (p[0] == '\\' && (p[1] == 'n' || p[1] == 'r' || p[1] == 't')) {
+            p += 2;
+        } else {
+            break;
+        }
+    }
+    if (*p == '&') {
+        p++;
+        while (*p == ' ') {
+            p++;
+        }
+        if (*p == '\'') { /* a lifetime */
+            while (*p && *p != ' ') {
+                p++;
+            }
+            while (*p == ' ') {
+                p++;
+            }
+        }
+    }
+    if (strncmp(p, "mut ", 4) == 0) {
+        p += 4;
+    }
+    bool takes_self = strncmp(p, "self", 4) == 0 &&
+                      !(isalnum((unsigned char)p[4]) || p[4] == '_');
+    return !takes_self;
+}
+
 /* Kotlin `X.m(...)` bound by name to a method of a final class or object Y
  * (CBM_PROP_KOTLIN_FINAL) named other than X: no type extends Y, so its members
  * are reached through Y alone, and the guess is wrong (exposed: `Region.new {}`,

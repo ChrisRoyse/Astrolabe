@@ -4318,7 +4318,9 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
             continue;
         }
         if (cbm_kotlin_suppress_other_final(lang, call->callee_name, res.strategy,
-                                            rc->main_gbuf, target_node)) {
+                                            rc->main_gbuf, target_node) ||
+            cbm_rust_suppress_method_call_to_free_fn(lang, call->callee_name, res.strategy,
+                                                     target_node)) {
             continue;
         }
         if (lang == CBM_LANG_ZIG) {
