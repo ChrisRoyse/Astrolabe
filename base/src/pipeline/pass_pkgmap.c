@@ -3592,6 +3592,222 @@ static const cbm_gbuf_node_t *rust_use_resolve(const cbm_pipeline_ctx_t *ctx,
     return NULL;
 }
 
+/* ── Rust `pub use` re-exports ────────────────────────────────────────
+ *
+ * A crate's API is often a re-export: `clap` holds `pub use clap_builder::*;`
+ * and clap_builder's lib.rs `pub use crate::builder::Command;`. `use
+ * clap::Command` names no item of clap's own tree, so rust_use_resolve finds
+ * nothing. The module the path names says where the item is, in its own
+ * text: when a scoped import finds nothing, the module's file (lib.rs or
+ * main.rs for the root, m.rs or m/mod.rs) is read and each top-level
+ * `pub use` that binds the leaf (by name, alias, or a glob) is resolved as an
+ * import of that file. Bounded by RUST_REEXPORT_DEPTH. */
+
+enum { RUST_REEXPORT_DEPTH = 4, RUST_REEXPORT_CANDS = 8 };
+
+static _Thread_local int g_rust_reexport_depth = 0;
+
+typedef struct {
+    const char *leaf;
+    char paths[RUST_REEXPORT_CANDS][PKGMAP_PATH_BUF];
+    int n;
+} rust_reexp_t;
+
+static const char *rx_ws(const char *p, const char *end) {
+    while (p < end && isspace((unsigned char)*p)) {
+        p++;
+    }
+    return p;
+}
+
+static void rx_add(rust_reexp_t *r, const char *prefix, const char *path, size_t pl,
+                   const char *tail) {
+    if (r->n >= RUST_REEXPORT_CANDS) {
+        return;
+    }
+    int n = snprintf(r->paths[r->n], PKGMAP_PATH_BUF, "%s%s%.*s%s%s", prefix,
+                     prefix[0] && pl ? "::" : "", (int)pl, path, tail ? "::" : "",
+                     tail ? tail : "");
+    if (n > 0 && n < PKGMAP_PATH_BUF) {
+        r->n++;
+    }
+}
+
+/* Parse a use tree `a::b::{c, d as e, f::*}` at p (up to end), under
+ * prefix, recording each path that binds r->leaf. Returns where it stopped. */
+static const char *rx_tree(rust_reexp_t *r, const char *p, const char *end, const char *prefix) {
+    for (;;) {
+        p = rx_ws(p, end);
+        const char *ps = p;
+        const char *last = p;
+        size_t lastl = 0;
+        for (;;) { /* path segments */
+            p = rx_ws(p, end);
+            const char *s = p;
+            while (p < end && rust_ident_byte((unsigned char)*p)) {
+                p++;
+            }
+            if (p == s) {
+                break;
+            }
+            last = s;
+            lastl = (size_t)(p - s);
+            const char *q = rx_ws(p, end);
+            if (q + 1 < end && q[0] == ':' && q[1] == ':') {
+                const char *t = rx_ws(q + 2, end);
+                if (t < end && (rust_ident_byte((unsigned char)*t))) {
+                    p = t;
+                    continue;
+                }
+                p = q; /* `::{` or `::*` follows */
+            }
+            break;
+        }
+        size_t pl = (size_t)(p - ps);
+        while (pl > 0 && isspace((unsigned char)ps[pl - 1])) {
+            pl--;
+        }
+        p = rx_ws(p, end);
+        if (p + 1 < end && p[0] == ':' && p[1] == ':') {
+            p = rx_ws(p + 2, end);
+            if (p < end && *p == '*') {
+                rx_add(r, prefix, ps, pl, r->leaf);
+                p++;
+            } else if (p < end && *p == '{') {
+                char sub[PKGMAP_PATH_BUF];
+                int n = snprintf(sub, sizeof(sub), "%s%s%.*s", prefix, prefix[0] ? "::" : "",
+                                 (int)pl, ps);
+                p = rx_tree(r, p + 1, end, n > 0 && n < (int)sizeof(sub) ? sub : "");
+                p = rx_ws(p, end);
+                if (p < end && *p == '}') {
+                    p++;
+                }
+            }
+        } else if (pl > 0) {
+            const char *bind = last;
+            size_t bl = lastl;
+            if (p + 2 < end && p[0] == 'a' && p[1] == 's' && isspace((unsigned char)p[2])) {
+                p = rx_ws(p + 2, end);
+                bind = p;
+                while (p < end && rust_ident_byte((unsigned char)*p)) {
+                    p++;
+                }
+                bl = (size_t)(p - bind);
+            }
+            bool is_self = pl == RUST_SELF_LEN && strncmp(ps, "self", RUST_SELF_LEN) == 0;
+            if (is_self) { /* `{self}` binds the prefix's last segment */
+                const char *pc = strrchr(prefix, ':');
+                const char *pn = pc ? pc + 1 : prefix;
+                if (bind == last && strcmp(pn, r->leaf) == 0) {
+                    rx_add(r, prefix, "", 0, NULL);
+                } else if (bind != last && bl == strlen(r->leaf) &&
+                           strncmp(bind, r->leaf, bl) == 0) {
+                    rx_add(r, prefix, "", 0, NULL);
+                }
+            } else if (bl == strlen(r->leaf) && strncmp(bind, r->leaf, bl) == 0) {
+                rx_add(r, prefix, ps, pl, NULL);
+            }
+        }
+        p = rx_ws(p, end);
+        if (p < end && *p == ',') {
+            p++;
+            continue;
+        }
+        return p;
+    }
+}
+
+/* The top-level `pub use` statements of src[0, len) that bind leaf. */
+static void rx_scan(rust_reexp_t *r, const char *src, int len) {
+    const char *end = src + len;
+    for (const char *p = src; p < end;) {
+        bool line_start = p == src || p[-1] == '\n';
+        if (line_start && end - p > 4 && strncmp(p, "pub", RUST_KEYWORD_LEN) == 0 &&
+            !rust_ident_byte((unsigned char)p[RUST_KEYWORD_LEN])) {
+            const char *q = rx_ws(p + RUST_KEYWORD_LEN, end);
+            if (q < end && *q == '(') {
+                while (q < end && *q != ')') {
+                    q++;
+                }
+                q = rx_ws(q < end ? q + 1 : q, end);
+            }
+            if (end - q > 4 && strncmp(q, "use", RUST_KEYWORD_LEN) == 0 &&
+                isspace((unsigned char)q[RUST_KEYWORD_LEN])) {
+                const char *semi = memchr(q, ';', (size_t)(end - q));
+                if (semi) {
+                    const char *t = rx_ws(q + RUST_KEYWORD_LEN, end);
+                    if (semi - t > 2 && t[0] == ':' && t[1] == ':') {
+                        t += 2; /* `::extern_crate` */
+                    }
+                    (void)rx_tree(r, t, semi, "");
+                    p = semi + 1;
+                    continue;
+                }
+            }
+        }
+        const char *nl = memchr(p, '\n', (size_t)(end - p));
+        p = nl ? nl + 1 : end;
+    }
+}
+
+static const cbm_gbuf_node_t *rust_reexport_resolve(const cbm_pipeline_ctx_t *ctx,
+                                                    const rust_use_t *u) {
+    if (!u->has_leaf || u->ncands < 1 || !ctx->repo_path ||
+        g_rust_reexport_depth >= RUST_REEXPORT_DEPTH) {
+        return NULL;
+    }
+    const rust_cand_t *leaf = &u->cands[0];
+    char mod[PKGMAP_PATH_BUF];
+    int ml = snprintf(mod, sizeof(mod), "%.*s", (int)leaf->mod_len, u->path);
+    if (ml < 0 || ml >= (int)sizeof(mod)) {
+        return NULL;
+    }
+    static const char *const root_files[] = {"lib.rs", "main.rs"};
+    static const char *const mod_tails[] = {".rs", "/mod.rs"};
+    const cbm_gbuf_node_t *found = NULL;
+    for (int k = 0; k < 2 && !found; k++) {
+        char rel[PKGMAP_PATH_BUF];
+        char base[PKGMAP_PATH_BUF];
+        int n;
+        if (mod[0]) {
+            if (!rust_join(base, sizeof(base), u->root, mod)) {
+                return NULL;
+            }
+            n = snprintf(rel, sizeof(rel), "%s%s", base, mod_tails[k]);
+        } else {
+            n = u->root[0] ? snprintf(rel, sizeof(rel), "%s/%s", u->root, root_files[k])
+                           : snprintf(rel, sizeof(rel), "%s", root_files[k]);
+        }
+        if (n <= 0 || n >= (int)sizeof(rel) ||
+            !cbm_pipeline_file_node(ctx->gbuf, ctx->project_name, rel)) {
+            continue;
+        }
+        char abs[PKGMAP_PATH_BUF];
+        n = snprintf(abs, sizeof(abs), "%s/%s", ctx->repo_path, rel);
+        if (n <= 0 || n >= (int)sizeof(abs)) {
+            continue;
+        }
+        int len = 0;
+        char *src = pkgmap_read_file(abs, &len);
+        if (!src) {
+            continue;
+        }
+        rust_reexp_t r = {.leaf = leaf->name, .n = 0};
+        rx_scan(&r, src, len);
+        cbm_free(CBM_MEM_CLASS_EXTRACT, src);
+        char *file_qn = r.n ? cbm_pipeline_fqn_compute(ctx->project_name, rel, "__file__") : NULL;
+        g_rust_reexport_depth++;
+        for (int i = 0; i < r.n && !found; i++) {
+            CBMImport imp = {.local_name = leaf->name, .module_path = r.paths[i]};
+            found = cbm_pipeline_resolve_import_node(ctx, rel, file_qn, CBM_LANG_RUST, &imp, NULL,
+                                                     NULL);
+        }
+        g_rust_reexport_depth--;
+        free(file_qn);
+    }
+    return found;
+}
+
 /* Language-generic strategies retain their ordering. PHP name imports with
  * no namespace information (and global uses) restrict candidates before any
  * winner is selected, so a non-PHP collision cannot hide a later PHP hit.
@@ -3645,8 +3861,10 @@ static const cbm_gbuf_node_t *resolve_import_after_path(
         switch (rust_use_scope(ctx, source_rel, imp->module_path, &ru)) {
         case RUST_USE_NO_TARGET:
             return NULL;
-        case RUST_USE_SCOPED:
-            return rust_use_resolve(ctx, source_rel, source_file_qn, &ru);
+        case RUST_USE_SCOPED: {
+            const cbm_gbuf_node_t *hit = rust_use_resolve(ctx, source_rel, source_file_qn, &ru);
+            return hit ? hit : rust_reexport_resolve(ctx, &ru);
+        }
         case RUST_USE_UNSCOPED:
             break;
         }
