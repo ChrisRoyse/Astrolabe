@@ -3885,6 +3885,175 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     return tree;
 }
 
+/* ── Rust: a crate root written through a local macro ──────────────────
+ *
+ * serde's lib.rs defines `macro_rules! crate_root { () => { mod lib { .. }
+ * pub use serde_core::{de, ser, ..}; .. }; }` and invokes it once,
+ * `crate_root!();`. The grammar keeps a macro body as tokens, so `mod lib`, its
+ * `pub use`s and the crate's re-exports were no items: `use crate::lib::*`
+ * bound nothing, and `fmt::Formatter` was not std's. When a file both defines
+ * a one-arm, argument-free macro and invokes it bare at column 0,
+ * the view blanks the macro's header and closing and the invocation to
+ * spaces: the body's items parse as the file's own, where they are written.
+ * Same length, so every offset and line stays. */
+static bool rust_view_ident(char c) {
+    return isalnum((unsigned char)c) || c == '_';
+}
+
+static const char *rust_view_ws(const char *p, const char *end) {
+    for (;;) {
+        while (p < end && isspace((unsigned char)*p)) {
+            p++;
+        }
+        if (p + 1 < end && p[0] == '/' && p[1] == '/') {
+            const char *nl = memchr(p, '\n', (size_t)(end - p));
+            p = nl ? nl : end;
+            continue;
+        }
+        return p;
+    }
+}
+
+/* The `}` closing the `{` at p, skipping strings, comments and char
+ * literals (a lifetime `'de` is none); NULL when unbalanced. */
+static const char *rust_view_close(const char *p, const char *end) {
+    int depth = 0;
+    for (; p < end; p++) {
+        char c = *p;
+        if (c == '/' && p + 1 < end && p[1] == '/') {
+            const char *nl = memchr(p, '\n', (size_t)(end - p));
+            if (!nl) {
+                return NULL;
+            }
+            p = nl;
+        } else if (c == '/' && p + 1 < end && p[1] == '*') {
+            const char *q = p + 2;
+            while (q + 1 < end && !(q[0] == '*' && q[1] == '/')) {
+                q++;
+            }
+            p = q + 1;
+        } else if (c == '"') {
+            for (p++; p < end && *p != '"'; p++) {
+                if (*p == '\\') {
+                    p++;
+                }
+            }
+        } else if (c == '\'' && p + 2 < end && p[1] != '\\' && p[2] == '\'') {
+            p += 2;
+        } else if (c == '\'' && p + 3 < end && p[1] == '\\') {
+            const char *q = memchr(p + 2, '\'', (size_t)(end - p - 2));
+            if (q && q - p <= 10) {
+                p = q;
+            }
+        } else if (c == '{') {
+            depth++;
+        } else if (c == '}') {
+            if (--depth == 0) {
+                return p;
+            }
+        }
+    }
+    return NULL;
+}
+
+static void rust_view_blank(char *out, const char *from, const char *to, const char *base) {
+    for (const char *q = from; q < to; q++) {
+        if (*q != '\n' && *q != '\r') {
+            out[q - base] = ' ';
+        }
+    }
+}
+
+static const char *rust_splice_root_macros(CBMArena *a, const char *source, int len) {
+    const char *end = source + len;
+    char *out = NULL;
+    for (const char *p = source; p < end;) {
+        const char *m = strstr(p, "macro_rules!");
+        if (!m || m >= end) {
+            break;
+        }
+        p = m + 12;
+        if (m > source && rust_view_ident(m[-1])) {
+            continue;
+        }
+        const char *q = rust_view_ws(p, end);
+        const char *name = q;
+        while (q < end && rust_view_ident(*q)) {
+            q++;
+        }
+        size_t nl = (size_t)(q - name);
+        q = rust_view_ws(q, end);
+        if (nl == 0 || q >= end || *q != '{') {
+            continue;
+        }
+        const char *mclose = rust_view_close(q, end);
+        if (!mclose) {
+            break;
+        }
+        const char *r = rust_view_ws(q + 1, end);
+        if (r + 1 >= end || r[0] != '(' ) {
+            continue;
+        }
+        r = rust_view_ws(r + 1, end);
+        if (r >= end || *r != ')') {
+            continue;
+        }
+        r = rust_view_ws(r + 1, end);
+        if (r + 1 >= end || r[0] != '=' || r[1] != '>') {
+            continue;
+        }
+        r = rust_view_ws(r + 2, end);
+        if (r >= end || *r != '{') {
+            continue;
+        }
+        const char *aclose = rust_view_close(r, mclose);
+        if (!aclose) {
+            continue;
+        }
+        const char *t = rust_view_ws(aclose + 1, mclose);
+        if (t < mclose && *t == ';') {
+            t = rust_view_ws(t + 1, mclose);
+        }
+        if (t != mclose) {
+            continue; /* a second arm, or arguments: not a plain item list */
+        }
+        /* The bare invocation `name!();` at column 0, where a crate root's items
+         * stand (an indented one is inside a body: `fn main() { foo!(); }`). */
+        const char *inv = NULL;
+        for (const char *s = source; s < end && !inv;) {
+            const char *h = memchr(s, name[0], (size_t)(end - s));
+            if (!h || h + nl + 4 > end) {
+                break;
+            }
+            s = h + 1;
+            if ((h != source && h[-1] != '\n') || memcmp(h, name, nl) != 0 ||
+                (h > m && h < mclose)) {
+                continue;
+            }
+            const char *k = rust_view_ws(h + nl, end);
+            if (k + 3 < end && k[0] == '!' && k[1] == '(' && k[2] == ')' && k[3] == ';') {
+                inv = h;
+                if (!out) {
+                    out = (char *)cbm_arena_alloc(a, (size_t)len + 1);
+                    if (!out) {
+                        return source;
+                    }
+                    memcpy(out, source, (size_t)len);
+                    out[len] = '\0';
+                }
+                rust_view_blank(out, h, k + 4, source);
+            }
+        }
+        if (!inv) {
+            continue;
+        }
+        rust_view_blank(out, m, r + 1, source);
+        rust_view_blank(out, aclose, mclose + 1, source);
+        p = mclose + 1;
+    }
+    return out ? out : source;
+}
+
 static bool swift_word_char(char c) {
     return isalnum((unsigned char)c) || c == '_';
 }
@@ -4790,6 +4959,17 @@ static CBMFileResult *extract_file_ex_body(
     TSTree *tree = cbm_parse_source(parser, source, (uint32_t)source_len, opts);
     tree = swift_retry_conditional_parse(a, parser, tree, language, source, source_len, opts);
     tree = groovy_retry_doc_parse(a, parser, tree, language, source, source_len, opts);
+    if (tree && language == CBM_LANG_RUST) {
+        const char *view = rust_splice_root_macros(a, source, source_len);
+        if (view != source) {
+            ts_parser_reset(parser);
+            TSTree *spliced = cbm_parse_source(parser, view, (uint32_t)source_len, opts);
+            if (spliced) {
+                ts_tree_delete(tree);
+                tree = spliced;
+            }
+        }
+    }
     if (sql_ranged) {
         (void)ts_parser_set_included_ranges(parser, NULL, 0);
     }
