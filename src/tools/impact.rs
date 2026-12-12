@@ -240,7 +240,8 @@ pub fn call(args: &Value) -> Res<String> {
     for a in changed.iter().chain(whole.iter()) {
         for nb in atom::neighbours(p, a.id, &["TESTS"], false, usize::MAX, false)? {
             let l = format!("  {}  {}:{}  {}  tests {}\n", nb.name, nb.file, nb.start, rid(nb.id), a.name);
-            if !tests.iter().any(|t: &String| t.contains(&rid(nb.id))) {
+            // The receipt with its closing gap: `r:1x` is not listed by a line holding `r:1x5`.
+            if !tests.iter().any(|t: &String| t.contains(&format!("{}  ", rid(nb.id)))) {
                 tests.push(l);
             }
         }
