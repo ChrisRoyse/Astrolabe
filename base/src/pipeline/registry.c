@@ -2430,7 +2430,7 @@ int cbm_registry_size(const cbm_registry_t *r) {
 /* Strategy 1: Import map lookup (exact → suffix fallback) */
 static cbm_resolution_t resolve_import_map(const cbm_registry_t *r, const char *prefix,
                                            const char *suffix, const char **keys, const char **vals,
-                                           int map_count) {
+                                           int map_count, CBMLanguage lang) {
     if (!keys || !vals || map_count <= 0) {
         return empty_result();
     }
@@ -2506,6 +2506,27 @@ static cbm_resolution_t resolve_import_map(const cbm_registry_t *r, const char *
     stored_key = cbm_ht_get_key(r->exact, candidate);
     if (stored_key) {
         return (cbm_resolution_t){stored_key, "import_map", CONF_IMPORT_MAP, REG_RESOLVED};
+    }
+
+    /* JS/TS: the import binds an exported object (`export const nodeOps = {
+     * createElement: .. }`), whose properties are extracted under the file's
+     * own QN, beside the object: `nodeOps.createElement` is `<file>.createElement`.
+     * Only a function there, and only for the ES languages: a Python
+     * `from app import db; db.session()` is no module function `session`. */
+    if (suffix && suffix[0] && !strchr(suffix, '.') &&
+        (lang == CBM_LANG_JAVASCRIPT || lang == CBM_LANG_TYPESCRIPT || lang == CBM_LANG_TSX)) {
+        const char *label = cbm_registry_label_of(r, resolved);
+        const char *last = strrchr(resolved, '.');
+        if (label && strcmp(label, "Variable") == 0 && last) {
+            int n = snprintf(candidate, sizeof(candidate), "%.*s.%s", (int)(last - resolved),
+                             resolved, suffix);
+            const char *beside =
+                n > 0 && n < (int)sizeof(candidate) ? cbm_ht_get_key(r->exact, candidate) : NULL;
+            const char *bl = beside ? cbm_registry_label_of(r, beside) : NULL;
+            if (bl && (strcmp(bl, "Function") == 0 || strcmp(bl, "Method") == 0)) {
+                return (cbm_resolution_t){beside, "import_map", CONF_IMPORT_MAP, REG_RESOLVED};
+            }
+        }
     }
 
     /* import_map_suffix fallback: find a QN starting with resolved+"." and
@@ -3643,7 +3664,8 @@ static cbm_resolution_t registry_resolve_chain(const cbm_registry_t *r, const ch
 
     /* Strategy 1: import map */
     cbm_resolution_t res =
-        resolve_import_map(r, prefix, suffix, import_map_keys, import_map_vals, import_map_count);
+        resolve_import_map(r, prefix, suffix, import_map_keys, import_map_vals, import_map_count,
+                           lang);
     if (!(res.qualified_name && res.qualified_name[0])) {
         /* Strategy 2: same module */
         res = resolve_same_module(r, callee_name, suffix, module_qn, scope_len, lang);
