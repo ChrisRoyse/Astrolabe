@@ -5309,6 +5309,35 @@ static CBMFileResult *extract_file_ex_body(
     bool *has_self = def_count > 0 ? calloc((size_t)def_count, sizeof(bool)) : NULL;
     bool *has_guarded = def_count > 0 ? calloc((size_t)def_count, sizeof(bool)) : NULL;
 
+    /* Groovy: a definition's declared type as its file imports it
+     * (`import java.nio.file.Path` ... `Path workDir`): `type_import` names the
+     * import, so a receiver chain read from another file can tell the JDK's
+     * Path from a project class named Path (cbm_registry_type_chain_pick). */
+    for (int di = 0; language == CBM_LANG_GROOVY && di < def_count; di++) {
+        CBMDefinition *d = &result->defs.items[di];
+        if (!d->return_type || d->extra_props) {
+            continue;
+        }
+        size_t tl = 0;
+        while (isalnum((unsigned char)d->return_type[tl]) || d->return_type[tl] == '_') {
+            tl++;
+        }
+        for (int ii = 0; tl > 0 && ii < result->imports.count; ii++) {
+            const CBMImport *imp = &result->imports.items[ii];
+            if (imp->local_name && imp->module_path && strlen(imp->local_name) == tl &&
+                strncmp(imp->local_name, d->return_type, tl) == 0) {
+                const char **kv = (const char **)cbm_arena_alloc(&result->arena, 3 * sizeof(char *));
+                if (kv) {
+                    kv[0] = "type_import";
+                    kv[1] = imp->module_path;
+                    kv[2] = NULL;
+                    d->extra_props = kv;
+                }
+                break;
+            }
+        }
+    }
+
     // param_count is a standalone structural smell (independent of calls). Prefer
     // the parsed param_names array; fall back to counting from the signature text
     // for languages (e.g. C) that populate only the signature.

@@ -3970,6 +3970,11 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
         (void)cbm_registry_param_type_pick(rc->registry, lang, call->callee_name, source_node->properties_json,
                                        module_qn, result->imports.items, result->imports.count,
                                        result->defs.items, result->defs.count, &res);
+        /* A receiver chain names the type step by step (Groovy). MUST match pass_calls.c. */
+        (void)cbm_registry_type_chain_pick(rc->registry, rc->main_gbuf, lang, call->callee_name,
+                                           source_node->properties_json, module_qn,
+                                           result->imports.items, result->imports.count,
+                                           result->defs.items, result->defs.count, &res);
         /* `p->open(fd)`: the registry does not split a callee on the arrow.
          * The object's type decides, as for the dot call handled further
          * down. Mirrors pass_calls.c. */

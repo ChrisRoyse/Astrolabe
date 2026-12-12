@@ -6201,3 +6201,296 @@ bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, con
     return ptp_field(r, callee, rl, dot + 1, source_props, defs, ndefs, module_qn, imps, imp_count,
                      res);
 }
+
+/* ---- Groovy receiver chains: `session.executorFactory.getExecutor(...)` ---- */
+
+#define TCH_MAX_SEGS 8
+
+/* The declared type's simple name at the start of `t` (`Map<K,V>` -> `Map`),
+ * or 0 when it is no capitalized name (`def`, `void`, a primitive). */
+static size_t tch_type_name(const char *t) {
+    size_t n = 0;
+    while (t && ptp_word(t[n])) {
+        n++;
+    }
+    return n > 0 && isupper((unsigned char)t[0]) ? n : 0;
+}
+
+/* A string property's value in node properties JSON, and its length. */
+static size_t tch_prop(const char *props, const char *key, const char **out) {
+    char k[CBM_SZ_64];
+    int kn = snprintf(k, sizeof(k), "\"%s\":\"", key);
+    const char *p = props && kn > 0 && kn < (int)sizeof(k) ? strstr(props, k) : NULL;
+    if (!p) {
+        return 0;
+    }
+    p += kn;
+    const char *e = strchr(p, '"');
+    *out = p;
+    return e ? (size_t)(e - p) : 0;
+}
+
+/* The directory part of a file path, and its length. */
+static size_t tch_dir(const char *path) {
+    const char *slash = path ? strrchr(path, '/') : NULL;
+    return slash ? (size_t)(slash - path) : 0;
+}
+
+/* The one Class or Interface node of simple name `t` (tl bytes) that is
+ * visible where the name is written. From the caller (`from` NULL): its
+ * imports or its package (ptp_visible). From a member's declared type (`from`
+ * the member's node): the import its file has for that name (`type_import`,
+ * recorded at extraction), else a class in the member's own directory; a name
+ * neither answers is a default import (java.lang, java.util: `String`, `Map`,
+ * `Path` through `import java.nio.file.Path`), never a project class of that
+ * name (nextflow's shim `Path`). NULL unless exactly one. */
+static const char *tch_type_qn(const cbm_registry_t *r, const cbm_gbuf_t *g, const char *t,
+                               size_t tl, const char *module_qn, const CBMImport *imps, int n,
+                               const cbm_gbuf_node_t *from) {
+    char name[CBM_SZ_128];
+    if (tl >= sizeof(name)) {
+        return NULL;
+    }
+    memcpy(name, t, tl);
+    name[tl] = '\0';
+    const char *imp = NULL;
+    size_t il = from ? tch_prop(from->properties_json, "type_import", &imp) : 0;
+    size_t fdl = from ? tch_dir(from->file_path) : 0;
+    const char **c = NULL;
+    int nc = 0;
+    cbm_registry_find_by_name(r, name, &c, &nc);
+    const char *seen = NULL;
+    int visible = 0;
+    for (int i = 0; i < nc; i++) {
+        const cbm_gbuf_node_t *node = cbm_gbuf_find_by_qn(g, c[i]);
+        if (!node || !node->label ||
+            (strcmp(node->label, "Class") != 0 && strcmp(node->label, "Interface") != 0)) {
+            continue;
+        }
+        bool ok = false;
+        if (!from) {
+            char probe[CBM_SZ_512];
+            int pn = snprintf(probe, sizeof(probe), "%s.m", c[i]);
+            ok = pn > 0 && pn < (int)sizeof(probe) && ptp_visible(probe, t, tl, module_qn, imps, n);
+        } else if (il > 0) {
+            /* the import's dotted path inside the class QN, at segment bounds */
+            for (const char *h = c[i]; *h; h++) {
+                if ((h == c[i] || h[-1] == '.') && strncmp(h, imp, il) == 0 &&
+                    (h[il] == '.' || h[il] == '\0')) {
+                    ok = true;
+                    break;
+                }
+            }
+        } else {
+            ok = fdl > 0 && tch_dir(node->file_path) == fdl &&
+                 strncmp(node->file_path, from->file_path, fdl) == 0;
+        }
+        if (ok) {
+            visible++;
+            seen = c[i];
+        }
+    }
+    return visible == 1 ? seen : NULL;
+}
+
+/* The member `name` (nl bytes) declared on the type `type_qn`: a Method when
+ * `call`, else a field (Variable) or, with none, its getter `getName`. NULL
+ * unless exactly one. */
+static const cbm_gbuf_node_t *tch_member(const cbm_registry_t *r, const cbm_gbuf_t *g,
+                                         const char *type_qn, const char *name, size_t nl,
+                                         bool call) {
+    char key[CBM_SZ_128];
+    for (int pass = 0; pass < 2; pass++) {
+        if (pass == 1 && (call || nl + 4 >= sizeof(key))) {
+            break;
+        }
+        int kn = pass == 0 ? snprintf(key, sizeof(key), "%.*s", (int)nl, name)
+                           : snprintf(key, sizeof(key), "get%c%.*s",
+                                      (char)toupper((unsigned char)name[0]), (int)nl - 1, name + 1);
+        if (kn <= 0 || kn >= (int)sizeof(key)) {
+            return NULL;
+        }
+        const char **c = NULL;
+        int nc = 0;
+        cbm_registry_find_by_name(r, key, &c, &nc);
+        const cbm_gbuf_node_t *hit = NULL;
+        int hits = 0;
+        for (int i = 0; i < nc; i++) {
+            const cbm_gbuf_node_t *node = cbm_gbuf_find_by_qn(g, c[i]);
+            const char *pc = NULL;
+            size_t pl = node ? tch_prop(node->properties_json, "parent_class", &pc) : 0;
+            if (!node || !node->label || pl != strlen(type_qn) || strncmp(pc, type_qn, pl) != 0) {
+                continue;
+            }
+            bool method = strcmp(node->label, "Method") == 0;
+            if ((call || pass == 1) ? !method : strcmp(node->label, "Variable") != 0) {
+                continue;
+            }
+            hits++;
+            hit = node;
+        }
+        if (hits == 1) {
+            return hit;
+        }
+        if (hits > 1) {
+            return NULL;
+        }
+    }
+    return NULL;
+}
+
+bool cbm_registry_type_chain_pick(const cbm_registry_t *r, const cbm_gbuf_t *g, CBMLanguage lang,
+                                  const char *callee, const char *source_props,
+                                  const char *module_qn, const CBMImport *imps, int imp_count,
+                                  const CBMDefinition *defs, int ndefs, cbm_resolution_t *res) {
+    if (lang != CBM_LANG_GROOVY || !r || !g || !callee || !source_props || !res) {
+        return false;
+    }
+    /* The callee without blanks and safe-navigation marks, split at the dots
+     * outside brackets: each segment a name, perhaps with call arguments. */
+    char buf[CBM_SZ_512];
+    size_t bl = 0;
+    for (const char *p = callee; *p && bl + 1 < sizeof(buf); p++) {
+        if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || (*p == '?' && p[1] == '.')) {
+            continue;
+        }
+        buf[bl++] = *p;
+    }
+    buf[bl] = '\0';
+    const char *seg[TCH_MAX_SEGS];
+    size_t sl[TCH_MAX_SEGS];
+    bool called[TCH_MAX_SEGS];
+    int ns = 0;
+    int depth = 0;
+    const char *start = buf;
+    for (size_t i = 0; i <= bl; i++) {
+        char ch = buf[i];
+        depth += (ch == '(' || ch == '[' || ch == '{') ? 1 : (ch == ')' || ch == ']' || ch == '}') ? -1 : 0;
+        if (depth < 0) {
+            return false;
+        }
+        if ((ch == '.' && depth == 0) || ch == '\0') {
+            if (ns == TCH_MAX_SEGS) {
+                return false;
+            }
+            size_t n = 0;
+            while (ptp_word(start[n])) {
+                n++;
+            }
+            const char *rest = start + n;
+            /* a name, or a name with one argument list and nothing after it */
+            bool call = rest < buf + i && *rest == '(' && buf[i - 1] == ')';
+            if (n == 0 || (rest != buf + i && !call)) {
+                return false;
+            }
+            seg[ns] = start;
+            sl[ns] = n;
+            called[ns] = call;
+            ns++;
+            start = buf + i + 1;
+        }
+    }
+    /* `recv.m` is param_type's unless it did not bind it (a receiver split
+     * over lines: `session\n    .newProcessFactory(owner)`); `this.m` is
+     * same_class's; a call at the head has no declared type here. */
+    if (ns < 2 || called[0] ||
+        (ns == 2 && ((sl[0] == 4 && strncmp(seg[0], "this", 4) == 0) ||
+                     (res->strategy && (strcmp(res->strategy, "param_type") == 0 ||
+                                        strcmp(res->strategy, "field_type") == 0))))) {
+        return false;
+    }
+    /* The head's type: `this`, a typed parameter, or a field or getter of the
+     * caller's own class (ptp_field's rule, through a one-hop pick of a dummy). */
+    const char *pcq = NULL;
+    size_t pcl = tch_prop(source_props, "parent_class", &pcq);
+    char type_qn[CBM_SZ_512];
+    const char *tq = NULL;
+    if (sl[0] == 4 && strncmp(seg[0], "this", 4) == 0) {
+        if (pcl == 0 || pcl >= sizeof(type_qn)) {
+            return false;
+        }
+        memcpy(type_qn, pcq, pcl);
+        type_qn[pcl] = '\0';
+        tq = type_qn;
+    } else {
+        const char *t = NULL;
+        size_t tl = 0;
+        const char *sig = NULL;
+        size_t sgl = tch_prop(source_props, "signature", &sig);
+        for (const char *p = sig; sig && p + sl[0] <= sig + sgl; p++) {
+            if (strncmp(p, seg[0], sl[0]) != 0 || (p > sig && ptp_word(p[-1])) ||
+                (p + sl[0] < sig + sgl && ptp_word(p[sl[0]]))) {
+                continue;
+            }
+            const char *q = p - 1;
+            while (q >= sig && (*q == ' ' || *q == ']' || *q == '[')) {
+                q--;
+            }
+            if (q >= sig && *q == '>') {
+                int d = 0;
+                for (; q >= sig; q--) {
+                    d += *q == '>' ? 1 : *q == '<' ? -1 : 0;
+                    if (d == 0) {
+                        break;
+                    }
+                }
+                q--;
+            }
+            const char *tend = q + 1;
+            while (q >= sig && ptp_word(*q)) {
+                q--;
+            }
+            t = q + 1;
+            tl = (size_t)(tend - t);
+            break;
+        }
+        if (!t && pcl > 0 && pcl < sizeof(type_qn)) {
+            memcpy(type_qn, pcq, pcl);
+            type_qn[pcl] = '\0';
+            const cbm_gbuf_node_t *f = tch_member(r, g, type_qn, seg[0], sl[0], false);
+            const char *ft = NULL;
+            size_t fl = f ? tch_prop(f->properties_json, "return_type", &ft) : 0;
+            if (fl > 0) {
+                t = ft;
+                tl = tch_type_name(ft);
+            }
+        }
+        (void)defs;
+        (void)ndefs;
+        if (!t || tl == 0 || !isupper((unsigned char)t[0])) {
+            return false;
+        }
+        tq = tch_type_qn(r, g, t, tl, module_qn, imps, imp_count, NULL);
+        if (!tq || strlen(tq) >= sizeof(type_qn)) {
+            return false;
+        }
+        snprintf(type_qn, sizeof(type_qn), "%s", tq);
+        tq = type_qn;
+    }
+    /* Each middle segment moves to its declared type. */
+    for (int i = 1; i + 1 < ns; i++) {
+        const cbm_gbuf_node_t *m = tch_member(r, g, tq, seg[i], sl[i], called[i]);
+        const char *rt = NULL;
+        size_t rl = m ? tch_prop(m->properties_json, "return_type", &rt) : 0;
+        size_t tl = rl > 0 ? tch_type_name(rt) : 0;
+        if (tl == 0) {
+            return false;
+        }
+        /* The member's type, as its own file sees it. */
+        const char *next = tch_type_qn(r, g, rt, tl, NULL, NULL, 0, m);
+        if (!next || strlen(next) >= sizeof(type_qn)) {
+            return false;
+        }
+        snprintf(type_qn, sizeof(type_qn), "%s", next);
+        tq = type_qn;
+    }
+    const cbm_gbuf_node_t *target = tch_member(r, g, tq, seg[ns - 1], sl[ns - 1], true);
+    if (!target || !target->qualified_name) {
+        return false;
+    }
+    res->qualified_name = target->qualified_name;
+    res->strategy = "type_chain";
+    res->confidence = 0.8;
+    res->candidate_count = 1;
+    return true;
+}

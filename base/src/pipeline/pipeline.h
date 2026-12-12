@@ -656,6 +656,17 @@ bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, con
                                   const CBMImport *imps, int imp_count, const CBMDefinition *defs,
                                   int ndefs, cbm_resolution_t *res);
 
+/* A Groovy member call at the end of a receiver chain (`session.executorFactory
+ * .getExecutor(...)`, `this.a.b().m()`): the head's declared type (`this`, a
+ * typed parameter, a field or getter of the caller's class), then each step's
+ * declared type (a field, a getter, a method's return type), each a type name
+ * one class answers, decide the method (`type_chain`). Returns true when it set
+ * `res`. */
+bool cbm_registry_type_chain_pick(const cbm_registry_t *r, const cbm_gbuf_t *g, CBMLanguage lang,
+                                  const char *callee, const char *source_props,
+                                  const char *module_qn, const CBMImport *imps, int imp_count,
+                                  const CBMDefinition *defs, int ndefs, cbm_resolution_t *res);
+
 /* Return total number of entries. */
 int cbm_registry_size(const cbm_registry_t *r);
 
