@@ -363,6 +363,13 @@ module.exports = grammar({
       field('body', choice($.closure, $._expression)),
     )),
 
+    // A Java lambda with one unparenthesized parameter, as an argument: `.map(x -> f(x))`.
+    _bare_lambda: $ => alias(prec.right(seq(
+      field('parameters', $.identifier),
+      '->',
+      field('body', choice($.closure, $._expression)),
+    )), $.lambda),
+
     cast_expression: $ => prec(PREC.UNARY, seq(
       '(',
       field('type', choice($.type_with_generics, $.array_type, $.builtintype, $._type_identifier)),
@@ -478,7 +485,7 @@ module.exports = grammar({
       prec.left(seq(
         '(',
         optional(
-          list_of(choice($.map_item, $._expression)),
+          list_of(choice($.map_item, $._expression, $._bare_lambda)),
         ),
         ')'
       )),
