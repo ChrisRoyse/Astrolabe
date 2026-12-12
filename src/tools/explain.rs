@@ -192,6 +192,8 @@ pub fn call(args: &Value, sess: &mut Session) -> Res<String> {
         pk.body = format!("{lead}{}", pk.body);
     }
     let r = rid(a.id);
-    pk.next = vec![format!("trace from={r}"), format!("open r={r}")];
+    // What a change to it touches is one call (#1185 smoke1: impact agents reached `impact` at
+    // call 12 of 14 and 28 of 30, after hunting callers and tests by hand).
+    pk.next = vec![format!("trace from={r}"), format!("impact atoms=[{r}]"), format!("open r={r}")];
     Ok(pk.emit(args, budget))
 }
