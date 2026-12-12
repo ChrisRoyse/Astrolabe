@@ -1393,6 +1393,16 @@ static const CBMType *cs_eval_invocation_type(CSLSPContext *ctx, TSNode call) {
         if (f->signature->kind == CBM_TYPE_FUNC && f->signature->data.func.return_types &&
             f->signature->data.func.return_types[0]) {
             const CBMType *ret = f->signature->data.func.return_types[0];
+            /* A fluent extension `TB AddX<TB>(this TB b, ...)` returns its
+             * receiver's type: the call's type is the receiver's. */
+            const CBMType *const *pt = f->signature->data.func.param_types;
+            const char *const *pn = f->signature->data.func.param_names;
+            if (ret->kind == CBM_TYPE_TYPE_PARAM && ret->data.type_param.name && pt && pt[0] &&
+                pt[0]->kind == CBM_TYPE_TYPE_PARAM && pt[0]->data.type_param.name && pn && pn[0] &&
+                strncmp(pn[0], "this", 4) == 0 &&
+                strcmp(ret->data.type_param.name, pt[0]->data.type_param.name) == 0) {
+                return recv_type;
+            }
             /* If receiver is templated and method's return type contains type
              * parameters, substitute. */
             if (recv_type && recv_type->kind == CBM_TYPE_TEMPLATE) {
@@ -3114,6 +3124,17 @@ void cs_lsp_process_file(CSLSPContext *ctx, TSNode root) {
 
 /* ── registry building from defs ─────────────────────────────────── */
 
+/* `TBuilder`: one identifier, no namespace, generic arguments or array rank. */
+static bool cs_is_simple_identifier(const char *t) {
+    if (!t || !(isalpha((unsigned char)t[0]) || t[0] == '_'))
+        return false;
+    for (const char *p = t; *p; p++) {
+        if (!(isalnum((unsigned char)*p) || *p == '_'))
+            return false;
+    }
+    return true;
+}
+
 /* Parse a parenthesized signature like `(int x, string s = "")` into
  * NULL-terminated arrays of param names + types. Best-effort: drops
  * default-value expressions, ignores ref/out/in modifiers. */
@@ -4058,6 +4079,27 @@ static void cs_register_lsp_defs(CBMArena *arena, CBMTypeRegistry *reg, CBMLSPDe
                 if (first && first->kind == CBM_TYPE_NAMED &&
                     !cbm_registry_lookup_type(reg, first->data.named.qualified_name)) {
                     first = NULL;
+                }
+                /* A fluent extension `TB AddX<TB>(this TB b, ...)`: the receiver
+                 * and the result are one type parameter, written alike and
+                 * naming no registered type. The twin says so, and a call's
+                 * type is then its receiver's (cs_eval_invocation_type). */
+                const char *t0 = d->signature_param_count > 0 && d->signature_param_types
+                                     ? d->signature_param_types[0]
+                                     : NULL;
+                if (!first && t0 && d->return_types && strcmp(t0, d->return_types) == 0 &&
+                    cs_is_simple_identifier(t0) && !cbm_registry_lookup_type(reg, t0)) {
+                    const CBMType *tp = cbm_type_type_param(arena, t0);
+                    const CBMType **trets =
+                        (const CBMType **)cbm_arena_alloc(arena, 2 * sizeof(const CBMType *));
+                    if (trets) {
+                        trets[0] = tp;
+                        trets[1] = NULL;
+                        CBMRegisteredFunc fluent = rf;
+                        fluent.signature = cbm_type_func(arena, NULL, param_types, trets);
+                        cs_register_extension_twin(arena, reg, &fluent, tp);
+                        continue;
+                    }
                 }
                 cs_register_extension_twin(arena, reg, &rf, first);
             }
