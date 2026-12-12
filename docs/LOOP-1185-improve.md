@@ -1,4 +1,4 @@
-# Astrolabe #1185: the improvement loop (11 December 2026; direction updated 12 December 2026)
+# Astrolabe #1185: the improvement loop (11 December 2026; state and inner loop updated 12 December 2026, after defs-17)
 
 This is the procedure an AI session follows to make Astrolabe better, one round at a time: run agents with and without Astrolabe, read what they did, change one thing, and test whether the change helped. It sits beside `docs/PLAN-1185-johari.md`, which says what to build; this says how to decide what to build next and how to know it worked.
 
@@ -22,6 +22,22 @@ Run the least that shows a problem clearly enough to fix it. Do not run 48 codeb
 The slow path (whole TRAIN, noise band, the TEST set) runs only at milestones: before claiming a gain to the owner, and every third kept change. A 12-task result is a lead, not a claim.
 
 Probe set 1 (`~/.cache/astrolabe/bench/tasks-probe.json`, sha256 `ba6c18b8…`): mojo, giraffe, gin; build t27 (`d52d2ab8…`).
+
+### 0.1 The inner loop for base faults (added 12 December 2026, from defs-14 to defs-17)
+
+Agent rounds take 15 minutes and their noise is larger than most single fixes. A base fault is found and checked faster on the store itself. Ten of the eleven Rust fixes were found this way, and none by reading an agent session. The steps, each one command:
+
+1. **Count.** Per project, the share of CALLS edges that are resolver-backed (`cmp/rcmp.py`), and the remaining name guesses by receiver shape.
+2. **Ask the engine why.** Join every remaining name guess to the type engine's own row at that call site (`cmp/reasons.py`; it needs a temporary dump in `pass_parallel.c`, env-gated, that is never committed). The classes come out ranked: receiver unknown, method not found on a named type, path not in the registry, no row. Read three examples of the largest class against the source. One of them names the fault.
+3. **Fix the smallest cause** in `base/`. Build (`basebuild.cmd`, about one minute).
+4. **Measure** with `cmp/rround.sh <name>`: it copies the build, indexes the four Rust corpora into a scratch store and prints the before and after shares.
+5. **Read the difference** with `cmp/rdiff.py <old> <new> [n]`: caller-to-target pairs gone and added, by strategy, with random samples. Edges are one per caller-to-target pair, so compare pairs, never call sites. Read the samples against the source. A removed proven edge or a new guess is a fault of the fix until shown otherwise.
+6. **Iterate 3 to 5** until the samples are clean. Then split into one fix per commit, build each split state, and measure each so every message carries its own numbers.
+7. **Judges.** Probes (all met except open 8/1 and understand 25/2), then one agent round on probe set 5 (`grade.py`).
+
+What the engine's own rows showed that the edge counts could not: a guess is often wrong for a reason the engine already knows (it typed the receiver as a std type; it resolved the site to another target). Use that knowledge to drop the guess before inventing new inference.
+
+**The gap this loop has (open, 12 December 2026).** The share of proven Rust edges went from 22 to 40 percent at the start to 50 to 83 percent now, and agent cost on the Rust tasks did not move outside noise (300 to 333 calls a round, five rounds). The sessions of p5r4 and p5r5 have not been read. Until a session shows an agent spending calls because an edge was a guess, the edge share is a measure of the base, not of the harness. The next round starts by reading, see "Next" below.
 
 ### Round log (probe set 1, 11 December 2026)
 
@@ -114,6 +130,29 @@ Harness faults found on the way: the 64 U6 sessions on disk are empty (0.004 s e
 
 ### Direction from 12 December 2026: the ten most used languages, Rust first
 
+**State after defs-17 (12 December 2026; installed Astrolabe t61, base cbm-rts20; all commits on main, none pushed).** Resolver-backed share of CALLS:
+
+| project | first count | now | name guesses left |
+|---|---|---|---|
+| cargo (Rust) | 35% | 82.8% | 9,121 |
+| clap (Rust) | 22% | 65.9% | |
+| ripgrep (Rust) | 40% | 60.0% | |
+| serde (Rust) | 28% | 49.9% | |
+| vue core (TypeScript) | 34% | not touched | |
+| django (Python) | 64% | not touched | |
+| caddy (Go) | 69% | not touched | |
+| commons-lang (Java) | 80% | not touched | |
+
+Rounds p5r1 to p5r5: 31, 32, 31, 32 and 32 of 32. The two misses were a disputed key and an agent write-up without file:line.
+
+**Next, in order:**
+
+1. **Read p5r4 and p5r5** (`eval/bench/digest.py` on `runs/deepseek-flash-B-p5r5`), the 16 Rust sessions first, then the most expensive of the others. For each session note where the calls went after the first answer that held the key. This decides whether item 2 or item 3 comes first.
+2. **TypeScript (vue core, 34%)** with the inner loop of section 0.1: count, join the TS engine's rows to the guesses, fix the largest class. `same_module` and `unique_name` dominate.
+3. **Rust, what is left:** closure parameters (`|project| project.file(..)`: the parameter's type comes from the callee's `FnOnce(ProjectBuilder)` bound), locals bound from an external crate's call, generic type parameters as receivers (`T.query`), macro bodies. clap, ripgrep and serde have not had their own reasons join; cargo's classes may not be theirs.
+4. **Python attribute receivers** (`self.x.m()` with `self.x` assigned in `__init__`), then Go and Java sessions read for tool faults.
+5. **Milestone, owed:** eleven base changes are kept since the last slow-path run. Before any gain is claimed to the owner: whole TRAIN with the noise band, Qwen4 on probe set 5, and the TEST projects.
+
 The owner set the scope: the ten most used languages, Rust first (the owner works mostly in Rust). Debugging every grammar the base carries would take too long. Probe sets 3 and 4 (Dart, Zig, Groovy, Scala, Crystal, Kotlin) are paused: through p3r23 / p4r18 they score 12 of 12 most rounds, and their remaining misses are agent write-ups. Their open items stay listed below as parked.
 
 **Probe set 5** (`tasks-probe5.json`, sha256 `d5bb0087…`): eight TRAIN projects from `tasks-1.json`, whose keys were made before any loop round read them. Four tasks each (chain, count, impact, usage), 32 in all:
@@ -159,9 +198,9 @@ Rust is the weakest language in the set and the owner's own, so it goes first. A
 
 REJECTED after p5r3, then taken up in defs-16 with the two pieces it lacked (measured, reverted; patch kept in the scratchpad as rfld1.patch): folding Rust struct fields into the cross registry alone (Rust engine row `field_source = PXC_FIELDS_DEFS`, owner Struct; rust_populate_cross_registry parses field_defs). cargo: +23 resolver-backed, +111 name guesses, mostly wrong (`self.progress.borrow()` -> InternedString::borrow): field types are qualified against the defining module without its `use` (so project types get no QN), and a receiver typed as a std type (RefCell, Vec) whose method is not in the registry falls back to a name guess. Fields pay only together with (a) a Rust row in type_scope.c consumed by the Rust type parser and (b) dropping name guesses when the receiver is typed as a std or dependency type.
 
-Open after p5r2: a method called on a value returned by an external crate's method (`toml_parser::Source::new(k).lex().into_vec()`) is bound by unique name to a project method; the receiver's type is unknown, not proven external, so a guard cannot drop it safely (`items.iter().next().unwrap().m()` reaches project types through std).
+Open after p5r2 (partly closed in defs-17: a receiver typed as a declared dependency's type is no longer guessed; an untyped one still is): a method called on a value returned by an external crate's method (`toml_parser::Source::new(k).lex().into_vec()`) is bound by unique name to a project method; the receiver's type is unknown, not proven external, so a guard cannot drop it safely (`items.iter().next().unwrap().m()` reaches project types through std).
 
-**Ideas, in the order they will be tried.** Each is measured by a direct count on the store, against the source, before a round:
+**Ideas as first listed (kept as history; items 1 to 3 are done in defs-14 to defs-17, the current order is "Next" above).** Each is measured by a direct count on the store, against the source, before a round:
 
 1. **Rust receivers typed by their declaration.** The approach that worked for Groovy (defs-12) and Zig (defs-13): `fn f(x: &Foo)`, `let x: Foo = …`, `let x = Foo::new()` (a `Self` return), `self.field` with the field's declared type. A call `x.m()` then binds to `Foo::m` by exact QN. Count first which of clap's 5,967 name-matched edges have a receiver whose type the text declares.
 2. **Rust method resolution through `impl Trait for T`** and trait default methods: a call on a `T` binds to the impl's method, or the trait's default when the impl has none.
