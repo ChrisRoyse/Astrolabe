@@ -171,9 +171,21 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
     if !near.is_empty() {
         // A file already listed one step up is not said again (a Zig `test "indexToPosition"`).
         let named: Vec<&(Option<String>, String, Vec<String>, usize)> = rows.iter().filter(|r| r.0.is_some() && !near.iter().any(|l| l.contains(&format!(" {}:", r.1)))).collect();
+        let listed = |f: &str| near.iter().any(|l| l.contains(&format!(" {f}:")) || l.trim_start().starts_with(&format!("{f}  ")));
+        let more: Vec<&(Option<String>, String, Vec<String>, usize)> = rows.iter().filter(|r| r.0.is_none() && !listed(&r.1)).collect();
         if !named.is_empty() {
             out.push_str(&format!("  further up, called by name: {} write a name on the walk from its callers as a string, a dispatch the index does not link\n", many(named.len(), "test file")));
             out.extend(named.into_iter().map(row));
+        }
+        // The rest of the walk, said once (#1185 smoke1: with direct tests listed, agents spent 20
+        // to 30 calls looking for the tests further up): they reach the change only through the
+        // callers above, so a change of its signature edits those callers, not these tests.
+        if let Some(nearest) = more.iter().map(|r| r.3).min() {
+            out.push_str(&format!(
+                "  further up, {} reach it only through the callers above (the nearest {} from the change; the walk takes name-matched calls too): a change of its signature edits the callers, not them; they run it · list them: trace direction=up guess=true from the change\n",
+                many(more.len(), "more test file"),
+                many(nearest, "step")
+            ));
         }
         return Ok(out);
     }
