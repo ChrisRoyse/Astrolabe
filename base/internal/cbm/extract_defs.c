@@ -12031,6 +12031,32 @@ static void extract_rust_impl(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec
     }
 
     uint32_t count = ts_node_child_count(body);
+    /* `impl Deref for X { type Target = Y; }`: X's values reach Y's fields and
+     * methods by auto-deref. Recorded as a second relation whose trait name is
+     * `DerefTarget:<Y as written>`; the Rust registry reads it (rust_lsp.c),
+     * every other consumer resolves no trait of that name and skips it. */
+    const char *deref_leaf = impl_trait ? strrchr(impl_trait, ':') : NULL;
+    deref_leaf = deref_leaf ? deref_leaf + 1 : impl_trait;
+    if (deref_leaf && strcmp(deref_leaf, "Deref") == 0) {
+        for (uint32_t i = 0; i < count; i++) {
+            TSNode child = ts_node_child(body, i);
+            if (ts_node_is_null(child) || strcmp(ts_node_type(child), "type_item") != 0) {
+                continue;
+            }
+            TSNode tn = ts_node_child_by_field_name(child, TS_FIELD("name"));
+            TSNode tt = ts_node_child_by_field_name(child, TS_FIELD("type"));
+            char *tname = ts_node_is_null(tn) ? NULL : cbm_node_text(a, tn, ctx->source);
+            char *ttext = ts_node_is_null(tt) ? NULL : cbm_node_text(a, tt, ctx->source);
+            if (tname && ttext && strcmp(tname, "Target") == 0 && ttext[0]) {
+                CBMImplTrait dt = {0};
+                dt.trait_name = cbm_arena_sprintf(a, "DerefTarget:%s", ttext);
+                dt.struct_name = type_name;
+                dt.struct_qn = type_qn;
+                cbm_impltrait_push(&ctx->result->impl_traits, a, dt);
+                break;
+            }
+        }
+    }
     for (uint32_t i = 0; i < count; i++) {
         TSNode child = ts_node_child(body, i);
         if (ts_node_is_null(child)) {

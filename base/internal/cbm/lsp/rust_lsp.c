@@ -2310,6 +2310,8 @@ const CBMType *rust_eval_expr_typed(RustLSPContext *ctx, TSNode node, const CBMT
 
 /* Member access type: returns the CBMType for `recv.field_or_method`.
  * Methods return their FUNC signature; fields return the field type. */
+static const CBMType *rust_deref_step(RustLSPContext *ctx, const CBMType *t);
+
 static const CBMType *rust_eval_member_access(RustLSPContext *ctx, const CBMType *recv,
                                               const char *member) {
     if (!recv || !member)
@@ -2382,6 +2384,18 @@ static const CBMType *rust_eval_member_access(RustLSPContext *ctx, const CBMType
         }
         return ft;
     }
+    /* Auto-deref: `unit.kind` where `impl Deref for Unit { type Target =
+     * UnitInner; }` and `kind` is UnitInner's field (rust_deref_step). */
+    static _Thread_local int deref_depth = 0;
+    if (deref_depth < 4) {
+        const CBMType *next = rust_deref_step(ctx, base);
+        if (next) {
+            deref_depth++;
+            const CBMType *r = rust_eval_member_access(ctx, next, member);
+            deref_depth--;
+            return r;
+        }
+    }
     return cbm_type_unknown();
 }
 
@@ -2450,6 +2464,61 @@ static bool rust_type_derefs_to_first_arg(const char *type_qn) {
  * for a registered `embedded_types` entry whose tail is "Target=<U>" or,
  * for stdlib smart pointers, peel the first template arg. Returns NULL
  * if no Deref relationship is known. */
+/* `impl Deref for X { type Target = Y; }` reaches the registry as an impl
+ * relation named `DerefTarget:<Y as written>` (extract_defs.c). The QN of Y:
+ * `<def_mod>.Y` when registered, else the one registered type whose short name
+ * is Y. Generic arguments and `&`/`mut`/`dyn` are dropped; a target of a
+ * smart pointer or std type stays unresolved (NULL). */
+static const char *rust_deref_target_qn(CBMArena *arena, const CBMTypeRegistry *reg,
+                                        const char *raw, const char *def_mod) {
+    static const char tag[] = "DerefTarget:";
+    if (!raw || strncmp(raw, tag, sizeof(tag) - 1) != 0 || !reg) {
+        return NULL;
+    }
+    const char *t = raw + sizeof(tag) - 1;
+    for (;;) {
+        while (*t == ' ' || *t == '&') {
+            t++;
+        }
+        if (strncmp(t, "mut ", 4) == 0) {
+            t += 4;
+        } else if (strncmp(t, "dyn ", 4) == 0) {
+            t += 4;
+        } else {
+            break;
+        }
+    }
+    size_t n = strcspn(t, "< ");
+    if (n == 0) {
+        return NULL;
+    }
+    char *path = cbm_arena_strndup(arena, t, n);
+    const char *dotted = convert_path_to_qn(arena, path);
+    if (!dotted) {
+        return NULL;
+    }
+    if (def_mod) {
+        const char *q = cbm_arena_sprintf(arena, "%s.%s", def_mod, dotted);
+        if (cbm_registry_lookup_type(reg, q)) {
+            return q;
+        }
+    }
+    if (strchr(dotted, '.')) {
+        return cbm_registry_lookup_type(reg, dotted) ? dotted : NULL;
+    }
+    const char *hit = NULL;
+    for (int i = 0; i < reg->type_count; i++) {
+        const CBMRegisteredType *rt = &reg->types[i];
+        if (rt->short_name && strcmp(rt->short_name, dotted) == 0 && rt->qualified_name) {
+            if (hit && strcmp(hit, rt->qualified_name) != 0) {
+                return NULL; /* two of that name: no guess */
+            }
+            hit = rt->qualified_name;
+        }
+    }
+    return hit;
+}
+
 static const CBMType *rust_deref_step(RustLSPContext *ctx, const CBMType *t) {
     if (!t)
         return NULL;
@@ -6446,6 +6515,17 @@ static void rust_build_local_registry_with_scratch(CBMArena *arena, CBMArena *bu
         const char *recv_qn = it->struct_qn
                                   ? it->struct_qn
                                   : cbm_arena_sprintf(arena, "%s.%s", module_qn, it->struct_name);
+        if (strncmp(it->trait_name, "DerefTarget:", 12) == 0) {
+            const char *dq = rust_deref_target_qn(build_scratch, reg, it->trait_name, module_qn);
+            CBMRegisteredType *drt =
+                dq ? rust_ensure_mutable_type(arena, build_scratch, reg, &type_idx, recv_qn, false)
+                   : NULL;
+            if (drt) {
+                rust_registered_type_add_embedded(arena, drt,
+                                                  cbm_arena_sprintf(arena, "DerefTarget:%s", dq));
+            }
+            continue;
+        }
         const char *trait_qn =
             rust_canonical_impl_trait(build_scratch, &trait_names, it->trait_name, module_qn);
         if (!trait_qn) {
@@ -6596,6 +6676,17 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
             continue;
         }
         const char *def_mod = d->def_module_qn ? d->def_module_qn : module_qn;
+        if (strncmp(d->trait_qn, "DerefTarget:", 12) == 0) {
+            const char *dq = rust_deref_target_qn(&build_scratch, reg, d->trait_qn, def_mod);
+            CBMRegisteredType *drt = dq ? rust_ensure_mutable_type(arena, &build_scratch, reg,
+                                                                   &type_idx, d->receiver_type, true)
+                                        : NULL;
+            if (drt) {
+                rust_registered_type_add_embedded(arena, drt,
+                                                  cbm_arena_sprintf(arena, "DerefTarget:%s", dq));
+            }
+            continue;
+        }
         const char *trait_qn =
             rust_canonical_impl_trait(&build_scratch, &trait_names, d->trait_qn, def_mod);
         if (!trait_qn) {
