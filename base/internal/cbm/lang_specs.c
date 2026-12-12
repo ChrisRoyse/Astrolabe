@@ -276,6 +276,13 @@ static const char *ts_func_types[] = {"function_declaration",
                                       "arrow_function",
                                       "method_definition",
                                       "function_signature",
+                                      /* An interface's or an abstract class's method has no body: it is a
+                                       * method_signature or an abstract_method_signature. Without a node an
+                                       * implementation has no OVERRIDE edge to it, and a change to it no
+                                       * implementer (#1185 imp66: zod ZodType._parse, core 0 of 299
+                                       * interfaces with a method). */
+                                      "method_signature",
+                                      "abstract_method_signature",
                                       NULL};
 static const char *ts_class_types[] = {"class_declaration",
                                        "class",
