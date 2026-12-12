@@ -3345,6 +3345,47 @@ static bool rust_module_root(const char *source_rel, const char *crate_dir, char
     return true;
 }
 
+/* The crate target's own root below that first directory: the nearest
+ * directory above source_rel holding an indexed main.rs or lib.rs. A package
+ * declares targets off the src/ layout (ripgrep's `[[bin]] path =
+ * "crates/core/main.rs"`), and a binary or test crate sits in its own
+ * directory (cargo's src/bin/cargo/main.rs, tests/testsuite/main.rs):
+ * `crate::` there names that directory's modules. *is_root: source_rel is
+ * that main.rs or lib.rs. Unchanged when no such directory lies below root. */
+static bool rust_target_root(const cbm_pipeline_ctx_t *ctx, const char *source_rel, char *root,
+                             size_t rootsz, bool *is_root) {
+    static const char *const roots[] = {"main.rs", "lib.rs"};
+    char dir[PKGMAP_PATH_BUF];
+    int n = snprintf(dir, sizeof(dir), "%s", source_rel);
+    if (n <= 0 || n >= (int)sizeof(dir)) {
+        return true;
+    }
+    size_t rl = strlen(root);
+    for (;;) {
+        char *slash = strrchr(dir, '/');
+        if (!slash) {
+            return true;
+        }
+        *slash = '\0';
+        if (strlen(dir) <= rl) {
+            return true; /* at the first directory: the src/ layout holds */
+        }
+        for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]); i++) {
+            char rel[PKGMAP_PATH_BUF];
+            int m = snprintf(rel, sizeof(rel), "%s/%s", dir, roots[i]);
+            if (m > 0 && m < (int)sizeof(rel) &&
+                cbm_pipeline_file_node(ctx->gbuf, ctx->project_name, rel)) {
+                if (strlen(dir) >= rootsz) {
+                    return false;
+                }
+                snprintf(root, rootsz, "%s", dir);
+                *is_root = strcmp(rel, source_rel) == 0;
+                return true;
+            }
+        }
+    }
+}
+
 /* root/rel, or rel when root is the repository root (""). */
 static bool rust_join(char *out, size_t outsz, const char *root, const char *rel) {
     int n = snprintf(out, outsz, "%s%s%s", root, root[0] ? "/" : "", rel);
@@ -3524,6 +3565,7 @@ static rust_use_kind_t rust_use_scope(const cbm_pipeline_ctx_t *ctx, const char 
     if (!source_rel || !rust_path_split(module_path, &u->p) ||
         !rust_crate_dir(ctx, source_rel, crate_dir, sizeof(crate_dir)) ||
         !rust_module_root(source_rel, crate_dir, u->root, sizeof(u->root), &is_root) ||
+        (!is_root && !rust_target_root(ctx, source_rel, u->root, sizeof(u->root), &is_root)) ||
         (!is_root && !rust_file_module(source_rel, u->root, own, sizeof(own)))) {
         return RUST_USE_UNSCOPED;
     }
