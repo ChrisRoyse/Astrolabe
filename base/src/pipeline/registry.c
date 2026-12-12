@@ -6118,6 +6118,30 @@ static bool ptp_field(const cbm_registry_t *r, const char *recv, size_t rl, cons
         }
         return ptp_pick(r, method, t, tl, module_qn, imps, imp_count, "field_type", res);
     }
+    /* No such field: a Groovy property read through the class's own getter
+     * (`batchService.submitTask(task)` with `AzBatchService getBatchService()`,
+     * nextflow AzBatchTaskHandler). To Groovy a property is a field, and the
+     * getter's declared return type decides as a field's does. */
+    for (int i = 0; i < ndefs; i++) {
+        const CBMDefinition *d = &defs[i];
+        if (!d->label || strcmp(d->label, "Method") != 0 || !d->name || !d->parent_class ||
+            !d->return_type || strlen(d->name) != rl + 3 || strncmp(d->name, "get", 3) != 0 ||
+            d->name[3] != (char)toupper((unsigned char)recv[0]) ||
+            strncmp(d->name + 4, recv + 1, rl - 1) != 0 || d->param_count != 0 ||
+            strlen(d->parent_class) != (size_t)(pe - pc) ||
+            strncmp(d->parent_class, pc, (size_t)(pe - pc)) != 0) {
+            continue;
+        }
+        const char *t = d->return_type;
+        size_t tl = 0;
+        while (ptp_word(t[tl])) {
+            tl++;
+        }
+        if (tl == 0 || !isupper((unsigned char)t[0])) {
+            return false;
+        }
+        return ptp_pick(r, method, t, tl, module_qn, imps, imp_count, "field_type", res);
+    }
     return false;
 }
 
