@@ -121,7 +121,7 @@ pub fn call(args: &Value) -> Res<String> {
             body.push_str(&l);
             body.push('\n');
         }
-        let walk = if guess { "every step may be name-matched (~)" } else { "past the direct ones, resolver-backed edges only" };
+        let walk = if guess { "every step may be name-matched (~)" } else { "past the direct ones, resolver-backed edges, and the callers of a method one overrides (~)" };
         let refs = if types.contains(&"CALLS") { " and call references (`this.&m`, `Type::m`)" } else { "" };
         body.push_str(&format!("{via} edges{refs}, every step up; {walk}\n"));
         let status = if lead { Status::Candidate } else { Status::Exact };
@@ -187,7 +187,7 @@ pub fn call(args: &Value) -> Res<String> {
         match (guess, down) {
             (true, _) => ", name-matched edges included (~)",
             (false, true) => ", resolver-backed edges only",
-            (false, false) => ", the direct callers name-matched too (<~), past them resolver-backed edges only",
+            (false, false) => ", the direct callers name-matched too (<~), past them resolver-backed edges, and the callers of a method one overrides (<~)",
         }
     );
     let mut body = card::head(&start, 1);

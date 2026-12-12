@@ -5,7 +5,8 @@
 //! a folder, and the call that lists it is named.
 //!
 //! The direct neighbours include name-matched call edges, marked `~>`; the walk beyond them
-//! follows resolver-backed edges only, unless `guess` is set. Cost: one index range read per
+//! follows resolver-backed edges, and the resolver-backed callers of a method each one overrides
+//! (leads, `~>`), unless `guess` is set. Cost: one index range read per
 //! node reached per edge type.
 
 use super::shape;
@@ -18,7 +19,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 /// another, what a resolver says calls that one (#1185 p3r7 nextflow chain: `handler.submit()` on a `TaskHandler`
 /// runs `AzBatchTaskHandler.submit`, whose own recorded callers were none). Those come as leads
 /// (`~>`): the receiver may be another subclass. Name-matched calls of the base method are not
-/// followed: a guessed `executor.submit({...})` is no dispatch to every override. `firm_only` keeps resolver-backed edges only.
+/// followed: a guessed `executor.submit({...})` is no dispatch to every override. `firm_only` keeps resolver-backed edges, and
+/// those leads at every step (#1185 p3r18 nextflow chain: the walk stopped at each `handler.submit()`).
 pub fn callers(p: &Project, id: i64, types: &[&str], firm_only: bool) -> Res<Vec<Nb>> {
     let mut all = atom::neighbours(p, id, types, false, usize::MAX, firm_only)?;
     if types.contains(&"CALLS") {
@@ -33,7 +35,7 @@ pub fn callers(p: &Project, id: i64, types: &[&str], firm_only: bool) -> Res<Vec
             }
         }
     }
-    if firm_only || !types.contains(&"CALLS") {
+    if !types.contains(&"CALLS") {
         return Ok(all);
     }
     for base in atom::neighbours(p, id, &["OVERRIDE"], true, usize::MAX, false)? {
@@ -99,7 +101,7 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
         lines.push(if guess {
             format!("tests: none on the walk over every recorded call, name-matched too, to its end; {}", outside(p).trim().trim_start_matches("and "))
         } else {
-            format!("tests: none on this walk (past the direct callers, resolver-backed edges only); impact atoms={} walks every recorded call and says where tests sit", atom::rid(a.id))
+            format!("tests: none on this walk (past the direct callers, resolver-backed edges and overrides only); impact atoms={} walks every recorded call and says where tests sit", atom::rid(a.id))
         });
     }
     Ok((lines, items, lead))
