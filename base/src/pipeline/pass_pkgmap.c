@@ -3811,6 +3811,7 @@ static const cbm_gbuf_node_t *resolve_import_after_path(
         }
         /* Walk segments from the end. */
         char *end = mp + strlen(mp);
+        bool leaf = true;
         while (end > mp && ncands < 8) {
             char *dot = NULL;
             for (char *p = end - 1; p >= mp; p--) {
@@ -3820,6 +3821,17 @@ static const cbm_gbuf_node_t *resolve_import_after_path(
                 }
             }
             const char *s = dot ? dot + 1 : mp;
+            /* Java, Kotlin, Groovy: past the leaf, an enclosing segment is a
+             * type only when capitalized; the first lower-case one starts the
+             * package, never a symbol (`io.seqera.sched.api.schema.v1a1
+             * .MachineRequirement`, an outside class, bound to a test method
+             * `schema` and before to d3.v3.min.js's `io`; nextflow). */
+            if (!leaf && (src_lang == CBM_LANG_JAVA || src_lang == CBM_LANG_KOTLIN ||
+                          src_lang == CBM_LANG_GROOVY) &&
+                !isupper((unsigned char)s[0])) {
+                break;
+            }
+            leaf = false;
             if (s[0] && strcmp(s, "*") != 0) {
                 bool dup = false;
                 for (int k = 0; k < ncands; k++) {
