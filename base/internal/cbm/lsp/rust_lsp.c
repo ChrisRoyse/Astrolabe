@@ -130,6 +130,19 @@ static char *rust_node_text(RustLSPContext *ctx, TSNode node) {
     return cbm_node_text(ctx->arena, node, ctx->source);
 }
 
+/* The `where` clause of a function or impl item. The grammar gives it no
+ * field name: it is a child of kind where_clause. */
+static TSNode rust_where_clause_of(TSNode item) {
+    uint32_t n = ts_node_named_child_count(item);
+    for (uint32_t i = 0; i < n; i++) {
+        TSNode c = ts_node_named_child(item, i);
+        if (strcmp(ts_node_type(c), "where_clause") == 0) {
+            return c;
+        }
+    }
+    return (TSNode){0};
+}
+
 /* ════════════════════════════════════════════════════════════════════
  * 2. Builtin / prelude tables
  * ════════════════════════════════════════════════════════════════════ */
@@ -5613,7 +5626,7 @@ static void rust_process_function(RustLSPContext *ctx, TSNode func_node, const c
         if (tp_text)
             rust_collect_bounds_from_text(ctx, tp_text);
     }
-    TSNode where_clause = ts_node_child_by_field_name(func_node, "where_clause", 12);
+    TSNode where_clause = rust_where_clause_of(func_node);
     if (!ts_node_is_null(where_clause)) {
         char *wt = rust_node_text(ctx, where_clause);
         if (wt)
@@ -5721,8 +5734,9 @@ static void rust_collect_bounds_from_text(RustLSPContext *ctx, const char *text)
     int from = 0;
     while (from < len) {
         /* Skip whitespace + leading 'where'/punct. */
-        while (from < len && (text[from] == ' ' || text[from] == '\n' || text[from] == '<' ||
-                              text[from] == ',' || text[from] == '>' || text[from] == 'w')) {
+        while (from < len && (text[from] == ' ' || text[from] == '\n' || text[from] == '\r' ||
+                              text[from] == '\t' || text[from] == '<' || text[from] == ',' ||
+                              text[from] == '>' || text[from] == 'w')) {
             if (text[from] == 'w' && from + 5 < len && strncmp(text + from, "where", 5) == 0) {
                 from += 5;
             } else {
@@ -5784,7 +5798,7 @@ static void rust_collect_bounds_from_text(RustLSPContext *ctx, const char *text)
                 from++; /* the last byte belongs to the bound */
                 list_end = true;
             }
-            if (list_end || (depth == 0 && (c == '+' || c == ',' || c == '\n'))) {
+            if (list_end || (depth == 0 && (c == '+' || c == ',' || c == '\n' || c == '\r'))) {
                 /* End of one bound. */
                 int b_end = from;
                 /* Trim trailing whitespace. */
@@ -5793,7 +5807,8 @@ static void rust_collect_bounds_from_text(RustLSPContext *ctx, const char *text)
                 }
                 /* Trim leading whitespace. */
                 int b_start = bound_start;
-                while (b_start < b_end && (text[b_start] == ' ' || text[b_start] == '\t')) {
+                while (b_start < b_end && (text[b_start] == ' ' || text[b_start] == '\t' ||
+                                           text[b_start] == '\r' || text[b_start] == '\n')) {
                     b_start++;
                 }
                 if (b_end > b_start) {
@@ -5905,7 +5920,7 @@ static void rust_process_impl(RustLSPContext *ctx, TSNode impl_node) {
         if (tp_text)
             rust_collect_bounds_from_text(ctx, tp_text);
     }
-    TSNode where_clause = ts_node_child_by_field_name(impl_node, "where_clause", 12);
+    TSNode where_clause = rust_where_clause_of(impl_node);
     if (!ts_node_is_null(where_clause)) {
         char *wt = rust_node_text(ctx, where_clause);
         if (wt)
