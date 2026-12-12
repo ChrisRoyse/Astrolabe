@@ -276,6 +276,59 @@ static inline bool cbm_pipeline_same_class_call(CBMLanguage lang, const char *ca
     return al > 0 && al == bl && strncmp(a, b, al) == 0;
 }
 
+/* A bare call (`m()`, `this.m()`) in a language whose method bodies call their
+ * own class's methods without a receiver, guessed by name onto a method of
+ * another class while the caller's own class declares a method of that name:
+ * the own class's binds it (nextflow: once 93 more Groovy files parsed,
+ * TaskPollingMonitor's `submit(handler)` went to GridTaskHandler.submit, one
+ * of 21 by that name). Returns that method's node, the first of its
+ * overloads, or NULL. Only name strategies are replaced. MUST be applied in
+ * pass_calls.c and pass_parallel.c alike, before cbm_pipeline_same_class_call. */
+static inline const cbm_gbuf_node_t *cbm_pipeline_own_class_method(
+    CBMLanguage lang, const cbm_registry_t *reg, const cbm_gbuf_t *gb, const char *callee,
+    const char *strategy, const cbm_gbuf_node_t *src, const cbm_gbuf_node_t *tgt) {
+    if (!(lang == CBM_LANG_GROOVY || lang == CBM_LANG_JAVA || lang == CBM_LANG_KOTLIN ||
+          lang == CBM_LANG_SCALA || lang == CBM_LANG_DART || lang == CBM_LANG_CRYSTAL) ||
+        !reg || !gb || !callee || !strategy || !src || !tgt) {
+        return NULL;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "same_module") != 0 && strcmp(strategy, "import_scope") != 0) {
+        return NULL;
+    }
+    const char *bare = strncmp(callee, "this.", 5) == 0 ? callee + 5 : callee;
+    if (!bare[0] || strchr(bare, '.')) {
+        return NULL;
+    }
+    const char *a = NULL;
+    const char *b = NULL;
+    size_t al = cbm_pipeline_parent_class(src->properties_json, &a);
+    size_t bl = cbm_pipeline_parent_class(tgt->properties_json, &b);
+    if (al == 0 || (al == bl && strncmp(a, b, al) == 0)) {
+        return NULL; /* no class, or the guess is already the own class's */
+    }
+    const char *own = a + al;
+    while (own > a && own[-1] != '.') {
+        own--;
+    }
+    if ((size_t)(a + al - own) == strlen(bare) && strncmp(own, bare, strlen(bare)) == 0) {
+        return NULL; /* `SizedCollection(...)` in its own class: a constructor call, not a method */
+    }
+    const char **cands = NULL;
+    int n = 0;
+    cbm_registry_find_by_name(reg, bare, &cands, &n);
+    for (int i = 0; i < n; i++) {
+        const cbm_gbuf_node_t *c = cbm_gbuf_find_by_qn(gb, cands[i]);
+        const char *p = NULL;
+        size_t pl = c ? cbm_pipeline_parent_class(c->properties_json, &p) : 0;
+        if (c && c->label && strcmp(c->label, "Method") == 0 && pl == al &&
+            strncmp(p, a, al) == 0 && c->id != src->id) {
+            return c;
+        }
+    }
+    return NULL;
+}
+
 /* Kotlin `X.m(...)` bound by name to a method of a final class or object Y
  * (CBM_PROP_KOTLIN_FINAL) named other than X: no type extends Y, so its members
  * are reached through Y alone, and the guess is wrong (exposed: `Region.new {}`,

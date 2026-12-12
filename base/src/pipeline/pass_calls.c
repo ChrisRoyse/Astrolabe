@@ -1510,6 +1510,12 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
                                         target_node)) {
         return 0;
     }
+    const cbm_gbuf_node_t *own = cbm_pipeline_own_class_method(
+        lang, ctx->registry, ctx->gbuf, call->callee_name, res.strategy, source_node, target_node);
+    if (own) {
+        target_node = own;
+        res.qualified_name = own->qualified_name;
+    }
     if (cbm_pipeline_same_class_call(lang, call->callee_name, res.strategy, source_node,
                                      target_node)) {
         res.strategy = "same_class";
