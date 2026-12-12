@@ -143,6 +143,16 @@ TEST projects in the same languages (hyper, etcd, junit5, vite, curl, redis) sta
 
 Rust is the weakest language in the set and the owner's own, so it goes first. A name-matched edge is a lead the agent must check by reading, and that reading is where the calls and tokens go.
 
+**Rounds on probe set 5** (Flash, B only):
+
+| round | build / base | found by reading | changed | direct measure |
+|---|---|---|---|---|
+| p5r1 | t61 / cbm-zrecv1 | Rust `use clap::Command` bound nothing: clap re-exports clap_builder (`pub use clap_builder::*`, then `pub use crate::builder::Command`), and the scoped Rust import resolver refuses items from another crate's tree; `tests/builder/indices.rs` had no IMPORTS edge. The Rust resolver also put the `use` text ahead of the pipeline's resolved imports, so `clap.Command` (no such QN) won every time. `use x::name` could bind an impl method. cargo `into_vec` count: 4 wrong `unique_name` edges from `toml_parser` chains (`source.lex().into_vec()`) | (round) | 31 of 32; 567 calls, 6,332k. Miss = disputed key: cargo `into_vec` count, the key counts `toml_parser`'s `into_vec` as uses (6 product); the source has 2, which the agent gave | see defs-14 |
+| defs-14 | base b3115c3 (follow `pub use` re-exports, named, aliased and glob, depth 4), 3f274a0 (a Rust `use` never names a Method), db78964 (Rust resolver reads resolved imports first); installed as cbm-rre3 | p5r1 | resolver-backed CALLS: clap 22.4% -> 51.9% (lsp_method_dispatch 574 -> 3,761), cargo 35.2% -> 58.0%, serde 28.3% -> 34.3%, ripgrep 40.9% -> 42.9%. cargo: 628 method-bound imports gone (8 read: each names a free fn). clap: about 2,000 calls that were dropped as external are now name-matched leads (largest wrong targets ArgGroup::arg 170, ArgAction::default_value 63) | see p5r2 |
+| p5r2 | t61 / cbm-rre3 | cargo impact: `impact` at call 10, then 25 calls hunting tests by feature name (cargo's integration tests drive the CLI, no call edge reaches `into_vec`); one `locate` answer 37,859 bytes | defs-14 | 32 of 32; 676 calls, 7,573k. Rust tasks 310 -> 321 calls; the other four projects, whose stores did not change, 257 -> 355: this round's noise is larger than any Rust change, nothing claimed | (next) |
+
+Open after p5r2: a method called on a value returned by an external crate's method (`toml_parser::Source::new(k).lex().into_vec()`) is bound by unique name to a project method; the receiver's type is unknown, not proven external, so a guard cannot drop it safely (`items.iter().next().unwrap().m()` reaches project types through std).
+
 **Ideas, in the order they will be tried.** Each is measured by a direct count on the store, against the source, before a round:
 
 1. **Rust receivers typed by their declaration.** The approach that worked for Groovy (defs-12) and Zig (defs-13): `fn f(x: &Foo)`, `let x: Foo = …`, `let x = Foo::new()` (a `Self` return), `self.field` with the field's declared type. A call `x.m()` then binds to `Foo::m` by exact QN. Count first which of clap's 5,967 name-matched edges have a receiver whose type the text declares.
