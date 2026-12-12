@@ -970,6 +970,16 @@ void cbm_pipeline_emit_field_call_usage(cbm_gbuf_t *gbuf, const cbm_gbuf_node_t 
  * top-level index from cbm_pipeline_import_maps_build (NULL when no Scala
  * file is among the importers).  `source_file_qn` is the importing file's
  * __file__ QN, used to avoid self-imports in step 3. */
+/* Zig: a call `@import("features/x.zig").f(...)` names its file in the callee
+ * itself: the path is relative to the calling file. Returns the Function or
+ * Method `f` of that file's module, or NULL. The import names it exactly, so a
+ * call bound this way is `import_map`. MUST be applied in pass_calls.c and
+ * pass_parallel.c alike. */
+const cbm_gbuf_node_t *cbm_pipeline_zig_inline_import_target(const cbm_gbuf_t *gb,
+                                                             const char *project,
+                                                             const char *source_rel,
+                                                             const char *callee);
+
 const cbm_gbuf_node_t *cbm_pipeline_resolve_import_node(const cbm_pipeline_ctx_t *ctx,
                                                         const char *source_rel,
                                                         const char *source_file_qn,

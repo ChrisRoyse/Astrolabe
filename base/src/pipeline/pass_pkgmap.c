@@ -4171,6 +4171,62 @@ const cbm_gbuf_node_t *cbm_pipeline_resolve_import_node(const cbm_pipeline_ctx_t
                                      true, language, scala_index);
 }
 
+const cbm_gbuf_node_t *cbm_pipeline_zig_inline_import_target(const cbm_gbuf_t *gb,
+                                                             const char *project,
+                                                             const char *source_rel,
+                                                             const char *callee) {
+    static const char head[] = "@import(\"";
+    if (!gb || !project || !source_rel || !callee ||
+        strncmp(callee, head, sizeof(head) - 1) != 0) {
+        return NULL;
+    }
+    const char *path = callee + sizeof(head) - 1;
+    const char *close = strstr(path, "\")");
+    if (!close || close == path || close[2] != '.' || !close[3]) {
+        return NULL;
+    }
+    char spec[PKGMAP_PATH_BUF];
+    size_t pl = (size_t)(close - path);
+    if (pl >= sizeof(spec)) {
+        return NULL;
+    }
+    memcpy(spec, path, pl);
+    spec[pl] = '\0';
+    char dir[PKGMAP_PATH_BUF];
+    int dl = snprintf(dir, sizeof(dir), "%s", source_rel);
+    if (dl < 0 || (size_t)dl >= sizeof(dir)) {
+        return NULL;
+    }
+    char *slash = strrchr(dir, '/');
+    if (slash) {
+        *slash = '\0';
+    } else {
+        dir[0] = '\0';
+    }
+    char joined[PKGMAP_PATH_BUF];
+    if (!cbm_repo_rel_join(dir, spec, joined, sizeof(joined))) {
+        return NULL;
+    }
+    char *mqn = cbm_pipeline_fqn_module(project, joined);
+    if (!mqn) {
+        return NULL;
+    }
+    size_t need = strlen(mqn) + strlen(close + 2) + SKIP_ONE;
+    char *qn = malloc(need);
+    const cbm_gbuf_node_t *hit = NULL;
+    if (qn) {
+        snprintf(qn, need, "%s%s", mqn, close + 2);
+        hit = cbm_gbuf_find_by_qn(gb, qn);
+        free(qn);
+    }
+    free(mqn);
+    if (!hit || !hit->label ||
+        (strcmp(hit->label, "Function") != 0 && strcmp(hit->label, "Method") != 0)) {
+        return NULL;
+    }
+    return hit;
+}
+
 /* PHP binding evidence is per File. The first field is canonical so its
  * completion bit can be invalidated without allocating, before a rebuild.
  * Node properties are exclusively owned heap strings; both writers run on

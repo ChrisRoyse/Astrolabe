@@ -4321,6 +4321,16 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
                                             rc->main_gbuf, target_node)) {
             continue;
         }
+        if (lang == CBM_LANG_ZIG) {
+            const cbm_gbuf_node_t *zt = cbm_pipeline_zig_inline_import_target(
+                rc->main_gbuf, rc->project_name, source_node->file_path, call->callee_name);
+            if (zt) {
+                target_node = zt;
+                res.qualified_name = zt->qualified_name;
+                res.strategy = "import_map";
+                res.confidence = 0.95; /* CONF_IMPORT_MAP, registry.c */
+            }
+        }
         const cbm_gbuf_node_t *own =
             cbm_pipeline_own_class_method(lang, rc->registry, rc->main_gbuf, call->callee_name,
                                           res.strategy, source_node, target_node);

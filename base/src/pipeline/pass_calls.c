@@ -1510,6 +1510,16 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
                                         target_node)) {
         return 0;
     }
+    if (lang == CBM_LANG_ZIG) {
+        const cbm_gbuf_node_t *zt = cbm_pipeline_zig_inline_import_target(
+            ctx->gbuf, ctx->project_name, source_node->file_path, call->callee_name);
+        if (zt) {
+            target_node = zt;
+            res.qualified_name = zt->qualified_name;
+            res.strategy = "import_map";
+            res.confidence = 0.95; /* CONF_IMPORT_MAP, registry.c */
+        }
+    }
     const cbm_gbuf_node_t *own = cbm_pipeline_own_class_method(
         lang, ctx->registry, ctx->gbuf, call->callee_name, res.strategy, source_node, target_node);
     if (own) {
