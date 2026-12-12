@@ -264,6 +264,8 @@ pub fn call(args: &Value) -> Res<String> {
             }
         }
     }
+    // Tests that reach the change or a caller of it, not a file that covers its file.
+    let reaching = tests.len();
     let mut file_node = p.con.prepare_cached("select id from nodes where project = ?1 and file_path = ?2 and label = 'File' limit 1").map_err(|e| sql("find file node", e))?;
     for f in &files {
         let id: Option<i64> = file_node.query_map(params![p.name, f], |r| r.get(0)).map_err(|e| sql("find file node", e))?.filter_map(Result::ok).next();
@@ -299,12 +301,14 @@ pub fn call(args: &Value) -> Res<String> {
     // it): what was looked at, and whether the recorded calls go further up than the callers above.
     if tests.is_empty() && found_any {
         body.push_str("tests to run\n");
-        body.push_str(&super::reach::tests_further(p, &through, &[])?);
+        body.push_str(&super::reach::tests_further(p, &through, &[], false)?);
     }
     let near = tests.clone();
     section("tests to run", tests, &mut body, &mut items, cap / 3);
     if !near.is_empty() {
-        body.push_str(&super::reach::tests_further(p, &through, &near)?);
+        // Only files covering a changed file: the walk up is said in full.
+        let near: &[String] = if reaching == 0 { &[] } else { &near };
+        body.push_str(&super::reach::tests_further(p, &through, near, reaching == 0)?);
     }
 
     if soft {

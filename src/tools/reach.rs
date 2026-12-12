@@ -115,11 +115,14 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
 /// dispatch the index does not link. Otherwise the answer says which test files the walk reaches,
 /// or that it reaches none, where every chain ends, and whether any test-like text file lies
 /// outside the index. `callers`: id, name and file of each direct product caller.
-pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[String]) -> Res<String> {
+/// `covered`: a test file covers a changed file, though no test reaches the change itself; the
+/// walk is then said in full, as when nothing was found (#1185 smoke1: a coverage line hid the
+/// tests two steps up, and the agent spent 30 calls finding them).
+pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[String], covered: bool) -> Res<String> {
     let mut seen: HashSet<i64> = callers.iter().map(|c| c.0).collect();
     let mut queue: VecDeque<(i64, usize, String, String)> = callers.iter().map(|c| (c.0, 1, c.1.clone(), c.2.clone())).collect();
-    // Test file: how many tests in it, and the fewest steps from the change.
-    let mut tests: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    // Test file: the tests in it on the walk, and the fewest steps from the change.
+    let mut tests: BTreeMap<String, (Vec<String>, usize)> = BTreeMap::new();
     let mut entries: BTreeMap<String, Vec<String>> = BTreeMap::new();
     // The names on the walk, as a string would write them (a Zig `@"textDocument/hover"` handler).
     let mut names: BTreeSet<String> = BTreeSet::new();
@@ -141,8 +144,8 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
                 continue;
             }
             if nb.in_tests() {
-                let t = tests.entry(nb.file.clone()).or_insert((0, d + 1));
-                t.0 += 1;
+                let t = tests.entry(nb.file.clone()).or_insert((Vec::new(), d + 1));
+                t.0.push(if nb.name == nb.file { "(top-level code)".to_string() } else { nb.name.clone() });
                 continue;
             }
             queue.push_back((nb.id, d + 1, nb.name, nb.file));
@@ -150,7 +153,7 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
     }
     // A file that writes a walked name in quotes calls it by that name; the rest reach it only
     // through a shared dispatcher, as every LSP test does through `sendRequestSync`.
-    let mut rows: Vec<(Option<String>, String, usize, usize)> = tests
+    let mut rows: Vec<(Option<String>, String, Vec<String>, usize)> = tests
         .into_iter()
         .map(|(f, (k, d))| {
             let text = std::fs::read_to_string(p.root.join(&f)).unwrap_or_default();
@@ -159,14 +162,15 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
         })
         .collect();
     rows.sort_by_key(|r| r.0.is_none());
-    let row = |(named, f, k, d): &(Option<String>, String, usize, usize)| {
+    // Each test named: they are what a change of signature makes the agent edit or run.
+    let row = |(named, f, k, d): &(Option<String>, String, Vec<String>, usize)| {
         let how = named.as_ref().map(|n| format!(" · writes \"{n}\"")).unwrap_or_default();
-        format!("    {f}  {}, the nearest {} from the change{how}\n", many(*k, "test"), many(*d, "step"))
+        format!("    {f}  {}, the nearest {} from the change{how}: {}\n", many(k.len(), "test"), many(*d, "step"), k.join(" "))
     };
     let mut out = String::new();
     if !near.is_empty() {
         // A file already listed one step up is not said again (a Zig `test "indexToPosition"`).
-        let named: Vec<&(Option<String>, String, usize, usize)> = rows.iter().filter(|r| r.0.is_some() && !near.iter().any(|l| l.contains(&format!(" {}:", r.1)))).collect();
+        let named: Vec<&(Option<String>, String, Vec<String>, usize)> = rows.iter().filter(|r| r.0.is_some() && !near.iter().any(|l| l.contains(&format!(" {}:", r.1)))).collect();
         if !named.is_empty() {
             out.push_str(&format!("  further up, called by name: {} write a name on the walk from its callers as a string, a dispatch the index does not link\n", many(named.len(), "test file")));
             out.extend(named.into_iter().map(row));
@@ -174,11 +178,12 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
         return Ok(out);
     }
     let n = callers.len();
+    let verbs = if covered { "calls or tests" } else { "calls, tests or covers" };
     if n == 0 {
         out.push_str("  none found: no test in the index calls, tests or covers the change, and no caller of it is recorded\n");
     } else if rows.is_empty() {
         out.push_str(&format!(
-            "  none found: no test in the index calls, tests or covers the change, its {} above, or anything above them: the walk over every recorded call (name-matched ones too) took {}, up to {} from the change; its chains end at these entry points (no recorded caller of their own):\n",
+            "  none found: no test in the index {verbs} the change, its {} above, or anything above them: the walk over every recorded call (name-matched ones too) took {}, up to {} from the change; its chains end at these entry points (no recorded caller of their own):\n",
             many(n, "caller"),
             many(seen.len(), "caller"),
             many(deepest, "step")
@@ -188,7 +193,7 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
         }
     } else {
         out.push_str(&format!(
-            "  none calls, tests or covers the change or its {} above; further up, the walk over every recorded call (name-matched ones too, so these are leads) reaches tests in {}; a file that writes a name on the walk as a string calls it by that name (a dispatch the index does not link), and comes first; each with its chain: trace direction=up guess=true from the change\n",
+            "  none {verbs} the change or its {} above; further up, the walk over every recorded call (name-matched ones too, so these are leads) reaches tests in {}; a file that writes a name on the walk as a string calls it by that name (a dispatch the index does not link), and comes first; each with its chain: trace direction=up guess=true from the change\n",
             many(n, "caller"),
             many(rows.len(), "file")
         ));
