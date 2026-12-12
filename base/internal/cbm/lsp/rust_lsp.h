@@ -320,6 +320,7 @@ typedef struct {
     const char *return_types;     /* "|"-separated return type texts          */
     const char *embedded_types;   /* "|"-separated embedded type QNs          */
     const char *field_defs;       /* "|"-separated "name:type" pairs          */
+    const char *type_scope;       /* declared-type identities (CBMLSPDef)     */
     const char *method_names_str; /* "|"-separated method names for traits   */
     const char **signature_param_types; /* borrowed ordered parameter texts    */
     int signature_param_count;          /* positional entries; "?" is unknown */

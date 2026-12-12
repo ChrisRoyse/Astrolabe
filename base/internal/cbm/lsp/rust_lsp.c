@@ -1005,6 +1005,25 @@ const CBMType *rust_parse_type_node(RustLSPContext *ctx, TSNode node) {
  * area that tree-sitter would produce in `rust_parse_type_node` but
  * without a parser. This is the same trade-off `cbm_rust_parse_return_type_text`
  * makes for Go. */
+/* The declared-type identities of the def whose type texts are being parsed
+ * (CBMRustLSPDef.type_scope, resolved in the writing file's scope through its
+ * `use` lines), or NULL: a name it answers is that type, not `<module>.<name>`. */
+static _Thread_local const cbm_type_scope_index_t *g_rust_type_scope;
+/* While the cross registry is built: its project types by QN, so a name the
+ * defining module declares (serde_derive's own `enum Default`) is that type
+ * and not the prelude's. NULL elsewhere. */
+static _Thread_local const CBMIdxMemo *g_rust_parse_types;
+
+/* `<module_qn>.<name>` when the module declares a type of that name (only
+ * known while the cross registry is built), else NULL. */
+static const char *rust_own_module_type(CBMArena *arena, const char *module_qn, const char *name) {
+    if (!g_rust_parse_types || !module_qn || !name || !name[0]) {
+        return NULL;
+    }
+    const char *qn = cbm_arena_sprintf(arena, "%s.%s", module_qn, name);
+    return qn && cbm_idxmemo_get(g_rust_parse_types, qn) >= 0 ? qn : NULL;
+}
+
 static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *text,
                                                   const char *module_qn, const char **type_params) {
     if (!text || !text[0]) {
@@ -1196,7 +1215,20 @@ static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *t
                     start = q + 1;
                 }
             }
-            const char *head_qn = head;
+            /* The head as the writing file's scope names it, else the
+             * prelude's (`Option` is core.option.Option, as the AST path
+             * reads it), else as written. */
+            const char *head_qn =
+                g_rust_type_scope ? cbm_type_scope_find(g_rust_type_scope, head, strlen(head)) : NULL;
+            if (!head_qn) {
+                head_qn = rust_own_module_type(arena, module_qn, head);
+            }
+            if (!head_qn) {
+                head_qn = rust_lookup_prelude(head);
+            }
+            if (!head_qn) {
+                head_qn = head;
+            }
             if (is_rust_primitive(head)) {
                 /* Primitives don't take generics in practice except for str ref — pass through. */
                 return cbm_type_builtin(arena, head);
@@ -1220,6 +1252,18 @@ static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *t
     /* Self -> module-qualified placeholder caller will substitute. */
     if (strcmp(text, "Self") == 0) {
         return cbm_type_named(arena, "Self");
+    }
+    /* A name or path the writing file's imports bind (or a path through an
+     * imported module): its one project type. */
+    const char *scoped = g_rust_type_scope ? cbm_type_scope_find(g_rust_type_scope, text, strlen(text))
+                                           : NULL;
+    if (scoped) {
+        return cbm_type_named(arena, scoped);
+    }
+    const char *prelude =
+        rust_own_module_type(arena, module_qn, text) ? NULL : rust_lookup_prelude(text);
+    if (prelude) {
+        return cbm_type_named(arena, prelude);
     }
     /* Has `::` → absolute path; treat dotted paths as already-qualified
      * QNs (cross-file callers pass module-qualified text directly). */
@@ -6646,6 +6690,11 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
         }
     }
 
+    /* The project's declared types alone (no seed, no receiver stub such as
+     * the `<module>.String` an `impl From<X> for String` leaves): what the
+     * text parser lets shadow a prelude name. */
+    CBMIdxMemo declared_idx = {0};
+
     /* Register all type declarations before resolving raw impl-trait names.
      * This makes provenance independent of source/file ordering. */
     for (int i = 0; i < def_count; i++) {
@@ -6664,6 +6713,55 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
         cbm_registry_add_type(reg, rt);
         cbm_idxmemo_put_if_absent(&type_idx, &build_scratch, rt.qualified_name,
                                   reg->type_count - 1);
+        cbm_idxmemo_put_if_absent(&declared_idx, &build_scratch, rt.qualified_name,
+                                  reg->type_count - 1);
+    }
+
+    /* Then each struct's fields, folded by the cross pass as
+     * "name:type|name:type" (pxc_fold_fields), once every project type is
+     * registered (a field may name a type its module declares later), each
+     * type read in the declaring file's scope: without them a field read on a
+     * type of another file (`unit.kind`) had no type. */
+    g_rust_parse_types = &declared_idx;
+    for (int i = 0; i < def_count; i++) {
+        CBMRustLSPDef *d = &defs[i];
+        if (!d->qualified_name || !d->label || !cbm_label_is_type_like(d->label)) {
+            continue;
+        }
+        int ti = d->field_defs && d->field_defs[0] ? cbm_idxmemo_get(&type_idx, d->qualified_name)
+                                                   : -1;
+        if (ti >= 0) {
+            int nf = 1;
+            for (const char *p = d->field_defs; *p; p++) {
+                nf += *p == '|';
+            }
+            const char **names =
+                (const char **)cbm_arena_alloc(arena, (size_t)(nf + 1) * sizeof(char *));
+            const CBMType **types =
+                (const CBMType **)cbm_arena_alloc(arena, (size_t)(nf + 1) * sizeof(CBMType *));
+            char *buf = cbm_arena_strdup(&build_scratch, d->field_defs);
+            const char *fmod = d->def_module_qn ? d->def_module_qn : module_qn;
+            g_rust_type_scope = cbm_type_scope_index(&build_scratch, d->type_scope);
+            int k = 0;
+            for (char *save = NULL, *tok = buf ? strtok_r(buf, "|", &save) : NULL;
+                 tok && names && types && k < nf; tok = strtok_r(NULL, "|", &save)) {
+                char *colon = strchr(tok, ':');
+                if (!colon || colon == tok || !colon[1]) {
+                    continue;
+                }
+                *colon = '\0';
+                names[k] = cbm_arena_strdup(arena, tok);
+                types[k] = parse_type_text_with_params(arena, colon + 1, fmod, NULL);
+                k++;
+            }
+            g_rust_type_scope = NULL;
+            if (names && types && k > 0) {
+                names[k] = NULL;
+                types[k] = NULL;
+                reg->types[ti].field_names = names;
+                reg->types[ti].field_types = types;
+            }
+        }
     }
 
     RustTraitNameIndex trait_names;
@@ -6720,7 +6818,8 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
                     rust_canonical_impl_trait(&build_scratch, &trait_names, d->trait_qn, def_mod);
             }
 
-            /* Build sig from return_types text. */
+            /* Build sig from return_types text, in the writing file's scope. */
+            g_rust_type_scope = cbm_type_scope_index(&build_scratch, d->type_scope);
             const CBMType **ret_types = NULL;
             if (d->return_types && d->return_types[0]) {
                 int count = 1;
@@ -6755,6 +6854,7 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
                 arena, d->signature_param_types, d->signature_param_count,
                 rust_signature_param_type_adapter, &parser_ctx);
             rf.signature = cbm_type_func(arena, NULL, param_types, ret_types);
+            g_rust_type_scope = NULL;
 
             if (strcmp(d->label, "Method") == 0 && d->receiver_type && d->receiver_type[0]) {
                 rf.receiver_type = cbm_arena_strdup(arena, d->receiver_type);
@@ -6787,6 +6887,7 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
         }
     }
 
+    g_rust_parse_types = NULL; /* type_idx dies with build_scratch */
     cbm_arena_destroy(&build_scratch);
 
     /* Finalise the cross-file registry now that all defs are added. */
@@ -6861,6 +6962,7 @@ CBMTypeRegistry *cbm_rust_build_cross_registry(CBMArena *arena, CBMLSPDef *defs,
             rdefs[n].return_types = defs[i].return_types;
             rdefs[n].embedded_types = defs[i].embedded_types;
             rdefs[n].field_defs = defs[i].field_defs;
+            rdefs[n].type_scope = defs[i].type_scope;
             rdefs[n].method_names_str = defs[i].method_names_str;
             rdefs[n].signature_param_types = defs[i].signature_param_types;
             rdefs[n].signature_param_count = defs[i].signature_param_count;

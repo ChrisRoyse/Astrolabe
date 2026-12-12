@@ -31,6 +31,10 @@ static const char *const py_labels[] = {"Class", "Interface", "Protocol", "Type"
 /* Java: what cbm_java_register_lsp_defs registers as a type. */
 static const char *const java_labels[] = {"Class", "Interface", "Enum", "Type", NULL};
 
+/* Rust: what the Rust registrars register as a type (a trait is an
+ * "Interface", a type alias a "Type"). */
+static const char *const rust_labels[] = {"Struct", "Enum", "Interface", "Type", NULL};
+
 /* One row per language whose engine reads identities. A row states every
  * field; a further language plugs in by appending its row. */
 static const cbm_type_scope_lang_t type_scope_langs[] = {
@@ -85,6 +89,25 @@ static const cbm_type_scope_lang_t type_scope_langs[] = {
      .param_types = true,
      .field_types = true,
      .embedded_types = true},
+    /* Rust: `use a::b::T;` binds T itself (its IMPORTS edge names the type),
+     * `use a::b;` binds the module b, so `b::T` resolves through it. The
+     * engine qualifies a bare name against the defining module itself. */
+    {.lang = CBM_LANG_RUST,
+     .scope_source = CBM_TYPE_SCOPE_MODULE_IMPORTS,
+     .quoted_names = false,
+     .colon_paths = true,
+     .lifetimes = true,
+     .labels = rust_labels,
+     .engine_qualifies_own_module = true,
+     .imports_bind_modules = false,
+     .lexical_scopes = false,
+     .open_imports = false, /* a glob `use m::*;` binds no spelling */
+     .implicit_external = NULL,
+     .nested_types = false,
+     .return_types = true,
+     .param_types = true,
+     .field_types = true,
+     .embedded_types = false /* impl relations carry their own spelling */},
 };
 
 const cbm_type_scope_lang_t *cbm_type_scope_lang(CBMLanguage lang) {
@@ -937,6 +960,13 @@ static void type_scope_names(const cbm_type_scope_lang_t *lang, const char *text
     size_t i = 0;
     while (i < n) {
         unsigned char c = (unsigned char)text[i];
+        if (c == '\'' && lang->lifetimes) {
+            i++; /* a lifetime: its name is no type */
+            while (i < n && type_scope_ident_char((unsigned char)text[i])) {
+                i++;
+            }
+            continue;
+        }
         if ((c == '"' || c == '\'' || c == '`') && !lang->quoted_names) {
             size_t close = i + 1;
             while (close < n && text[close] != (char)c) {

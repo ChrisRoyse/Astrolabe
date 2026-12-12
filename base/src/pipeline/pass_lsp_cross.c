@@ -3203,6 +3203,7 @@ static CBMRustLSPDef *pxc_lspdefs_to_rust(CBMArena *arena, const CBMLSPDef *defs
         out[n].return_types = defs[i].return_types;
         out[n].embedded_types = defs[i].embedded_types;
         out[n].field_defs = defs[i].field_defs;
+        out[n].type_scope = defs[i].type_scope;
         out[n].method_names_str = defs[i].method_names_str;
         out[n].signature_param_types = defs[i].signature_param_types;
         out[n].signature_param_count = defs[i].signature_param_count;
@@ -3886,7 +3887,10 @@ static const pxc_engine_t pxc_engines[] = {
      .registry_lazy = true,
      .run_with_registry = pxc_rust_run_registry,
      .run_one = pxc_rust_run_defs,
-     .unfiltered_defs = true},
+     .unfiltered_defs = true,
+     .wants_identities = true,
+     .field_source = PXC_FIELDS_DEFS,
+     .field_owner_label = "Struct"},
 };
 
 enum { PXC_ENGINE_COUNT = (int)(sizeof(pxc_engines) / sizeof(pxc_engines[0])) };

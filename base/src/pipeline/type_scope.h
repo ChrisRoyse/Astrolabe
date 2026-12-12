@@ -79,6 +79,8 @@ typedef struct {
     /* `::` joins the parts of a qualified name as `.` does (Rust, C++, Ruby
      * `a::B`): the spelling stays as written, its QN joins with `.`. */
     bool colon_paths;
+    /* `'` starts a lifetime (`&'a T`, `Foo<'a>`), not a quoted run (Rust). */
+    bool lifetimes;
     /* Labels of the definitions an identity may name: the type kinds the
      * engine registers and can look members up on. NULL-terminated. */
     const char *const *labels;
