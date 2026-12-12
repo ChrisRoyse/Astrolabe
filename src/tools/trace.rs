@@ -50,6 +50,8 @@ struct Step {
     depth: u32,
     /// Where the call is: the file and line of the call site (in the caller), when recorded.
     site: Option<(String, i64)>,
+    /// Test code (marked a test, or in a test file).
+    test: bool,
 }
 
 fn one(ctx: &Ctx, reference: &str, args: &Value, cap: usize, budget: usize) -> Res<Result<(Box<Atom>, atom::Choice), String>> {
@@ -154,7 +156,8 @@ pub fn call(args: &Value) -> Res<String> {
             // The call site is in the caller: the neighbour going up, the atom expanded going down.
             let caller_file = if !down { nb.file.clone() } else if id == start.id { start.file.clone() } else { seen.get(&id).map(|s| s.file.clone()).unwrap_or_default() };
             let site = nb.at.map(|l| (caller_file, l));
-            seen.insert(nb.id, Step { parent: id, name: nb.name, file: nb.file, line: nb.start, firm: nb.firm, depth: d + 1, site });
+            let test = nb.in_tests();
+            seen.insert(nb.id, Step { parent: id, name: nb.name, file: nb.file, line: nb.start, firm: nb.firm, depth: d + 1, site, test });
             order.push(nb.id);
             if goal.as_ref().map(|g| g.id == nb.id).unwrap_or(false) {
                 found = true;
@@ -235,10 +238,41 @@ pub fn call(args: &Value) -> Res<String> {
     for k in kids.values_mut() {
         k.sort_by_key(|id| seen[id].site.as_ref().map(|s| s.1).unwrap_or(i64::MAX));
     }
-    let mut stack: Vec<i64> = kids.get(&start.id).cloned().unwrap_or_default();
-    stack.reverse();
+    // Test callers that reach nothing further are named on one line per file and arrow, after
+    // the code that calls it: each keeps its name, line and id; the call text is left out
+    // (#1185 p5r7: 150 of the 195 lines of ripgrep's `quit_byte` trace were such tests).
+    let push = |stack: &mut Vec<Vec<i64>>, k: &[i64]| {
+        let leaf = |id: &i64| seen[id].test && !kids.contains_key(id);
+        let mut groups: Vec<Vec<i64>> = Vec::new();
+        for id in k.iter().filter(|id| leaf(id)) {
+            let s = &seen[id];
+            match groups.iter_mut().find(|g| seen[&g[0]].file == s.file && seen[&g[0]].firm == s.firm) {
+                Some(g) => g.push(*id),
+                None => groups.push(vec![*id]),
+            }
+        }
+        let (many, few): (Vec<_>, Vec<_>) = groups.into_iter().partition(|g| g.len() > 2);
+        stack.extend(many.into_iter().rev());
+        let lone: Vec<i64> = few.into_iter().flatten().collect();
+        stack.extend(k.iter().filter(|id| !leaf(id) || lone.contains(id)).rev().map(|id| vec![*id]));
+    };
+    let mut stack: Vec<Vec<i64>> = Vec::new();
+    push(&mut stack, kids.get(&start.id).map(Vec::as_slice).unwrap_or(&[]));
     let (mut shown, total) = (0usize, order.len());
-    while let Some(id) = stack.pop() {
+    while let Some(entry) = stack.pop() {
+        if entry.len() > 1 {
+            let s = &seen[&entry[0]];
+            let names: Vec<String> = entry.iter().map(|id| format!("{} :{} {}", seen[id].name, seen[id].line, rid(*id))).collect();
+            let l = format!("{}{} {} tests in {}: {}\n", "  ".repeat(s.depth as usize), arrow(s.firm), entry.len(), s.file, names.join(" · "));
+            if body.len() + l.len() > cap {
+                break;
+            }
+            any_soft |= !s.firm;
+            body.push_str(&l);
+            shown += entry.len();
+            continue;
+        }
+        let id = entry[0];
         let s = &seen[&id];
         let l = hop(id, s, s.depth as usize);
         if body.len() + l.len() > cap {
@@ -248,7 +282,7 @@ pub fn call(args: &Value) -> Res<String> {
         body.push_str(&l);
         shown += 1;
         if let Some(k) = kids.get(&id) {
-            stack.extend(k.iter().rev());
+            push(&mut stack, k);
         }
     }
     let mut unlinked = false;
