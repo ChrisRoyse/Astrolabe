@@ -44,6 +44,7 @@
 #include "foundation/compat_fs.h"
 #include "foundation/compat.h" /* CBM_TLS */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -1799,6 +1800,78 @@ static void pxc_fold_fields(CBMArena *arena, const CBMFileResult *fr, CBMLSPDef 
  * file's own import rows (pxc_engine_t), and with its own package open. */
 static bool pxc_scope_rows(CBMLanguage lang, bool *own_package);
 
+/* True when `text` writes `name` as a whole identifier, not after `::` or
+ * `.` (a path's own segment) and not as a prefix of a longer name. */
+static bool pxc_text_names(const char *text, const char *name, size_t n) {
+    for (const char *p = text; p && (p = strstr(p, name)) != NULL; p += n) {
+        bool start = p == text || !(isalnum((unsigned char)p[-1]) || p[-1] == '_' ||
+                                    p[-1] == ':' || p[-1] == '.');
+        bool end = !(isalnum((unsigned char)p[n]) || p[n] == '_');
+        if (start && end) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Rust: a name the file's `use` binds from std, core or alloc (`use
+ * std::path::PathBuf;`, `use std::sync::MutexGuard;`) is that std type, and
+ * not `<module>.<name>`: its identity is added beside the project ones
+ * (type_scope.h's form, "spelling=QN"), for the names the def's type texts
+ * write. The import map holds IMPORTS edges, which name project targets only,
+ * so the step above never sees these. */
+static void pxc_rust_std_identities(CBMArena *arena, const CBMFileResult *fr, CBMLSPDef *d) {
+    if (!fr || !d) {
+        return;
+    }
+    char buf[CBM_SZ_2K];
+    size_t len = 0;
+    buf[0] = '\0';
+    for (int i = 0; i < fr->imports.count; i++) {
+        const CBMImport *imp = &fr->imports.items[i];
+        const char *path = imp->module_path;
+        const char *local = imp->local_name;
+        if (!path || !local || !local[0] ||
+            !(strncmp(path, "std::", 5) == 0 || strncmp(path, "core::", 6) == 0 ||
+              strncmp(path, "alloc::", 7) == 0) ||
+            strchr(path, '*') || strchr(path, '{')) {
+            continue;
+        }
+        size_t n = strlen(local);
+        bool used = (d->return_types && pxc_text_names(d->return_types, local, n)) ||
+                    (d->field_defs && pxc_text_names(d->field_defs, local, n));
+        for (int k = 0; !used && d->signature_param_types && k < d->signature_param_count; k++) {
+            used = d->signature_param_types[k] &&
+                   pxc_text_names(d->signature_param_types[k], local, n);
+        }
+        if (!used || (d->type_scope && pxc_text_names(d->type_scope, local, n))) {
+            continue; /* not written, or already a project identity */
+        }
+        char qn[CBM_SZ_512];
+        size_t q = 0;
+        for (const char *c = path; *c && q + 1 < sizeof(qn); c++) {
+            if (c[0] == ':' && c[1] == ':') {
+                qn[q++] = '.';
+                c++;
+            } else {
+                qn[q++] = *c;
+            }
+        }
+        qn[q] = '\0'; /* `use std::x::Y as Z;`: the spelling Z, the QN keeps Y */
+        int w = snprintf(buf + len, sizeof(buf) - len, "%s%s=%s", len ? "|" : "", local, qn);
+        if (w < 0 || (size_t)w >= sizeof(buf) - len) {
+            break;
+        }
+        len += (size_t)w;
+    }
+    if (len == 0) {
+        return;
+    }
+    d->type_scope = d->type_scope && d->type_scope[0]
+                        ? cbm_arena_sprintf(arena, "%s|%s", d->type_scope, buf)
+                        : cbm_arena_strdup(arena, buf);
+}
+
 /* One file's declared-type scope (type_scope.h): the project registry, the
  * file's module and LSP import map (from its own import rows over the run's
  * package table for a row with scope_imports_from_rows, in `scratch`), and
@@ -2469,6 +2542,9 @@ CBMLSPDef *cbm_pxc_collect_all_defs_ex(const cbm_pipeline_ctx_t *ctx, CBMArena *
                 cbm_type_scope_attach(ts_file, arena, &defs[di]);
             }
             cbm_type_scope_file_end(ts_file);
+            for (int di = file_start; files[fi].language == CBM_LANG_RUST && di < idx; di++) {
+                pxc_rust_std_identities(arena, fr, &defs[di]);
+            }
             cbm_arena_destroy(&scope_scratch);
         }
         /* JVM defs take the namespace form their registries key (the fold

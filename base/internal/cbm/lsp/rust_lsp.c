@@ -661,9 +661,135 @@ static const char *rust_registered_relative_path(RustLSPContext *ctx, const char
  *
  * The returned string is arena-owned; in case (6) we return the input
  * with `::` already converted to `.`. */
+/* `self::`, `super::` or `crate::` + rest, as the QN of a type or function
+ * the registry holds, or NULL. Graph QNs follow files: a directory module's
+ * items live under `<dir>.mod`, the crate root's under `<src>.lib` (or
+ * `.main`), and an inline `mod m { .. }`'s items under the file's own QN
+ * (`self::content::Visitor` in de.rs is `<de>.Visitor`). Each candidate is
+ * checked; none found leaves the caller's approximation. */
+/* `exists(ud, qn)`: whether qn names a type or function the caller knows. */
+typedef bool (*rust_qn_exists_fn)(const void *ud, const char *qn);
+
+static const char *rust_relative_qn_in(CBMArena *arena, const char *module_qn, const char *path,
+                                       rust_qn_exists_fn exists, const void *ud);
+
+static bool rust_registry_has(const void *ud, const char *qn) {
+    const CBMTypeRegistry *reg = (const CBMTypeRegistry *)ud;
+    return cbm_registry_lookup_type(reg, qn) || cbm_registry_lookup_func(reg, qn);
+}
+
+static bool rust_memo_has(const void *ud, const char *qn) {
+    return cbm_idxmemo_get((const CBMIdxMemo *)ud, qn) >= 0;
+}
+
+static const char *rust_relative_path_qn(RustLSPContext *ctx, const char *path) {
+    if (!ctx || !ctx->module_qn || !ctx->registry || !path) {
+        return NULL;
+    }
+    return rust_relative_qn_in(ctx->arena, ctx->module_qn, path, rust_registry_has, ctx->registry);
+}
+
+static const char *rust_relative_qn_in(CBMArena *arena, const char *module_qn, const char *path,
+                                       rust_qn_exists_fn exists, const void *ud) {
+    if (!arena || !module_qn || !path || !exists) {
+        return NULL;
+    }
+    const char *rest = NULL;
+    int kind = 0; /* 1 self, 2 super, 3 crate */
+    if (strncmp(path, "self::", 6) == 0) {
+        kind = 1, rest = path + 6;
+    } else if (strncmp(path, "super::", 7) == 0) {
+        kind = 2, rest = path + 7;
+    } else if (strncmp(path, "crate::", 7) == 0) {
+        kind = 3, rest = path + 7;
+    }
+    if (!kind || !rest[0] || strstr(rest, "super::")) {
+        return NULL;
+    }
+    const char *m = module_qn;
+    size_t ml = strlen(m);
+    /* The module's directory form: `a.b.mod` / `a.b.lib` / `a.b.main` -> `a.b`. */
+    size_t dl = ml;
+    static const char *const file_mods[] = {".mod", ".lib", ".main", NULL};
+    for (const char *const *f = file_mods; *f; f++) {
+        size_t fl = strlen(*f);
+        if (ml > fl && strcmp(m + ml - fl, *f) == 0) {
+            dl = ml - fl;
+            break;
+        }
+    }
+    const char *bases[4] = {NULL, NULL, NULL, NULL};
+    if (kind == 1) {
+        bases[0] = m;
+    } else if (kind == 2) {
+        const char *dot = NULL;
+        for (size_t i = 0; i < dl; i++) {
+            if (m[i] == '.') {
+                dot = m + i;
+            }
+        }
+        if (!dot) {
+            return NULL;
+        }
+        if (dl == ml) {
+            /* a file module `a/b.rs`: its parent is `a` (a.rs, a/mod.rs, lib.rs) */
+            char *par = cbm_arena_strndup(arena, m, (size_t)(dot - m));
+            bases[0] = par;
+            bases[1] = cbm_arena_sprintf(arena, "%s.mod", par);
+            bases[2] = cbm_arena_sprintf(arena, "%s.lib", par);
+            bases[3] = cbm_arena_sprintf(arena, "%s.main", par);
+        } else {
+            /* `a/b/mod.rs`: its parent is `a` */
+            char *par = cbm_arena_strndup(arena, m, (size_t)(dot - m));
+            bases[0] = par;
+            bases[1] = cbm_arena_sprintf(arena, "%s.mod", par);
+            bases[2] = cbm_arena_sprintf(arena, "%s.lib", par);
+            bases[3] = cbm_arena_sprintf(arena, "%s.main", par);
+        }
+    } else {
+        const char *src = NULL;
+        for (const char *q = strstr(m, ".src"); q; q = strstr(q + 1, ".src")) {
+            if (q[4] == '.' || q[4] == '\0') {
+                src = q + 4;
+            }
+        }
+        if (!src) {
+            return NULL;
+        }
+        char *root = cbm_arena_strndup(arena, m, (size_t)(src - m));
+        bases[0] = cbm_arena_sprintf(arena, "%s.lib", root);
+        bases[1] = cbm_arena_sprintf(arena, "%s.main", root);
+        bases[2] = root;
+    }
+    const char *dotted = convert_path_to_qn(arena, rest);
+    const char *last = strrchr(dotted, '.');
+    char *with_mod = NULL; /* a.b.X -> a.b.mod.X: the last module a directory */
+    if (last) {
+        with_mod = cbm_arena_sprintf(arena, "%.*s.mod%s", (int)(last - dotted), dotted, last);
+    }
+    for (int b = 0; b < 4 && bases[b]; b++) {
+        const char *cands[3] = {
+            cbm_arena_sprintf(arena, "%s.%s", bases[b], dotted),
+            with_mod ? cbm_arena_sprintf(arena, "%s.%s", bases[b], with_mod) : NULL,
+            last ? cbm_arena_sprintf(arena, "%s%s", bases[b], last) : NULL};
+        for (int c = 0; c < 3; c++) {
+            if (cands[c] && exists(ud, cands[c])) {
+                return cands[c];
+            }
+        }
+    }
+    return NULL;
+}
+
 static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path) {
     if (!ctx || !path || !path[0]) {
         return path;
+    }
+
+    /* A relative path that names a registered type or function. */
+    const char *relative = rust_relative_path_qn(ctx, path);
+    if (relative) {
+        return relative;
     }
 
     /* Self:: handling — we treat the receiver type's QN as the head. */
@@ -712,14 +838,16 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
     /* Find first "::" — split into head + tail. */
     const char *sep = strstr(path, "::");
     if (!sep) {
-        const char *full = rust_resolve_use(ctx, path);
-        if (full) {
-            return convert_path_to_qn(ctx->arena, full);
-        }
-        /* A type the module itself declares shadows the prelude
-         * (serde_derive's own `enum Default`). */
+        /* A type the file declares is that type: it shadows the prelude
+         * (serde_derive's own `enum Default`), and an inline module's
+         * `use super::GlobalContext;` does not rebind it. */
         if (ctx->module_qn && rust_file_declares_type(ctx, path)) {
             return cbm_arena_sprintf(ctx->arena, "%s.%s", ctx->module_qn, path);
+        }
+        const char *full = rust_resolve_use(ctx, path);
+        if (full) {
+            const char *rel = rust_relative_path_qn(ctx, full);
+            return rel ? rel : convert_path_to_qn(ctx->arena, full);
         }
         /* Prelude name (e.g. `String`, `Vec`)? */
         const char *prelude = rust_lookup_prelude(path);
@@ -738,6 +866,11 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
 
     const char *full = rust_resolve_use(ctx, head);
     if (full) {
+        const char *rel =
+            rust_relative_path_qn(ctx, cbm_arena_sprintf(ctx->arena, "%s::%s", full, tail));
+        if (rel) {
+            return rel;
+        }
         /* The use-map's full path already includes `head` as the last
          * segment; concat its parent with the rest. */
         const char *full_dotted = convert_path_to_qn(ctx->arena, full);
@@ -1287,6 +1420,16 @@ static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *t
     if (prelude) {
         return cbm_type_named(arena, prelude);
     }
+    /* `crate::a::B`, `super::B`, `self::m::B`: the declared type it names. */
+    if (g_rust_parse_types && module_qn &&
+        (strncmp(text, "crate::", 7) == 0 || strncmp(text, "super::", 7) == 0 ||
+         strncmp(text, "self::", 6) == 0)) {
+        const char *rel = rust_relative_qn_in(arena, module_qn, text, rust_memo_has,
+                                              g_rust_parse_types);
+        if (rel) {
+            return cbm_type_named(arena, rel);
+        }
+    }
     /* Has `::` → absolute path; treat dotted paths as already-qualified
      * QNs (cross-file callers pass module-qualified text directly). */
     if (strstr(text, "::")) {
@@ -1583,7 +1726,8 @@ const CBMType *rust_eval_expr_type(RustLSPContext *ctx, TSNode node) {
         /* Use-aliased symbol: resolve path then look up. */
         const char *full = rust_resolve_use(ctx, name);
         if (full) {
-            const char *qn = convert_path_to_qn(ctx->arena, full);
+            const char *rel = rust_relative_path_qn(ctx, full);
+            const char *qn = rel ? rel : convert_path_to_qn(ctx->arena, full);
             const CBMRegisteredFunc *uf = cbm_registry_lookup_func(ctx->registry, qn);
             if (uf && uf->signature) {
                 return uf->signature;
@@ -5660,8 +5804,127 @@ static void rust_collect_own_types(RustLSPContext *ctx, TSNode root) {
     }
 }
 
+/* A `use` item's tree with its whitespace removed (`use std::{\n ffi::OsStr,
+ * fs::{self, File}};` -> `std::{ffi::OsStr,fs::{self,File}}`), ` as ` kept
+ * as `@`; `pub`/`pub(crate)` and the trailing `;` dropped. */
+static const char *rust_use_compact(CBMArena *a, const char *text) {
+    const char *p = strstr(text, "use");
+    while (p && p != text && (isalnum((unsigned char)p[-1]) || p[-1] == '_')) {
+        p = strstr(p + 3, "use");
+    }
+    if (!p) {
+        return NULL;
+    }
+    p += 3;
+    size_t n = strlen(p);
+    char *out = (char *)cbm_arena_alloc(a, n + 1);
+    if (!out) {
+        return NULL;
+    }
+    size_t o = 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)p[i];
+        if (isspace(c)) {
+            size_t j = i;
+            while (j < n && isspace((unsigned char)p[j])) {
+                j++;
+            }
+            if (j + 2 < n && p[j] == 'a' && p[j + 1] == 's' && isspace((unsigned char)p[j + 2])) {
+                out[o++] = '@';
+                j += 2;
+                while (j < n && isspace((unsigned char)p[j])) {
+                    j++;
+                }
+            }
+            i = j - 1;
+            continue;
+        }
+        if (c == ';') {
+            break;
+        }
+        out[o++] = (char)c;
+    }
+    out[o] = '\0';
+    return out;
+}
+
+/* Add the bindings of one use tree `t` (len bytes) under `prefix` ("" or
+ * `a::b`): a path, `path@alias`, `prefix::{..}` (nested, comma-separated at
+ * depth 0), `self` (the prefix itself), a glob `*`. */
+static void rust_use_expand(RustLSPContext *ctx, const char *prefix, const char *t, size_t len,
+                            int depth) {
+    if (len == 0 || depth > 8) {
+        return;
+    }
+    const char *lbr = memchr(t, '{', len);
+    if (lbr && t[len - 1] == '}') {
+        size_t pl = (size_t)(lbr - t);
+        while (pl >= 2 && t[pl - 1] == ':' && t[pl - 2] == ':') {
+            pl -= 2;
+        }
+        const char *np = pl == 0 ? prefix
+                         : prefix[0] ? cbm_arena_sprintf(ctx->arena, "%s::%.*s", prefix, (int)pl, t)
+                                     : cbm_arena_strndup(ctx->arena, t, pl);
+        const char *in = lbr + 1;
+        size_t inl = (size_t)((t + len - 1) - in);
+        int d = 0;
+        size_t start = 0;
+        for (size_t i = 0; i <= inl; i++) {
+            char c = i < inl ? in[i] : ',';
+            if (c == '{') {
+                d++;
+            } else if (c == '}') {
+                d--;
+            } else if (c == ',' && d == 0) {
+                rust_use_expand(ctx, np, in + start, i - start, depth + 1);
+                start = i + 1;
+            }
+        }
+        return;
+    }
+    const char *at = memchr(t, '@', len);
+    size_t pathl = at ? (size_t)(at - t) : len;
+    char *path = cbm_arena_strndup(ctx->arena, t, pathl);
+    if (!path || !path[0]) {
+        return;
+    }
+    if (strcmp(path, "*") == 0 || (pathl >= 3 && strcmp(path + pathl - 3, "::*") == 0)) {
+        const char *mod = strcmp(path, "*") == 0
+                              ? prefix
+                              : (prefix[0] ? cbm_arena_sprintf(ctx->arena, "%s::%.*s", prefix,
+                                                               (int)(pathl - 3), path)
+                                           : cbm_arena_strndup(ctx->arena, path, pathl - 3));
+        if (mod && mod[0]) {
+            rust_lsp_add_glob(ctx, convert_path_to_qn(ctx->arena, mod));
+        }
+        return;
+    }
+    const char *full = strcmp(path, "self") == 0
+                           ? prefix
+                           : (prefix[0] ? cbm_arena_sprintf(ctx->arena, "%s::%s", prefix, path)
+                                        : path);
+    if (!full || !full[0]) {
+        return;
+    }
+    const char *alias = at ? cbm_arena_strndup(ctx->arena, at + 1, len - pathl - 1)
+                           : path_last_segment(full);
+    if (alias && alias[0] && strcmp(alias, "_") != 0) {
+        rust_lsp_add_use(ctx, alias, full);
+    }
+}
+
+static void rust_collect_uses_walk(RustLSPContext *ctx, TSNode root, bool into_mods);
+
+/* The file's own `use` rows first, then those of its inline modules (`mod
+ * tests { use super::PackageId; }`): the use map keeps a name's first row,
+ * and a nested module's import must not rebind the file's own name. */
 static void rust_collect_uses(RustLSPContext *ctx, TSNode root) {
     rust_collect_own_types(ctx, root);
+    rust_collect_uses_walk(ctx, root, false);
+    rust_collect_uses_walk(ctx, root, true);
+}
+
+static void rust_collect_uses_walk(RustLSPContext *ctx, TSNode root, bool into_mods) {
     /* Recursive walker. */
     typedef struct stack_t {
         TSNode node;
@@ -5676,89 +5939,19 @@ static void rust_collect_uses(RustLSPContext *ctx, TSNode root) {
         if (ts_node_is_null(n))
             continue;
         const char *k = ts_node_type(n);
-        if (strcmp(k, "use_declaration") == 0) {
-            char *full = rust_node_text(ctx, n);
-            if (full) {
-                if (strncmp(full, "use ", 4) == 0)
-                    full += 4;
-                size_t len = strlen(full);
-                if (len > 0 && full[len - 1] == ';')
-                    full[len - 1] = '\0';
-                /* Trim leading whitespace. */
-                while (*full == ' ')
-                    full++;
-                /* Detect glob. */
-                size_t flen = strlen(full);
-                if (flen >= 3 && strcmp(full + flen - 3, "::*") == 0) {
-                    char *mod = cbm_arena_strndup(ctx->arena, full, flen - 3);
-                    rust_lsp_add_glob(ctx, convert_path_to_qn(ctx->arena, mod));
-                } else if (flen >= 1 && full[flen - 1] == '}') {
-                    /* Brace list: prefix::{a, b as c, d}. */
-                    char *lbr = strchr(full, '{');
-                    if (lbr) {
-                        size_t prefix_len = (size_t)(lbr - full);
-                        /* Strip trailing "::" from prefix. */
-                        while (prefix_len >= 2 && full[prefix_len - 1] == ':' &&
-                               full[prefix_len - 2] == ':') {
-                            prefix_len -= 2;
-                        }
-                        char *prefix = cbm_arena_strndup(ctx->arena, full, prefix_len);
-                        char *body = cbm_arena_strdup(ctx->arena, lbr + 1);
-                        size_t blen = strlen(body);
-                        if (blen > 0 && body[blen - 1] == '}')
-                            body[blen - 1] = '\0';
-                        char *save = NULL;
-                        char *tok = strtok_r(body, ",", &save);
-                        while (tok) {
-                            while (*tok == ' ')
-                                tok++;
-                            char *eb = tok + strlen(tok) - 1;
-                            while (eb > tok && *eb == ' ')
-                                *eb-- = '\0';
-                            if (*tok == '\0') {
-                                tok = strtok_r(NULL, ",", &save);
-                                continue;
-                            }
-                            /* `Read` or `Read as R`. */
-                            char *asp = strstr(tok, " as ");
-                            char *alias = NULL;
-                            char *path_part = tok;
-                            if (asp) {
-                                *asp = '\0';
-                                alias = asp + 4;
-                                while (*alias == ' ')
-                                    alias++;
-                            } else {
-                                alias = (char *)path_last_segment(tok);
-                            }
-                            char *full_path =
-                                (strcmp(tok, "self") == 0)
-                                    ? cbm_arena_strdup(ctx->arena, prefix)
-                                    : cbm_arena_sprintf(ctx->arena, "%s::%s", prefix, path_part);
-                            rust_lsp_add_use(ctx, alias, full_path);
-                            tok = strtok_r(NULL, ",", &save);
-                        }
-                    }
-                } else {
-                    /* Single path; possibly followed by ` as X`. */
-                    char *asp = strstr(full, " as ");
-                    char *alias = NULL;
-                    char *path_part = full;
-                    if (asp) {
-                        *asp = '\0';
-                        alias = asp + 4;
-                        while (*alias == ' ')
-                            alias++;
-                    } else {
-                        alias = (char *)path_last_segment(full);
-                    }
-                    rust_lsp_add_use(ctx, alias, path_part);
-                }
+        TSNode up = ts_node_parent(n);
+        bool own_level = !ts_node_is_null(up) && strcmp(ts_node_type(up), "source_file") == 0;
+        if (strcmp(k, "use_declaration") == 0 && own_level != into_mods) {
+            char *text = rust_node_text(ctx, n);
+            const char *body = text ? rust_use_compact(ctx->arena, text) : NULL;
+            if (body) {
+                rust_use_expand(ctx, "", body, strlen(body), 0);
             }
         }
-        /* Recurse into mod_item bodies so nested uses are captured too. */
-        if (strcmp(k, "mod_item") == 0 || strcmp(k, "source_file") == 0 ||
-            strcmp(k, "declaration_list") == 0) {
+        /* Recurse into mod_item bodies so nested uses are captured too (in
+         * the second walk). */
+        if ((into_mods && (strcmp(k, "mod_item") == 0 || strcmp(k, "declaration_list") == 0)) ||
+            strcmp(k, "source_file") == 0) {
             uint32_t nc = ts_node_child_count(n);
             for (uint32_t i = 0; i < nc; i++) {
                 TSNode c = ts_node_child(n, i);
