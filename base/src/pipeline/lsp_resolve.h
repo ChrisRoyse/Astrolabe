@@ -550,6 +550,60 @@ static inline bool cbm_rust_suppress_std_receiver_guess(CBMLanguage lang, const 
     if (std_row == 2) {
         return strcmp(tgt->label, "Function") == 0 || strcmp(tgt->label, "Method") == 0;
     }
+    /* 4: a path call `Type::m` whose type the LSP resolved and whose method it
+     * did not find (derived, external, or std through a re-export:
+     * `crate.workspace.Features.default`, `clap_complete.CompletionCandidate.new`,
+     * `cargo_util.collections.HashMap.default`). The method is Type's, so a
+     * guess onto a method of a type with another name (GlobalContext.default,
+     * CliError.new) is wrong. A guess onto a `Type` of the same name, or onto
+     * a trait's method, stays. */
+    if (!std_row && strcmp(tgt->label, "Method") == 0 && call->callee_name &&
+        strstr(call->callee_name, "::")) {
+        const char *tdot = strrchr(tgt->qualified_name, '.');
+        const char *towner = NULL;
+        for (const char *q = tgt->qualified_name; tdot && q < tdot; q++) {
+            if (*q == '.') {
+                towner = q + 1;
+            }
+        }
+        size_t tol = towner ? (size_t)(tdot - towner) : 0;
+        for (int i = 0; i < rows->count && tol; i++) {
+            const CBMResolvedCall *r = &rows->items[i];
+            if (r->site_start_byte != call->site_start_byte ||
+                r->site_end_byte != call->site_end_byte || !r->strategy || !r->reason ||
+                !r->callee_qn || !r->caller_qn || strcmp(r->strategy, "lsp_unresolved") != 0 ||
+                strcmp(r->reason, "function_not_in_registry") != 0 ||
+                strcmp(r->caller_qn, call->enclosing_func_qn) != 0) {
+                continue;
+            }
+            const char *mdot = strrchr(r->callee_qn, '.');
+            const char *type = NULL;
+            for (const char *q = r->callee_qn; mdot && q < mdot; q++) {
+                if (*q == '.') {
+                    type = q + 1;
+                }
+            }
+            if (!type || !isupper((unsigned char)type[0])) {
+                continue; /* `module::f`: no type named */
+            }
+            size_t tl = (size_t)(mdot - type);
+            if (tl != tol || strncmp(type, towner, tl) != 0) {
+                /* A trait's method stays: the type implements or derives it
+                 * (`Cli::command` -> CommandFactory.command). */
+                char owner_qn[CBM_SZ_512];
+                size_t on = (size_t)(tdot - tgt->qualified_name);
+                const cbm_gbuf_node_t *owner = NULL;
+                if (on < sizeof(owner_qn)) {
+                    memcpy(owner_qn, tgt->qualified_name, on);
+                    owner_qn[on] = '\0';
+                    owner = cbm_gbuf_find_by_qn(gb, owner_qn);
+                }
+                return !(owner && owner->label &&
+                         (strcmp(owner->label, "Interface") == 0 ||
+                          strcmp(owner->label, "Trait") == 0));
+            }
+        }
+    }
     if (std_row != 1 || strcmp(tgt->label, "Method") != 0) {
         return false;
     }
