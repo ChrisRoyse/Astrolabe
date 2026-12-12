@@ -4829,8 +4829,19 @@ static void rust_resolve_call_expression_inner(RustLSPContext *ctx, TSNode node)
                                         "lsp_prelude_trait", CBM_RUST_CONF_TRAIT_AMB);
                 return;
             }
+            /* A type of a declared dependency crate (`git2.Repository`), not a
+             * workspace member: the method is that crate's. */
+            const char *reason = "method_not_found";
+            if (ctx->cargo_manifest) {
+                const CBMCargoManifest *m = (const CBMCargoManifest *)ctx->cargo_manifest;
+                const char *d = strchr(type_qn, '.');
+                char *head = d ? cbm_arena_strndup(ctx->arena, type_qn, (size_t)(d - type_qn)) : NULL;
+                if (head && cbm_cargo_is_known_dep(m, head) && !cbm_cargo_find_member(m, head)) {
+                    reason = "method_not_found_dep";
+                }
+            }
             rust_emit_unresolved_call(ctx, cbm_arena_sprintf(ctx->arena, "%s.%s", type_qn, mname),
-                                      "method_not_found");
+                                      reason);
             return;
         }
 

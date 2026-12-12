@@ -411,14 +411,16 @@ static inline bool cbm_rust_suppress_method_call_to_free_fn(CBMLanguage lang, co
  * BuildScriptOutputs.iter, `.as_ref()` on Option fields to Secret.as_ref).
  * The LSP's row at the call's exact site is the evidence. A project trait's
  * method (an extension trait on a std type) has no struct or enum parent and
- * is kept. MUST be applied in pass_calls.c and pass_parallel.c alike. */
+ * is kept. A path call the file's `use` lines resolve into std
+ * (`PathBuf::new`, `fs::write` with `use std::fs;`) names no project
+ * function at all. MUST be applied in pass_calls.c and pass_parallel.c alike. */
 static inline bool cbm_rust_suppress_std_receiver_guess(CBMLanguage lang, const CBMCall *call,
                                                         const char *strategy,
                                                         const cbm_gbuf_t *gb,
                                                         const cbm_gbuf_node_t *tgt,
                                                         const CBMResolvedCallArray *rows) {
     if (lang != CBM_LANG_RUST || !call || !call->enclosing_func_qn || !strategy || !gb || !tgt ||
-        !tgt->label || !tgt->qualified_name || !rows || strcmp(tgt->label, "Method") != 0) {
+        !tgt->label || !tgt->qualified_name || !rows) {
         return false;
     }
     if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
@@ -426,23 +428,101 @@ static inline bool cbm_rust_suppress_std_receiver_guess(CBMLanguage lang, const 
         strcmp(strategy, "same_module") != 0) {
         return false;
     }
+    if (strcmp(tgt->label, "Field") == 0) {
+        return true; /* a name never calls a struct field (`vec!` -> RcVecIter.vec) */
+    }
     if (call->site_end_byte <= call->site_start_byte) {
         return false; /* no exact site to match the LSP's row */
     }
-    bool std_receiver = false;
-    for (int i = 0; i < rows->count && !std_receiver; i++) {
+    /* 1: a method on a std-typed receiver; 2: a path the use lines resolve
+     * into std (`PathBuf::new`, `fs::write` with `use std::fs`). */
+    int std_row = 0;
+    for (int i = 0; i < rows->count && !std_row; i++) {
         const CBMResolvedCall *r = &rows->items[i];
-        std_receiver = r->site_start_byte == call->site_start_byte &&
-                       r->site_end_byte == call->site_end_byte && r->strategy && r->reason &&
-                       r->callee_qn && r->caller_qn &&
-                       strcmp(r->strategy, "lsp_unresolved") == 0 &&
-                       strcmp(r->reason, "method_not_found") == 0 &&
-                       strcmp(r->caller_qn, call->enclosing_func_qn) == 0 &&
-                       (strncmp(r->callee_qn, "core.", 5) == 0 ||
-                        strncmp(r->callee_qn, "alloc.", 6) == 0 ||
-                        strncmp(r->callee_qn, "std.", 4) == 0);
+        if (r->site_start_byte != call->site_start_byte ||
+            r->site_end_byte != call->site_end_byte || !r->strategy || !r->reason ||
+            !r->callee_qn || !r->caller_qn || strcmp(r->strategy, "lsp_unresolved") != 0 ||
+            strcmp(r->caller_qn, call->enclosing_func_qn) != 0 ||
+            !(strncmp(r->callee_qn, "core.", 5) == 0 || strncmp(r->callee_qn, "alloc.", 6) == 0 ||
+              strncmp(r->callee_qn, "std.", 4) == 0)) {
+            continue;
+        }
+        std_row = strcmp(r->reason, "method_not_found") == 0           ? 1
+                  : strcmp(r->reason, "function_not_in_registry") == 0 ? 2
+                                                                       : 0;
     }
-    if (!std_receiver) {
+    /* 3: the LSP resolved this very site by the receiver's type (a dispatch,
+     * a prelude trait, a macro) to a target other than the guess: a derived
+     * `Profile.clone` with no graph node, `vec!` (alloc.vec.vec), or a method
+     * of a dependency's type (`git2.Repository.head`). */
+    for (int i = 0; i < rows->count && !std_row; i++) {
+        const CBMResolvedCall *r = &rows->items[i];
+        if (r->site_start_byte != call->site_start_byte ||
+            r->site_end_byte != call->site_end_byte || !r->strategy || !r->callee_qn ||
+            !r->caller_qn || strcmp(r->caller_qn, call->enclosing_func_qn) != 0 ||
+            strcmp(r->callee_qn, tgt->qualified_name) == 0) {
+            continue;
+        }
+        static const char *const typed[] = {"lsp_method_dispatch", "lsp_trait_dispatch",
+                                            "lsp_deref_dispatch",  "lsp_bound_dispatch",
+                                            "lsp_prelude_trait",   "lsp_macro",
+                                            NULL};
+        for (const char *const *t = typed; *t && !std_row; t++) {
+            std_row = strcmp(r->strategy, *t) == 0 ? 3 : 0;
+        }
+        if (std_row == 3) {
+            /* the LSP's target is a std one, or a project QN (the guess's
+             * project prefix): a path through a workspace crate's name
+             * (`clap.Command`) proves nothing here */
+            const char *q = r->callee_qn;
+            const char *tq = tgt->qualified_name;
+            const char *pd = strchr(tq, '.');
+            size_t pl = pd ? (size_t)(pd - tq) : 0;
+            bool ext = strncmp(q, "core.", 5) == 0 || strncmp(q, "alloc.", 6) == 0 ||
+                       strncmp(q, "std.", 4) == 0;
+            bool proj = pl > 0 && strncmp(q, tq, pl) == 0 && q[pl] == '.';
+            if (proj && strcmp(r->strategy, "lsp_prelude_trait") == 0) {
+                /* its `T.m` is spelled even when T is no project type: the
+                 * type part must be a node (`Command` deriving Clone is) */
+                const char *qd = strrchr(q, '.');
+                char tbuf[CBM_SZ_512];
+                size_t tl = qd ? (size_t)(qd - q) : 0;
+                proj = tl > 0 && tl < sizeof(tbuf);
+                if (proj) {
+                    memcpy(tbuf, q, tl);
+                    tbuf[tl] = '\0';
+                    proj = cbm_gbuf_find_by_qn(gb, tbuf) != NULL;
+                }
+            }
+            std_row = ext || proj ? 3 : 0;
+        }
+        if (!std_row && strcmp(r->strategy, "lsp_unresolved") == 0 && r->reason &&
+            strcmp(r->reason, "method_not_found_dep") == 0) {
+            std_row = 3; /* a declared dependency crate's type (rust_lsp.c) */
+        }
+    }
+    if (std_row == 3) {
+        /* Rows that disagree are no evidence when another row at the site
+         * names the guess itself. */
+        for (int i = 0; i < rows->count; i++) {
+            const CBMResolvedCall *r = &rows->items[i];
+            if (r->site_start_byte == call->site_start_byte &&
+                r->site_end_byte == call->site_end_byte && r->callee_qn && r->strategy &&
+                strcmp(r->callee_qn, tgt->qualified_name) == 0 &&
+                (strcmp(r->strategy, "lsp_method_dispatch") == 0 ||
+                 strcmp(r->strategy, "lsp_trait_dispatch") == 0 ||
+                 strcmp(r->strategy, "lsp_deref_dispatch") == 0 ||
+                 strcmp(r->strategy, "lsp_bound_dispatch") == 0 ||
+                 strcmp(r->strategy, "lsp_direct") == 0)) {
+                return false;
+            }
+        }
+        return strcmp(tgt->label, "Function") == 0 || strcmp(tgt->label, "Method") == 0;
+    }
+    if (std_row == 2) {
+        return strcmp(tgt->label, "Function") == 0 || strcmp(tgt->label, "Method") == 0;
+    }
+    if (std_row != 1 || strcmp(tgt->label, "Method") != 0) {
         return false;
     }
     const char *dot = strrchr(tgt->qualified_name, '.');
