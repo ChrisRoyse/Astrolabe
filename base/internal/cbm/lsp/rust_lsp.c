@@ -4652,35 +4652,73 @@ static const char *rust_resolve_callable_value(RustLSPContext *ctx, TSNode value
     return matches == 1 && unique ? unique->qualified_name : NULL;
 }
 
+static void rust_emit_callable_value_reference(RustLSPContext *ctx, TSNode value) {
+    if (ts_node_is_null(value)) {
+        return;
+    }
+    const char *source_name = NULL;
+    const char *target = rust_resolve_callable_value(ctx, value, &source_name);
+    if (!target) {
+        return;
+    }
+    uint32_t start = 0;
+    uint32_t end = 0;
+    if (!rust_map_source_range(ctx, ts_node_start_byte(value), ts_node_end_byte(value), &start,
+                               &end)) {
+        return;
+    }
+    CBMResolvedCall reference = {
+        .caller_qn = ctx->enclosing_func_qn,
+        .callee_qn = target,
+        .strategy = "lsp_callable_value_reference",
+        .confidence = CBM_RUST_CONF_DIRECT,
+        .reason = source_name,
+        .kind = CBM_RESOLVED_CALL_REFERENCE,
+        .site_start_byte = start,
+        .site_end_byte = end,
+    };
+    cbm_resolvedcall_push(ctx->resolved_calls, ctx->arena, reference);
+}
+
 static void rust_resolve_callable_argument_references(RustLSPContext *ctx, TSNode arguments) {
     if (ts_node_is_null(arguments)) {
         return;
     }
     uint32_t count = ts_node_named_child_count(arguments);
     for (uint32_t i = 0; i < count; i++) {
-        TSNode value = ts_node_named_child(arguments, i);
-        const char *source_name = NULL;
-        const char *target = rust_resolve_callable_value(ctx, value, &source_name);
-        if (!target) {
-            continue;
+        rust_emit_callable_value_reference(ctx, ts_node_named_child(arguments, i));
+    }
+}
+
+/* A function named as a value where a table of handlers holds it: a match arm's
+ * value (`"yank" => yank::exec`), a tuple or array element, a struct field's
+ * value, a `let` initializer. A `::` path only: a bare name there is as often
+ * a local the arm's pattern binds (`Some(sub_type) => sub_type`). The extractor marks the same slots as reference
+ * candidates (call_reference_candidate_site in extract_usages.c): keep the two
+ * in lockstep. */
+static void rust_emit_callable_path_reference(RustLSPContext *ctx, TSNode value) {
+    if (!ts_node_is_null(value) && strcmp(ts_node_type(value), "scoped_identifier") == 0) {
+        rust_emit_callable_value_reference(ctx, value);
+    }
+}
+
+static void rust_resolve_callable_slot_references(RustLSPContext *ctx, TSNode node,
+                                                  const char *kind) {
+    if (strcmp(kind, "match_arm") == 0 || strcmp(kind, "field_initializer") == 0 ||
+        strcmp(kind, "let_declaration") == 0) {
+        rust_emit_callable_path_reference(ctx, ts_node_child_by_field_name(node, "value", 5));
+        return;
+    }
+    if (strcmp(kind, "tuple_expression") == 0 || strcmp(kind, "array_expression") == 0) {
+        TSNode length = ts_node_child_by_field_name(node, "length", 6);
+        uint32_t count = ts_node_named_child_count(node);
+        for (uint32_t i = 0; i < count; i++) {
+            TSNode value = ts_node_named_child(node, i);
+            if (!ts_node_is_null(length) && ts_node_eq(value, length)) {
+                continue;
+            }
+            rust_emit_callable_path_reference(ctx, value);
         }
-        uint32_t start = 0;
-        uint32_t end = 0;
-        if (!rust_map_source_range(ctx, ts_node_start_byte(value), ts_node_end_byte(value), &start,
-                                   &end)) {
-            continue;
-        }
-        CBMResolvedCall reference = {
-            .caller_qn = ctx->enclosing_func_qn,
-            .callee_qn = target,
-            .strategy = "lsp_callable_value_reference",
-            .confidence = CBM_RUST_CONF_DIRECT,
-            .reason = source_name,
-            .kind = CBM_RESOLVED_CALL_REFERENCE,
-            .site_start_byte = start,
-            .site_end_byte = end,
-        };
-        cbm_resolvedcall_push(ctx->resolved_calls, ctx->arena, reference);
     }
 }
 
@@ -5126,6 +5164,7 @@ static void rust_resolve_calls_in_node(RustLSPContext *ctx, TSNode node) {
         return;
     ctx->eval_step_count++;
     const char *kind = ts_node_type(node);
+    rust_resolve_callable_slot_references(ctx, node, kind);
 
     /* `let mode = if mode.is_doc() { .. } else { .. };`: the initializer (and
      * a let-else's block) is evaluated before the pattern binds, so its calls

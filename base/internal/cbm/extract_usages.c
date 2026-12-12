@@ -1860,6 +1860,23 @@ static TSNode call_reference_candidate_site(CBMExtractCtx *ctx, TSNode node, con
                    ? parent
                    : (TSNode){0};
     }
+    /* A Rust function named as a value in a handler table: a match arm's value,
+     * a tuple or array element, a struct field's value, a `let` initializer;
+     * a `::` path only (a bare name there is as often a pattern's local). In lockstep with rust_resolve_callable_slot_references (rust_lsp.c),
+     * which writes the row; with no row the site stays an ordinary usage. */
+    if (ctx->language == CBM_LANG_RUST && strcmp(kind, "scoped_identifier") == 0 &&
+        !ts_node_is_null(parent)) {
+        const char *pk = ts_node_type(parent);
+        bool value_field = parent_field && strcmp(parent_field, "value") == 0;
+        if (((strcmp(pk, "match_arm") == 0 || strcmp(pk, "field_initializer") == 0 ||
+              strcmp(pk, "let_declaration") == 0) &&
+             value_field) ||
+            strcmp(pk, "tuple_expression") == 0 ||
+            (strcmp(pk, "array_expression") == 0 &&
+             !(parent_field && strcmp(parent_field, "length") == 0))) {
+            return node;
+        }
+    }
     if (ctx->language == CBM_LANG_RUST && strcmp(kind, "scoped_identifier") == 0) {
         return is_direct_argument_value_walk(node, state) ? node : (TSNode){0};
     }
