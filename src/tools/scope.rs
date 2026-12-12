@@ -33,6 +33,11 @@ impl Scope {
         (!s.keep.is_empty() || !s.drop.is_empty()).then_some(s)
     }
 
+    /// The plain paths (no glob, not negated) that name no file or folder under `root`.
+    pub fn missing(&self, root: &std::path::Path) -> Vec<&str> {
+        self.keep.iter().filter(|e| !e.contains(['*', '?', '{', '[']) && !root.join(e.as_str()).exists()).map(String::as_str).collect()
+    }
+
     /// Paths are one choice and globs another, both to be met, as grep's path and glob are:
     /// `src/node *.ts` is the TypeScript under src/node.
     pub fn holds(&self, file: &str) -> bool {

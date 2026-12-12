@@ -338,6 +338,17 @@ pub fn call(args: &Value) -> Res<String> {
     // What an agent would grep (names, `a|b`, a string, a definition pattern): every occurrence
     // as the files hold it now, with the code around it, in one answer. Text found nowhere is
     // ranked against the index below.
+    // `in` naming no file or folder (`src/cli.rs` for src/bin/cargo/cli.rs, #1185 p5r10): said
+    // so with the files of that name, not answered as "no occurrence in it" plus the whole tree.
+    if let Some(sc) = super::scope::Scope::parse(args["in"].as_str(), &p.root) {
+        if let Some(bad) = sc.missing(&p.root).first() {
+            let leaf = bad.rsplit('/').next().unwrap_or(bad);
+            let mut st = p.con.prepare_cached("select file_path from nodes where project = ?1 and label = 'File' and (file_path = ?2 or file_path like '%/' || ?2 or file_path like '%/' || ?2 || '/%') order by length(file_path), file_path").map_err(|e| crate::fail::sql("scope", e))?;
+            let like: Vec<String> = st.query_map(rusqlite::params![&p.name, leaf], |r| r.get::<_, String>(0)).map_err(|e| crate::fail::sql("scope", e))?.filter_map(Result::ok).collect();
+            let near = if like.is_empty() { "no indexed file or folder has that name".to_string() } else { format!("named so: {}", like.join(" ")) };
+            return Err(Fail::new("bad_args", format!("`in` names `{bad}`, which is no file or folder of this project; {near}"), "pass a path from the repository root, or a glob such as `**/cli.rs`"));
+        }
+    }
     if mean.is_none() {
         if let Some(out) = super::find::answer(p, text, args, budget)? {
             return Ok(out);
