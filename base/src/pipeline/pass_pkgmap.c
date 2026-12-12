@@ -3539,6 +3539,7 @@ static rust_pick_t rust_use_pick(const cbm_pipeline_ctx_t *ctx, const char *sour
         const cbm_gbuf_node_t *cand = hits[i];
         char cand_mod[PKGMAP_PATH_BUF];
         if (!cand || !cand->qualified_name || !import_targetable_label(cand->label) ||
+            strcmp(cand->label, "Method") == 0 || /* an impl's fn is never a `use` item */
             (type_only && !cbm_label_is_type_like(cand->label)) ||
             cbm_node_props_generated(cand->properties_json) ||
             (source_file_qn && strcmp(cand->qualified_name, source_file_qn) == 0) ||
