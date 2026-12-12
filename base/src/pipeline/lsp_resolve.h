@@ -403,6 +403,64 @@ static inline bool cbm_rust_suppress_method_call_to_free_fn(CBMLanguage lang, co
     return !takes_self;
 }
 
+/* A Rust method call the LSP typed and found no method for, on a receiver whose
+ * type is a std one (`core.`, `alloc.`, `std.`: `self.files.iter()` on a
+ * Vec, `self.name.as_ref()` on an Option), bound by name to a method of a
+ * project struct or enum: that method is reached through its own type only,
+ * so the guess is wrong (cargo: `.iter()` on Vec fields went to
+ * BuildScriptOutputs.iter, `.as_ref()` on Option fields to Secret.as_ref).
+ * The LSP's row at the call's exact site is the evidence. A project trait's
+ * method (an extension trait on a std type) has no struct or enum parent and
+ * is kept. MUST be applied in pass_calls.c and pass_parallel.c alike. */
+static inline bool cbm_rust_suppress_std_receiver_guess(CBMLanguage lang, const CBMCall *call,
+                                                        const char *strategy,
+                                                        const cbm_gbuf_t *gb,
+                                                        const cbm_gbuf_node_t *tgt,
+                                                        const CBMResolvedCallArray *rows) {
+    if (lang != CBM_LANG_RUST || !call || !call->enclosing_func_qn || !strategy || !gb || !tgt ||
+        !tgt->label || !tgt->qualified_name || !rows || strcmp(tgt->label, "Method") != 0) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "fuzzy") != 0 && strcmp(strategy, "field_type_hint") != 0 &&
+        strcmp(strategy, "same_module") != 0) {
+        return false;
+    }
+    if (call->site_end_byte <= call->site_start_byte) {
+        return false; /* no exact site to match the LSP's row */
+    }
+    bool std_receiver = false;
+    for (int i = 0; i < rows->count && !std_receiver; i++) {
+        const CBMResolvedCall *r = &rows->items[i];
+        std_receiver = r->site_start_byte == call->site_start_byte &&
+                       r->site_end_byte == call->site_end_byte && r->strategy && r->reason &&
+                       r->callee_qn && r->caller_qn &&
+                       strcmp(r->strategy, "lsp_unresolved") == 0 &&
+                       strcmp(r->reason, "method_not_found") == 0 &&
+                       strcmp(r->caller_qn, call->enclosing_func_qn) == 0 &&
+                       (strncmp(r->callee_qn, "core.", 5) == 0 ||
+                        strncmp(r->callee_qn, "alloc.", 6) == 0 ||
+                        strncmp(r->callee_qn, "std.", 4) == 0);
+    }
+    if (!std_receiver) {
+        return false;
+    }
+    const char *dot = strrchr(tgt->qualified_name, '.');
+    if (!dot || dot == tgt->qualified_name) {
+        return false;
+    }
+    char parent[CBM_SZ_512];
+    size_t n = (size_t)(dot - tgt->qualified_name);
+    if (n >= sizeof(parent)) {
+        return false;
+    }
+    memcpy(parent, tgt->qualified_name, n);
+    parent[n] = '\0';
+    const cbm_gbuf_node_t *owner = cbm_gbuf_find_by_qn(gb, parent);
+    return owner && owner->label &&
+           (strcmp(owner->label, "Struct") == 0 || strcmp(owner->label, "Enum") == 0);
+}
+
 /* Kotlin `X.m(...)` bound by name to a method of a final class or object Y
  * (CBM_PROP_KOTLIN_FINAL) named other than X: no type extends Y, so its members
  * are reached through Y alone, and the guess is wrong (exposed: `Region.new {}`,
