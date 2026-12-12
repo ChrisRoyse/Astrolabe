@@ -3882,6 +3882,165 @@ static const cbm_gbuf_node_t *rust_reexport_resolve(const cbm_pipeline_ctx_t *ct
     return found;
 }
 
+/* ── Rust paths written through a workspace crate ─────────────────────
+ *
+ * `grep::printer::JSONBuilder::new()` or a parameter `&mut grep::searcher::
+ * Searcher` names an item of another workspace crate without a `use`. The
+ * type engine sees only the text and the file's import map, so it cannot
+ * follow the crate's re-exports. Each such path is resolved here as the
+ * import `use grep::printer::JSONBuilder;` would be, its longest prefix
+ * that names a type or a function by its last segment, and the binding joins the file's
+ * import map under the written path (rust_lsp.c reads keys holding `::`). */
+
+enum { RUST_PATH_MAX = 512 };
+
+static bool rust_path_bindable(const char *label) {
+    static const char *const ok[] = {"Struct", "Enum", "Class", "Interface", "Type", "Function"};
+    for (size_t i = 0; label && i < sizeof(ok) / sizeof(ok[0]); i++) {
+        if (strcmp(label, ok[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool rust_keys_have(const char **keys, int count, const char *k) {
+    for (int i = 0; i < count; i++) {
+        if (keys[i] && strcmp(keys[i], k) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, const char *rel_path,
+                          const char ***keys, const char ***vals, int count) {
+    const char *repo = cbm_pipeline_get_pkgmap_repo();
+    if (!gbuf || !project_name || !rel_path || !repo || !cbm_pipeline_get_pkgmap()) {
+        return count;
+    }
+    cbm_pipeline_ctx_t ctx = {.project_name = project_name,
+                              .repo_path = repo,
+                              .gbuf = (cbm_gbuf_t *)gbuf};
+    char abs[PKGMAP_PATH_BUF];
+    int an = snprintf(abs, sizeof(abs), "%s/%s", repo, rel_path);
+    if (an <= 0 || an >= (int)sizeof(abs)) {
+        return count;
+    }
+    int len = 0;
+    char *src = pkgmap_read_file(abs, &len);
+    if (!src) {
+        return count;
+    }
+    char *file_qn = cbm_pipeline_fqn_compute(project_name, rel_path, "__file__");
+    int start = count;
+    /* Heads already known not to be a workspace crate, or known to be one. */
+    char miss[RUST_USE_CANDS * 4][CBM_SZ_64];
+    int nmiss = 0;
+    const char *end = src + len;
+    for (const char *p = src; p < end;) {
+        if (!rust_ident_byte((unsigned char)*p) || isdigit((unsigned char)*p) ||
+            (p > src && (rust_ident_byte((unsigned char)p[-1]) || p[-1] == ':'))) {
+            p++;
+            continue;
+        }
+        /* The segments `a::b::C` from p. */
+        const char *seg_end[RUST_USE_MAX_SEGS];
+        int nseg = 0;
+        const char *q = p;
+        for (;;) {
+            while (q < end && rust_ident_byte((unsigned char)*q)) {
+                q++;
+            }
+            if (nseg < RUST_USE_MAX_SEGS) {
+                seg_end[nseg++] = q;
+            }
+            if (q + 2 < end && q[0] == ':' && q[1] == ':' && rust_ident_byte((unsigned char)q[2]) &&
+                !isdigit((unsigned char)q[2])) {
+                q += 2;
+                continue;
+            }
+            break;
+        }
+        const char *next = q;
+        size_t hl = (size_t)(seg_end[0] - p);
+        if (nseg < 2 || hl >= CBM_SZ_64 || (size_t)(seg_end[nseg - 1] - p) >= RUST_PATH_MAX) {
+            p = next;
+            continue;
+        }
+        char head[CBM_SZ_64];
+        memcpy(head, p, hl);
+        head[hl] = '\0';
+        bool skip = strcmp(head, "crate") == 0 || strcmp(head, "self") == 0 ||
+                    strcmp(head, "super") == 0 || strcmp(head, "Self") == 0;
+        for (int i = 0; i < nmiss && !skip; i++) {
+            skip = strcmp(miss[i], head) == 0;
+        }
+        char root[PKGMAP_PATH_BUF];
+        if (!skip && !rust_member_root(&ctx, head, root, sizeof(root))) {
+            if (nmiss < (int)(sizeof(miss) / sizeof(miss[0]))) {
+                snprintf(miss[nmiss++], CBM_SZ_64, "%s", head);
+            }
+            skip = true;
+        }
+        for (int k = nseg; k >= 2 && !skip; k--) {
+            char text[RUST_PATH_MAX];
+            size_t tl = (size_t)(seg_end[k - 1] - p);
+            memcpy(text, p, tl);
+            text[tl] = '\0';
+            if (rust_keys_have(*keys + start, count - start, text)) {
+                break;
+            }
+            const char *leaf = p;
+            for (int s = 0; s < k - 1; s++) {
+                leaf = seg_end[s] + 2;
+            }
+            CBMImport imp = {.local_name = leaf, .module_path = text};
+            char leafbuf[CBM_SZ_256];
+            size_t ll = (size_t)(seg_end[k - 1] - leaf);
+            if (ll >= sizeof(leafbuf)) {
+                break;
+            }
+            memcpy(leafbuf, leaf, ll);
+            leafbuf[ll] = '\0';
+            imp.local_name = leafbuf;
+            const cbm_gbuf_node_t *hit = cbm_pipeline_resolve_import_node(
+                &ctx, rel_path, file_qn, CBM_LANG_RUST, &imp, NULL, NULL);
+            /* The item the last segment names: the resolver's owner fallback
+             * answers `JSONBuilder` for `JSONBuilder::new`. */
+            if (!hit || !hit->qualified_name || !hit->name || strcmp(hit->name, leafbuf) != 0 ||
+                !rust_path_bindable(hit->label)) {
+                continue;
+            }
+            const char **nk = (const char **)realloc((void *)*keys, (size_t)(count + 1) * sizeof(char *));
+            if (!nk) {
+                break;
+            }
+            *keys = nk;
+            const char **nv = (const char **)realloc((void *)*vals, (size_t)(count + 1) * sizeof(char *));
+            if (!nv) {
+                break;
+            }
+            *vals = nv;
+            char *kd = strdup(text);
+            char *vd = strdup(hit->qualified_name);
+            if (!kd || !vd) {
+                free(kd);
+                free(vd);
+                break;
+            }
+            nk[count] = kd;
+            nv[count] = vd;
+            count++;
+            break;
+        }
+        p = next;
+    }
+    free(file_qn);
+    cbm_free(CBM_MEM_CLASS_EXTRACT, src);
+    return count;
+}
+
 /* Language-generic strategies retain their ordering. PHP name imports with
  * no namespace information (and global uses) restrict candidates before any
  * winner is selected, so a non-PHP collision cannot hide a later PHP hit.

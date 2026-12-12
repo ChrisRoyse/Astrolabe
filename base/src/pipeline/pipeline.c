@@ -808,6 +808,7 @@ cbm_pipeline_frozen_status_t cbm_pipeline_frozen_set_publish_hooks_for_tests(
 /* ── Global pkgmap (one active pipeline at a time) ─────────────── */
 
 static CBMHashTable *g_pkgmap = NULL;
+static const char *g_pkgmap_repo = NULL;
 
 CBMHashTable *cbm_pipeline_get_pkgmap(void) {
     return g_pkgmap;
@@ -815,6 +816,19 @@ CBMHashTable *cbm_pipeline_get_pkgmap(void) {
 
 void cbm_pipeline_set_pkgmap(CBMHashTable *map) {
     g_pkgmap = map;
+    if (!map) {
+        g_pkgmap_repo = NULL;
+    }
+}
+
+/* The repository the pkgmap was built from (borrowed from the pipeline):
+ * Rust path bindings read a crate root's text (cbm_pkgmap_rust_paths). */
+const char *cbm_pipeline_get_pkgmap_repo(void) {
+    return g_pkgmap_repo;
+}
+
+void cbm_pipeline_set_pkgmap_repo(const char *repo_path) {
+    g_pkgmap_repo = repo_path;
 }
 
 /* ── Global declared-package map (one active pipeline at a time) ── */
@@ -2898,6 +2912,7 @@ static int run_sequential_pipeline(cbm_pipeline_t *p, cbm_pipeline_ctx_t *ctx,
     cbm_pipeline_set_pkgmap(cbm_pkgmap_build_from_repo(ctx->repo_path, files, file_count,
                                                        ctx->project_name, ctx->excluded_dirs,
                                                        ctx->excluded_count));
+    cbm_pipeline_set_pkgmap_repo(ctx->repo_path);
 
     CBMFileResult **seq_cache = (CBMFileResult **)calloc(file_count, sizeof(CBMFileResult *));
     if (seq_cache) {

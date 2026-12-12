@@ -2819,7 +2819,8 @@ int cbm_pxc_build_import_map_ex(const cbm_gbuf_t *gbuf, const char *project_name
         cbm_pipeline_php_vendor_names_build(gbuf, project_name, rel_path, result, &php_bindings);
     bool authoritative_empty = php_bindings.targets != NULL;
     cbm_pipeline_php_vendor_names_free(&php_bindings);
-    if (edge_count == 0 && metadata_count == 0 && !authoritative_empty)
+    if (edge_count == 0 && metadata_count == 0 && !authoritative_empty &&
+        lang != CBM_LANG_RUST)
         return 0;
 
     size_t capacity = (size_t)edge_count + (size_t)metadata_count;
@@ -2894,6 +2895,10 @@ int cbm_pxc_build_import_map_ex(const cbm_gbuf_t *gbuf, const char *project_name
         vals[count] = value;
         count++;
     }
+    /* Rust: the paths the file writes through a workspace crate, bound as
+     * its imports would be (cbm_pkgmap_rust_paths). */
+    if (lang == CBM_LANG_RUST)
+        count = cbm_pkgmap_rust_paths(gbuf, project_name, rel_path, &keys, &vals, count);
     *out_keys = keys;
     *out_vals = vals;
     *out_count = count;
