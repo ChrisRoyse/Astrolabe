@@ -2906,6 +2906,92 @@ static void dart_finalize_call_bindings(CBMExtractCtx *ctx, WalkState *state) {
     }
 }
 
+static bool es_ident_byte(char c) {
+    return isalnum((unsigned char)c) || c == '_' || c == '$' || (unsigned char)c >= 0x80;
+}
+
+/* Whether `name` occurs in the source other than as a use: not after a `.`,
+ * and not followed (past blanks) by `(`, `.`, `<`, `?.` or a backtick. A
+ * declaration, a parameter, a destructured local, an import or a mention in a
+ * comment or string all count as binding it: the guess then stays as it was. */
+static bool es_source_binds_name(const char *src, int len, const char *name) {
+    size_t nl = strlen(name);
+    if (nl == 0 || !src) {
+        return true;
+    }
+    const char *end = src + len;
+    for (const char *p = src; p + nl <= end;) {
+        const char *hit = memchr(p, name[0], (size_t)(end - p));
+        if (!hit || hit + nl > end) {
+            return false;
+        }
+        p = hit + 1;
+        if (memcmp(hit, name, nl) != 0 || (hit > src && es_ident_byte(hit[-1])) ||
+            (hit + nl < end && es_ident_byte(hit[nl]))) {
+            continue;
+        }
+        const char *b = hit;
+        while (b > src && (b[-1] == ' ' || b[-1] == '\t')) {
+            b--;
+        }
+        if (b > src && b[-1] == '.') {
+            continue; /* `.name`: a member */
+        }
+        /* `function name(` / `function* name(` declares it. */
+        const char *w = b;
+        if (w > src && w[-1] == '*') {
+            w--;
+            while (w > src && (w[-1] == ' ' || w[-1] == '\t')) {
+                w--;
+            }
+        }
+        if (w - src >= 8 && memcmp(w - 8, "function", 8) == 0 &&
+            (w - src == 8 || !es_ident_byte(w[-9]))) {
+            return true;
+        }
+        const char *a = hit + nl;
+        while (a < end && (*a == ' ' || *a == '\t')) {
+            a++;
+        }
+        if (a < end && (*a == '(' || *a == '.' || *a == '<' || *a == '`' ||
+                        (*a == '?' && a + 1 < end && a[1] == '.'))) {
+            continue; /* a call, a member read, a generic call, a tagged template */
+        }
+        return true;
+    }
+    return false;
+}
+
+/* JS/TS: mark each bare call whose name the file never binds (cbm.h,
+ * CBMCall.callee_unbound_in_file). One scan of the source per distinct name. */
+static void es_mark_unbound_callees(CBMExtractCtx *ctx) {
+    if (!(ctx->language == CBM_LANG_JAVASCRIPT || ctx->language == CBM_LANG_TYPESCRIPT ||
+          ctx->language == CBM_LANG_TSX) ||
+        !ctx->source || ctx->source_len <= 0) {
+        return;
+    }
+    CBMCallArray *calls = &ctx->result->calls;
+    for (int i = 0; i < calls->count; i++) {
+        CBMCall *c = &calls->items[i];
+        const char *n = c->callee_name;
+        if (c->is_method || !n || !n[0] || strchr(n, '.')) {
+            continue;
+        }
+        bool known = false;
+        for (int j = 0; j < i; j++) {
+            const CBMCall *d = &calls->items[j];
+            if (!d->is_method && d->callee_name && strcmp(d->callee_name, n) == 0) {
+                c->callee_unbound_in_file = d->callee_unbound_in_file;
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            c->callee_unbound_in_file = !es_source_binds_name(ctx->source, ctx->source_len, n);
+        }
+    }
+}
+
 void cbm_finalize_lexical_usages(CBMExtractCtx *ctx, WalkState *state) {
     if (!ctx || !state) {
         return;
@@ -2933,6 +3019,7 @@ void cbm_finalize_lexical_usages(CBMExtractCtx *ctx, WalkState *state) {
     }
 
     dart_finalize_call_bindings(ctx, state);
+    es_mark_unbound_callees(ctx);
 
     /* Allocation failure must never widen textual fallback. Exact semantic
      * occurrence proof still runs first, but every unproven value fails closed

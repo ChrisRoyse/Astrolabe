@@ -526,6 +526,11 @@ typedef struct {
      * shorthand are no bare call either. Read by the site hook's Dart answers
      * (site_bind.c). */
     bool callee_not_bare;
+    /* JavaScript/TypeScript: a bare call whose name the file never binds. Every
+     * occurrence of the name is a use (`name(`, `name.x`, `name<T>(`, a tagged
+     * template, `.name`): it is a global (`describe` of vitest), never a
+     * definition of another module, which only an import could name. */
+    bool callee_unbound_in_file;
     /* Crystal only: a bare identifier inside a method that names no local, parameter or
      * block parameter of it (`Dir.exists?(local_path)`): a call with no parentheses, or a
      * name the walk cannot place. Kept only when it binds to a method of the caller's own

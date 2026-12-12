@@ -223,6 +223,26 @@ static inline bool cbm_pipeline_node_is_callable_target(const cbm_gbuf_node_t *n
            strcmp(node->label, "Constructor") == 0 || strcmp(node->label, "Class") == 0;
 }
 
+/* An ES module's scope: a bare name the file never binds (no declaration,
+ * parameter, local or import: CBMCall.callee_unbound_in_file) is a global
+ * (`describe`, `test`, `expect` of vitest), never another module's export, so
+ * a project-wide name guess (unique_name, suffix_match, fuzzy) for it is
+ * dropped in a JS/TS file that imports something. A file with no import may
+ * be a script that uses project globals, and is left as it was. same_module,
+ * import_map and engine rows are untouched. Both resolvers call this:
+ * pass_calls.c and pass_parallel.c. */
+static inline bool cbm_es_suppress_unscoped_bare_guess(CBMLanguage lang, bool is_method,
+                                                       bool unbound, const char *callee,
+                                                       const char *strategy, int import_count) {
+    if (!(lang == CBM_LANG_JAVASCRIPT || lang == CBM_LANG_TYPESCRIPT || lang == CBM_LANG_TSX) ||
+        is_method || !unbound || !callee || !strategy || import_count <= 0 ||
+        strchr(callee, '.')) {
+        return false;
+    }
+    return strcmp(strategy, "unique_name") == 0 || strcmp(strategy, "suffix_match") == 0 ||
+           strcmp(strategy, "fuzzy") == 0;
+}
+
 /* A Groovy method pointer (`this.&name`, `Type.&name`) is explicit callable
  * syntax in a language with no resolver: its name-guessed callable target is
  * kept as CALL_REFERENCE, and the edge names the guess's strategy. */

@@ -4098,7 +4098,11 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
              * the language list is inside the helper, so the two cannot drift. */
             cbm_suppress_same_module_bound_receiver(
                 lang, call->is_method, call->callee_name, res.qualified_name, res.strategy,
-                &result->imports, call->receiver_is_amd_dependency);
+                &result->imports, call->receiver_is_amd_dependency) ||
+            /* MUST match pass_calls.c exactly. */
+            cbm_es_suppress_unscoped_bare_guess(lang, call->is_method, call->callee_unbound_in_file,
+                                                call->callee_name,
+                                                res.strategy, result->imports.count);
 
         /* Service-pattern HTTP/ASYNC client call (`requests.get(url)`): the
          * service signal lives in the callee_name. The registry can mis-resolve

@@ -1446,7 +1446,11 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
          * The language list is inside the helper - MUST match pass_parallel.c. */
         cbm_suppress_same_module_bound_receiver(lang, call->is_method, call->callee_name,
                                                 res.qualified_name, res.strategy, imports,
-                                                call->receiver_is_amd_dependency);
+                                                call->receiver_is_amd_dependency) ||
+        /* MUST match pass_parallel.c exactly. */
+        cbm_es_suppress_unscoped_bare_guess(lang, call->is_method, call->callee_unbound_in_file,
+                                            call->callee_name,
+                                            res.strategy, imports ? imports->count : 0);
 
     /* Service-pattern HTTP/ASYNC calls to an EXTERNAL client library (e.g.
      * `requests.get("/api/orders/{id}")`) resolve to a QN containing the library
