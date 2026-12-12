@@ -15,8 +15,14 @@ Per job, from the session's final answer:
   impact  correct when the answer names at least 80% of the files that use the symbol (recall).
   usage   correct when it cites at least two file:line places, in two different files or 10 lines
           apart, whose line (within 3) holds the name.
-  count   correct when it states a number within 25% (at least 2) of the product use count, and,
-          when tests use it, one within 25% of the test use count.
+  count   correct when it states a number within 25% (at least 2) of the product call-site count,
+          and, when tests call it, one within 25% of the test call-site count. Call sites are the
+          call nodes (calls, method calls, `new`, macro calls, decorators) whose callee's last name
+          is the symbol, found by tree-sitter (tree-sitter-language-pack, imported from
+          ~/.cache/astrolabe/pylib when not installed); comments, strings, imports and the
+          definition are not calls. The callee is matched by name only, so a same-named function
+          of another module counts too. Only files a parser here reads are counted; a symbol whose
+          own language has none falls back to the use count above. The result says which key.
   chain   correct when it names a function that the index records as calling the symbol and whose
           file the text key confirms uses it. This is a loose check: it shows the chain starts at
           a real caller, not that the rest of the chain is right.
@@ -32,6 +38,95 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "decide"))
 from usagetasks import is_test  # noqa: E402
+
+try:
+    import tree_sitter
+    from tree_sitter_language_pack import get_language
+except ImportError:
+    sys.path.insert(0, os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "pylib"))
+    import tree_sitter
+    from tree_sitter_language_pack import get_language
+
+# Extension -> tree-sitter language, for the call-site count.
+TS_LANG = {"py": "python", "rs": "rust", "go": "go", "js": "javascript", "mjs": "javascript", "cjs": "javascript",
+           "jsx": "javascript", "ts": "typescript", "mts": "typescript", "cts": "typescript", "tsx": "tsx", "java": "java",
+           "kt": "kotlin", "kts": "kotlin", "cs": "csharp", "php": "php", "c": "c", "h": "cpp", "cc": "cpp", "cpp": "cpp",
+           "cxx": "cpp", "hpp": "cpp", "hh": "cpp", "hxx": "cpp", "scala": "scala", "rb": "ruby", "swift": "swift", "dart": "dart"}
+CALL_NODES = {"call", "call_expression", "method_invocation", "object_creation_expression", "invocation_expression",
+              "function_call_expression", "member_call_expression", "scoped_call_expression", "nullsafe_member_call_expression",
+              "new_expression", "macro_invocation", "explicit_constructor_invocation", "decorator"}
+NOT_CALLEE = {"type_arguments", "type_argument_list", "arguments", "argument_list", "value_arguments", "call_suffix",
+              "template_argument_list", "comment"}
+NAME_LEAF = {"identifier", "field_identifier", "property_identifier", "simple_identifier", "name", "type_identifier",
+             "private_property_identifier"}
+_parsers = {}
+
+
+def callee_name(node):
+    """The node that names what a call node calls: the last name of its callee."""
+    for f in ("function", "macro", "name", "method", "constructor", "type"):
+        c = node.child_by_field_name(f)
+        if c is not None:
+            break
+    else:
+        kids = [k for k in node.named_children if k.type not in NOT_CALLEE]
+        c = kids[0] if kids else None
+    while c is not None:
+        if c.type in NAME_LEAF and c.named_child_count == 0:
+            return c
+        nxt = None
+        for f in ("name", "field", "property", "attribute", "function", "member"):
+            nxt = c.child_by_field_name(f)
+            if nxt is not None:
+                break
+        if nxt is None:
+            kids = [k for k in c.named_children if k.type not in NOT_CALLEE]
+            nxt = kids[-1] if kids else None
+        c = nxt
+    return None
+
+
+def ts_lang(f):
+    base = f.rsplit("/", 1)[-1]
+    return TS_LANG.get(base.rsplit(".", 1)[-1].lower()) if "." in base else None
+
+
+def call_sites(root, files, name, def_file):
+    """{file: [line, ...]} of the calls to `name` in the files a parser here reads, or None when the
+    definition's own language has none. A Python decorator counts once, as its call or bare. Rust
+    macro arguments are token trees: there `name` followed by a `(...)` tree, not after `fn`, is a call."""
+    if ts_lang(def_file) is None:
+        return None
+    out, nb = {}, name.encode()
+    for f in files:
+        lang = ts_lang(f)
+        if lang is None:
+            continue
+        try:
+            src = open(os.path.join(root, f), "rb").read()
+        except OSError:
+            continue
+        if nb not in src:
+            continue
+        if lang not in _parsers:
+            _parsers[lang] = tree_sitter.Parser(get_language(lang))
+        stack, lines = [_parsers[lang].parse(src).root_node], []
+        while stack:
+            n = stack.pop()
+            if n.type in CALL_NODES and not (n.type == "decorator" and any(k.type == "call" for k in n.named_children)):
+                c = callee_name(n)
+                if c is not None and c.text == nb:
+                    lines.append(c.start_point[0] + 1)
+            if n.type == "token_tree":
+                kids = n.children
+                for i, c in enumerate(kids):
+                    if c.type == "identifier" and c.text == nb and i + 1 < len(kids) and kids[i + 1].type == "token_tree" \
+                            and kids[i + 1].text.startswith(b"(") and not (i > 0 and kids[i - 1].text == b"fn"):
+                        lines.append(c.start_point[0] + 1)
+            stack.extend(n.children)
+        if lines:
+            out[f] = sorted(lines)
+    return out
 
 BASE = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "base")
 NOT_CODE = (".md", ".rst", ".txt", ".json", ".yml", ".yaml", ".toml", ".lock", ".csv", ".svg", ".xml", ".html", ".adoc", ".po", ".ini", ".cfg")
@@ -79,7 +174,9 @@ def key(t):
     for f in files:
         b = f.rsplit("/", 1)[-1]
         base_count[b] = base_count.get(b, 0) + 1
-    _keys[k] = {"uses": uses, "occ": occ, "prod": prod, "test": test, "callers": callers, "unique_base": {b for b, n in base_count.items() if n == 1}}
+    calls = call_sites(root, files, name, t["file"])
+    _keys[k] = {"uses": uses, "occ": occ, "prod": prod, "test": test, "callers": callers, "unique_base": {b for b, n in base_count.items() if n == 1},
+                "calls": calls}
     return _keys[k]
 
 
@@ -149,9 +246,15 @@ def grade(t, answer):
         return len(distinct) >= 2, {"valid_citations": len(distinct)}
     if job == "count":
         nums = [int(x) for x in re.findall(r"(?<![\w.:/-])(\d{1,6})(?![\w.:/-])", answer.replace(",", ""))]
-        p, q = sum(map(len, k["prod"].values())), sum(map(len, k["test"].values()))
+        if k["calls"] is not None:
+            kind = "call sites"
+            p = sum(len(v) for f, v in k["calls"].items() if not is_test(f))
+            q = sum(len(v) for f, v in k["calls"].items() if is_test(f))
+        else:
+            kind = "uses"
+            p, q = sum(map(len, k["prod"].values())), sum(map(len, k["test"].values()))
         near = lambda want: any(abs(x - want) <= max(2, 0.25 * want) for x in nums)
-        return near(p) and (q == 0 or near(q)), {"product": p, "test": q}
+        return near(p) and (q == 0 or near(q)), {"product": p, "test": q, "key": kind}
     if job == "chain":
         hit = [c for c in k["callers"] if re.search(r"(?<![\w$])" + re.escape(c) + r"(?![\w$])", answer) and c != t["symbol"]]
         return bool(hit), {"real_callers_named": len(hit), "callers": len(k["callers"])}
