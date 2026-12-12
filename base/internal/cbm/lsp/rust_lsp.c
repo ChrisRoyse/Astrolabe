@@ -4831,6 +4831,22 @@ static void rust_resolve_calls_in_node(RustLSPContext *ctx, TSNode node) {
     ctx->eval_step_count++;
     const char *kind = ts_node_type(node);
 
+    /* `let mode = if mode.is_doc() { .. } else { .. };`: the initializer (and
+     * a let-else's block) is evaluated before the pattern binds, so its calls
+     * see the outer `mode`; the binding then holds for what follows. */
+    if (strcmp(kind, "let_declaration") == 0) {
+        TSNode val = ts_node_child_by_field_name(node, "value", 5);
+        TSNode alt = ts_node_child_by_field_name(node, "alternative", 11);
+        if (!ts_node_is_null(val)) {
+            rust_resolve_calls_in_node(ctx, val);
+        }
+        if (!ts_node_is_null(alt)) {
+            rust_resolve_calls_in_node(ctx, alt);
+        }
+        rust_process_statement(ctx, node);
+        return;
+    }
+
     /* Bind variables introduced by this statement. */
     rust_process_statement(ctx, node);
 
