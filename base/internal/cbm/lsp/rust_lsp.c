@@ -1168,6 +1168,10 @@ static _Thread_local const cbm_type_scope_index_t *g_rust_type_scope;
  * defining module declares (serde_derive's own `enum Default`) is that type
  * and not the prelude's. NULL elsewhere. */
 static _Thread_local const CBMIdxMemo *g_rust_parse_types;
+/* While the cross registry parses a method's types: its receiver type's QN,
+ * which `Self` names (`fn cwd(mut self, ..) -> Self`, `-> CargoResult<Self>`).
+ * NULL elsewhere. */
+static _Thread_local const char *g_rust_self_qn;
 
 /* `<module_qn>.<name>` when the module declares a type of that name (only
  * known while the cross registry is built), else NULL. */
@@ -1221,6 +1225,35 @@ static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *t
         text = p;
         if (!*text)
             return cbm_type_unknown();
+    }
+
+    /* `dyn Trait + Send + 'a` / `impl Trait + '_`: the first trait names the
+     * type the calls dispatch on; the auto traits and lifetimes after a
+     * top-level `+` add no methods to look up. */
+    if (strncmp(text, "dyn ", 4) == 0 || strncmp(text, "impl ", 5) == 0) {
+        const char *p = text + (text[0] == 'd' ? 4 : 5);
+        while (*p == ' ') {
+            p++;
+        }
+        int depth = 0;
+        const char *end = p;
+        for (; *end; end++) {
+            if (*end == '<' || *end == '(' || *end == '[') {
+                depth++;
+            } else if (*end == '>' || *end == ')' || *end == ']') {
+                depth--;
+            } else if (*end == '+' && depth == 0) {
+                break;
+            }
+        }
+        while (end > p && end[-1] == ' ') {
+            end--;
+        }
+        if (end > p) {
+            return parse_type_text_with_params(arena, cbm_arena_strndup(arena, p, (size_t)(end - p)),
+                                               module_qn, type_params);
+        }
+        return cbm_type_unknown();
     }
 
     /* Reference: &T or &'a T or &mut T or &'a mut T */
@@ -1406,7 +1439,7 @@ static const CBMType *parse_type_text_with_params(CBMArena *arena, const char *t
     }
     /* Self -> module-qualified placeholder caller will substitute. */
     if (strcmp(text, "Self") == 0) {
-        return cbm_type_named(arena, "Self");
+        return cbm_type_named(arena, g_rust_self_qn ? g_rust_self_qn : "Self");
     }
     /* A name or path the writing file's imports bind (or a path through an
      * imported module): its one project type. */
@@ -1807,6 +1840,24 @@ const CBMType *rust_eval_expr_type(RustLSPContext *ctx, TSNode node) {
         char *fname = rust_node_text(ctx, field);
         if (!fname) {
             return cbm_type_unknown();
+        }
+        /* `x.f` with no call is the field f: a method of the same name
+         * (`Command { args: MKeyMap }` beside `fn args(self, ..)`) is not
+         * what it reads. */
+        {
+            const CBMType *fb = recv;
+            while (fb && (fb->kind == CBM_TYPE_REFERENCE || fb->kind == CBM_TYPE_POINTER)) {
+                fb = fb->kind == CBM_TYPE_REFERENCE ? fb->data.reference.elem
+                                                    : fb->data.pointer.elem;
+            }
+            const char *fq = !fb                           ? NULL
+                             : fb->kind == CBM_TYPE_NAMED    ? fb->data.named.qualified_name
+                             : fb->kind == CBM_TYPE_TEMPLATE ? fb->data.template_type.template_name
+                                                             : NULL;
+            const CBMType *ft = fq ? rust_lookup_field(ctx, fq, fname, 0) : NULL;
+            if (ft && !cbm_type_is_unknown(ft)) {
+                return ft;
+            }
         }
         return rust_eval_member_access(ctx, recv, fname);
     }
@@ -7086,6 +7137,7 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
 
             /* Build sig from return_types text, in the writing file's scope. */
             g_rust_type_scope = cbm_type_scope_index(&build_scratch, d->type_scope);
+            g_rust_self_qn = d->receiver_type && d->receiver_type[0] ? d->receiver_type : NULL;
             const CBMType **ret_types = NULL;
             if (d->return_types && d->return_types[0]) {
                 int count = 1;
@@ -7121,6 +7173,7 @@ static void rust_populate_cross_registry(CBMTypeRegistry *reg, CBMArena *arena, 
                 rust_signature_param_type_adapter, &parser_ctx);
             rf.signature = cbm_type_func(arena, NULL, param_types, ret_types);
             g_rust_type_scope = NULL;
+            g_rust_self_qn = NULL;
 
             if (strcmp(d->label, "Method") == 0 && d->receiver_type && d->receiver_type[0]) {
                 rf.receiver_type = cbm_arena_strdup(arena, d->receiver_type);
