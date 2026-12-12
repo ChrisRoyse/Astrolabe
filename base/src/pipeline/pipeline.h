@@ -665,7 +665,8 @@ bool cbm_registry_param_type_pick(const cbm_registry_t *r, CBMLanguage lang, con
 bool cbm_registry_type_chain_pick(const cbm_registry_t *r, const cbm_gbuf_t *g, CBMLanguage lang,
                                   const char *callee, const char *source_props,
                                   const char *module_qn, const CBMImport *imps, int imp_count,
-                                  const CBMDefinition *defs, int ndefs, cbm_resolution_t *res);
+                                  const CBMDefinition *defs, int ndefs, const char *local_type,
+                                  cbm_resolution_t *res);
 
 /* Return total number of entries. */
 int cbm_registry_size(const cbm_registry_t *r);

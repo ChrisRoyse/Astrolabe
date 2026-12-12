@@ -3974,7 +3974,7 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
         (void)cbm_registry_type_chain_pick(rc->registry, rc->main_gbuf, lang, call->callee_name,
                                            source_node->properties_json, module_qn,
                                            result->imports.items, result->imports.count,
-                                           result->defs.items, result->defs.count, &res);
+                                           result->defs.items, result->defs.count, call->receiver_type, &res);
         /* `p->open(fd)`: the registry does not split a callee on the arrow.
          * The object's type decides, as for the dot call handled further
          * down. Mirrors pass_calls.c. */

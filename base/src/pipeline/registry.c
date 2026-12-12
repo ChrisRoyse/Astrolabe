@@ -6339,10 +6339,47 @@ static const cbm_gbuf_node_t *tch_member(const cbm_registry_t *r, const cbm_gbuf
     return NULL;
 }
 
+/* The type argument of a parameter `y` declared `Class<T>` or
+ * `Class<? extends T>` in a signature: T's start and length, or 0. */
+static size_t tch_class_arg(const char *sig, size_t sgl, const char *y, size_t yl,
+                            const char **out) {
+    for (const char *p = sig; sig && p + yl <= sig + sgl; p++) {
+        if (strncmp(p, y, yl) != 0 || (p > sig && ptp_word(p[-1])) ||
+            (p + yl < sig + sgl && ptp_word(p[yl]))) {
+            continue;
+        }
+        const char *b = p;
+        while (b > sig && b[-1] != ',' && b[-1] != '(') {
+            b--;
+        }
+        while (b < p && (*b == ' ' || *b == '\t' || *b == '\n' || *b == '\r')) {
+            b++;
+        }
+        if (strncmp(b, "Class<", 6) != 0) {
+            return 0;
+        }
+        const char *t = b + 6;
+        while (*t == ' ' || *t == '?') {
+            t++;
+        }
+        if (strncmp(t, "extends ", 8) == 0) {
+            t += 8;
+        }
+        size_t n = 0;
+        while (t + n < p && ptp_word(t[n])) {
+            n++;
+        }
+        *out = t;
+        return n > 0 && isupper((unsigned char)t[0]) ? n : 0;
+    }
+    return 0;
+}
+
 bool cbm_registry_type_chain_pick(const cbm_registry_t *r, const cbm_gbuf_t *g, CBMLanguage lang,
                                   const char *callee, const char *source_props,
                                   const char *module_qn, const CBMImport *imps, int imp_count,
-                                  const CBMDefinition *defs, int ndefs, cbm_resolution_t *res) {
+                                  const CBMDefinition *defs, int ndefs, const char *local_type,
+                                  cbm_resolution_t *res) {
     if (lang != CBM_LANG_GROOVY || !r || !g || !callee || !source_props || !res) {
         return false;
     }
@@ -6417,7 +6454,17 @@ bool cbm_registry_type_chain_pick(const cbm_registry_t *r, const cbm_gbuf_t *g, 
         size_t tl = 0;
         const char *sig = NULL;
         size_t sgl = tch_prop(source_props, "signature", &sig);
-        for (const char *p = sig; sig && p + sl[0] <= sig + sgl; p++) {
+        /* A local first: it shadows a field (`def result = clazz.newInstance()`). */
+        if (local_type && local_type[0] == '@') {
+            tl = tch_class_arg(sig, sgl, local_type + 1, strlen(local_type + 1), &t);
+            if (tl == 0) {
+                return false;
+            }
+        } else if (local_type && local_type[0]) {
+            t = local_type;
+            tl = tch_type_name(local_type);
+        }
+        for (const char *p = sig; !t && sig && p + sl[0] <= sig + sgl; p++) {
             if (strncmp(p, seg[0], sl[0]) != 0 || (p > sig && ptp_word(p[-1])) ||
                 (p + sl[0] < sig + sgl && ptp_word(p[sl[0]]))) {
                 continue;

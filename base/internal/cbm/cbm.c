@@ -4444,6 +4444,99 @@ static const CBMTestSpanMap *pp_test_span_map(CBMTestSpanMap *map, CBMExtractCtx
     return map;
 }
 
+/* Groovy: the type a local's declaration gives it, scanning `src[from, to)`
+ * for the last `Type x =` / `final Type x =` / `List<T> x =`, or
+ * `def|final|var x = new Type(`, or `def|final|var x = y.newInstance(` (then
+ * `@y`). Returns an arena string or NULL. */
+static bool gl_word(char c) {
+    return isalnum((unsigned char)c) || c == '_' || c == '$';
+}
+static const char *groovy_local_type(CBMArena *a, const char *src, int from, int to,
+                                     const char *name, int nl) {
+    const char *found = NULL;
+    for (int p = from; p + nl <= to; p++) {
+        if (memcmp(src + p, name, (size_t)nl) != 0 || (p > from && gl_word(src[p - 1])) ||
+            gl_word(src[p + nl]) || (p > 0 && src[p - 1] == '.')) {
+            continue;
+        }
+        int q = p + nl;
+        while (q < to && (src[q] == ' ' || src[q] == '\t')) {
+            q++;
+        }
+        if (q + 1 >= to || src[q] != '=' || src[q + 1] == '=') {
+            continue;
+        }
+        q++;
+        while (q < to && (src[q] == ' ' || src[q] == '\t')) {
+            q++;
+        }
+        int b = p - 1; /* the token before the name */
+        while (b >= from && (src[b] == ' ' || src[b] == '\t')) {
+            b--;
+        }
+        if (b >= from && src[b] == '>') { /* `List<T> x`: back over the generic list */
+            int d = 0;
+            for (; b >= from; b--) {
+                d += src[b] == '>' ? 1 : src[b] == '<' ? -1 : 0;
+                if (d == 0) {
+                    break;
+                }
+            }
+            b--;
+        }
+        int e = b + 1;
+        while (b >= from && gl_word(src[b])) {
+            b--;
+        }
+        int ws = b + 1;
+        int wl = e - ws;
+        if (wl <= 0) {
+            continue;
+        }
+        bool kw = (wl == 3 && (memcmp(src + ws, "def", 3) == 0 || memcmp(src + ws, "var", 3) == 0)) ||
+                  (wl == 5 && memcmp(src + ws, "final", 5) == 0);
+        if (!kw) {
+            if (isupper((unsigned char)src[ws])) {
+                found = cbm_arena_strndup(a, src + ws, (size_t)wl);
+            }
+            continue;
+        }
+        if (q + 4 < to && memcmp(src + q, "new", 3) == 0 && (src[q + 3] == ' ' || src[q + 3] == '\t')) {
+            int t = q + 3;
+            while (t < to && (src[t] == ' ' || src[t] == '\t')) {
+                t++;
+            }
+            int te = t;
+            while (te < to && (gl_word(src[te]) || src[te] == '.')) {
+                te++;
+            }
+            int ts = te;
+            while (ts > t && src[ts - 1] != '.') {
+                ts--;
+            }
+            if (te > ts && isupper((unsigned char)src[ts])) {
+                found = cbm_arena_strndup(a, src + ts, (size_t)(te - ts));
+            }
+            continue;
+        }
+        int y = q;
+        while (y < to && gl_word(src[y])) {
+            y++;
+        }
+        static const char ni[] = ".newInstance(";
+        if (y > q && y + (int)sizeof(ni) - 1 <= to && memcmp(src + y, ni, sizeof(ni) - 1) == 0) {
+            char *v = (char *)cbm_arena_alloc(a, (size_t)(y - q) + 2);
+            if (v) {
+                v[0] = '@';
+                memcpy(v + 1, src + q, (size_t)(y - q));
+                v[y - q + 1] = '\0';
+                found = v;
+            }
+        }
+    }
+    return found;
+}
+
 static CBMFileResult *extract_file_ex_body(
     const char *source, int source_len, CBMLanguage language, const char *project,
     const char *rel_path, int64_t timeout_micros, const char **extra_defines,
@@ -5335,6 +5428,65 @@ static CBMFileResult *extract_file_ex_body(
                 }
                 break;
             }
+        }
+    }
+
+    /* Groovy: a call whose receiver is a local gets that local's declared
+     * type (CBMCall.receiver_type), read from the enclosing method's text
+     * before the call. */
+    if (language == CBM_LANG_GROOVY && result->calls.count > 0 && def_count > 0) {
+        int nlines = 1;
+        for (int k = 0; k < source_len; k++) {
+            nlines += source[k] == '\n';
+        }
+        int *line_at = (int *)calloc((size_t)nlines + 2, sizeof(int));
+        if (line_at) {
+            int ln = 1;
+            line_at[1] = 0;
+            for (int k = 0; k < source_len; k++) {
+                if (source[k] == '\n' && ln + 1 <= nlines) {
+                    line_at[++ln] = k + 1;
+                }
+            }
+            for (int ci = 0; ci < result->calls.count; ci++) {
+                CBMCall *call = &result->calls.items[ci];
+                const char *cn = call->callee_name;
+                int hl = 0;
+                while (cn && gl_word(cn[hl])) {
+                    hl++;
+                }
+                if (!cn || hl == 0 || !islower((unsigned char)cn[0]) || call->start_line <= 0 ||
+                    (int)call->site_start_byte > source_len) {
+                    continue;
+                }
+                int h2 = hl;
+                while (cn[h2] == ' ' || cn[h2] == '\t' || cn[h2] == '\r' || cn[h2] == '\n' || cn[h2] == '?') {
+                    h2++;
+                }
+                if (cn[h2] != '.') {
+                    continue;
+                }
+                const CBMDefinition *best = NULL;
+                for (int di = 0; di < def_count; di++) {
+                    const CBMDefinition *d = &result->defs.items[di];
+                    if (!d->label || (strcmp(d->label, "Method") != 0 && strcmp(d->label, "Function") != 0) ||
+                        (int)d->start_line > call->start_line || (int)d->end_line < call->start_line) {
+                        continue;
+                    }
+                    if (!best || d->end_line - d->start_line < best->end_line - best->start_line) {
+                        best = d;
+                    }
+                }
+                if (!best || (int)best->start_line > nlines) {
+                    continue;
+                }
+                int from = line_at[best->start_line];
+                int to = call->site_start_byte > 0 ? (int)call->site_start_byte : line_at[call->start_line <= nlines ? call->start_line : nlines];
+                if (to > from) {
+                    call->receiver_type = groovy_local_type(&result->arena, source, from, to, cn, hl);
+                }
+            }
+            free(line_at);
         }
     }
 

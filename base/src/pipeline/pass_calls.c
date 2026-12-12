@@ -1290,7 +1290,7 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
     (void)cbm_registry_type_chain_pick(ctx->registry, ctx->gbuf, lang, call->callee_name,
                                        source_node->properties_json, module_qn,
                                        result->imports.items, result->imports.count,
-                                       result->defs.items, result->defs.count, &res);
+                                       result->defs.items, result->defs.count, call->receiver_type, &res);
     /* `p->open(fd)`: the registry does not split a callee on the arrow, and a
      * member is not a name it could resolve anyway. The object's type decides,
      * exactly as for the dot call handled further down. MUST match

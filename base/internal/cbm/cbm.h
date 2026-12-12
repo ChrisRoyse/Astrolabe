@@ -546,6 +546,12 @@ typedef struct {
      * hook's Dart answers (site_bind.c). */
     uint16_t enclosing_class;
     const char **trailing_closure_labels;
+    /* Groovy only (NULL otherwise): the declared type of a local the call's
+     * receiver names, read from its declaration earlier in the enclosing
+     * method (`Type x = ...`, `def x = new Type(...)`), or `@y` for
+     * `def x = y.newInstance()` (the type argument of y's declared `Class<...>`).
+     * Read by cbm_registry_type_chain_pick. */
+    const char *receiver_type;
 } CBMCall;
 
 // What an import statement names, when the syntax says so. Only PHP's
