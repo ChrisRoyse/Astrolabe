@@ -431,6 +431,14 @@ static inline bool cbm_rust_suppress_std_receiver_guess(CBMLanguage lang, const 
     if (strcmp(tgt->label, "Field") == 0) {
         return true; /* a name never calls a struct field (`vec!` -> RcVecIter.vec) */
     }
+    /* A bare name never calls a method: a Rust method call has a receiver
+     * (`x.m()`) or a path (`T::m()`). The bare names guessed onto methods are
+     * macros (`matches!(..)` -> FilterRule.matches) and free functions of
+     * std (`drop(x)` -> CommandReader.drop). */
+    if (strcmp(tgt->label, "Method") == 0 && call->callee_name &&
+        !strpbrk(call->callee_name, ".:")) {
+        return true;
+    }
     if (call->site_end_byte <= call->site_start_byte) {
         return false; /* no exact site to match the LSP's row */
     }
