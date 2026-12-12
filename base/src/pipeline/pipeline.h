@@ -514,6 +514,14 @@ bool cbm_suppress_weak_local_binding_call(bool enabled, bool callee_is_locally_b
  * `import org.example.util.assertThing` is kept when some indexed file
  * declares `package org.example.util`; NULL disables that check.
  * Pure; unit-tested in test_registry.c. */
+/* Zig: a member call `std.mem.eql(...)` whose head names `@import("std")` or
+ * `@import("builtin")`, which the import map does not bind, is a call into the
+ * compiler's package; a name guess onto a project method is fabricated. True when
+ * such a guess must be dropped. */
+bool cbm_zig_suppress_external_member(bool is_zig, const char *callee_name, const char *strategy,
+                                      const CBMImportArray *file_imports,
+                                      const char **import_map_keys, int import_map_count);
+
 bool cbm_suppress_external_import_shadow(const char *callee_name, const char *strategy,
                                          const CBMImportArray *file_imports,
                                          const char **import_map_keys, int import_map_count,

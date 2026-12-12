@@ -1057,6 +1057,46 @@ static bool import_map_binds(const char **import_map_keys, int import_map_count,
  * one. NULL disables the check.
  *
  * Pure + side-effect-free so the contract is unit-testable without a pipeline. */
+bool cbm_zig_suppress_external_member(bool is_zig, const char *callee_name, const char *strategy,
+                                      const CBMImportArray *file_imports,
+                                      const char **import_map_keys, int import_map_count) {
+    if (!is_zig || !callee_name || !strategy || !file_imports) {
+        return false;
+    }
+    if (strcmp(strategy, "suffix_match") != 0 && strcmp(strategy, "unique_name") != 0 &&
+        strcmp(strategy, "field_type_hint") != 0 && strcmp(strategy, "qualified_suffix") != 0) {
+        return false;
+    }
+    while (*callee_name == '!' || *callee_name == '-' || *callee_name == '&' ||
+           *callee_name == '*' || *callee_name == '~') {
+        callee_name++; /* `!std.mem.eql(...)` keeps its operator in the callee text */
+    }
+    const char *dot = strchr(callee_name, '.');
+    if (!dot || dot == callee_name) {
+        return false;
+    }
+    char head[CBM_SZ_128];
+    size_t hl = (size_t)(dot - callee_name);
+    if (hl >= sizeof(head)) {
+        return false;
+    }
+    memcpy(head, callee_name, hl);
+    head[hl] = '\0';
+    if (import_map_binds(import_map_keys, import_map_count, head)) {
+        return false;
+    }
+    for (int i = 0; i < file_imports->count; i++) {
+        const CBMImport *imp = &file_imports->items[i];
+        /* Only the compiler's own packages: a named build module (`@import("tracy")`)
+         * may well be a project file the import map did not bind. */
+        if (imp->local_name && strcmp(imp->local_name, head) == 0 && imp->module_path &&
+            (strcmp(imp->module_path, "std") == 0 || strcmp(imp->module_path, "builtin") == 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool cbm_suppress_external_import_shadow(const char *callee_name, const char *strategy,
                                          const CBMImportArray *file_imports,
                                          const char **import_map_keys, int import_map_count,
