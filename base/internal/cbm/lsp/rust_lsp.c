@@ -772,14 +772,17 @@ static const char *rust_relative_qn_in(CBMArena *arena, const char *module_qn, c
     if (last) {
         with_mod = cbm_arena_sprintf(arena, "%.*s.mod%s", (int)(last - dotted), dotted, last);
     }
-    for (int b = 0; b < 4 && bases[b]; b++) {
-        const char *cands[3] = {
-            cbm_arena_sprintf(arena, "%s.%s", bases[b], dotted),
-            with_mod ? cbm_arena_sprintf(arena, "%s.%s", bases[b], with_mod) : NULL,
-            last ? cbm_arena_sprintf(arena, "%s%s", bases[b], last) : NULL};
-        for (int c = 0; c < 3; c++) {
-            if (cands[c] && exists(ud, cands[c])) {
-                return cands[c];
+    /* The written path under every base first; the inline-module form (the
+     * last segment straight under the base) only after: in main.rs, `cli::main`
+     * of `mod cli;` is `<bin>.cli.main`, not main.rs's own `main`. */
+    for (int c = 0; c < 3; c++) {
+        for (int b = 0; b < 4 && bases[b]; b++) {
+            const char *cand =
+                c == 0   ? cbm_arena_sprintf(arena, "%s.%s", bases[b], dotted)
+                : c == 1 ? (with_mod ? cbm_arena_sprintf(arena, "%s.%s", bases[b], with_mod) : NULL)
+                         : (last ? cbm_arena_sprintf(arena, "%s%s", bases[b], last) : NULL);
+            if (cand && exists(ud, cand)) {
+                return cand;
             }
         }
     }
