@@ -276,6 +276,33 @@ static inline bool cbm_pipeline_same_class_call(CBMLanguage lang, const char *ca
     return al > 0 && al == bl && strncmp(a, b, al) == 0;
 }
 
+/* Zig resolves a bare name lexically: `foo()` names a declaration of a container
+ * that encloses the call (the file is the outermost). A bare call bound by name to
+ * a Function or Method whose container QN is a prefix of the caller's QN is bound by
+ * that scope: strategy `lexical_scope`. Only name strategies are replaced. MUST be
+ * applied in pass_calls.c and pass_parallel.c alike. */
+static inline bool cbm_pipeline_zig_lexical_call(CBMLanguage lang, const char *callee,
+                                                 const char *strategy,
+                                                 const cbm_gbuf_node_t *src,
+                                                 const cbm_gbuf_node_t *tgt) {
+    if (lang != CBM_LANG_ZIG || !callee || !strategy || !src || !tgt || !tgt->label ||
+        !src->qualified_name || !tgt->qualified_name || strchr(callee, '.') ||
+        (strcmp(tgt->label, "Function") != 0 && strcmp(tgt->label, "Method") != 0)) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "same_module") != 0) {
+        return false;
+    }
+    const char *last = strrchr(tgt->qualified_name, '.');
+    if (!last) {
+        return false;
+    }
+    size_t plen = (size_t)(last - tgt->qualified_name);
+    return strncmp(src->qualified_name, tgt->qualified_name, plen) == 0 &&
+           src->qualified_name[plen] == '.';
+}
+
 /* The Kotlin resolver claims a property READ on a typed receiver with an exact
  * row (lsp_kt_property_ref) so that the raw-name fallback cannot borrow a
  * same-named function. That row names a property, never a function value. Its

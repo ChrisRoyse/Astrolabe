@@ -1505,6 +1505,10 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
                                      target_node)) {
         res.strategy = "same_class";
     }
+    if (cbm_pipeline_zig_lexical_call(lang, call->callee_name, res.strategy, source_node,
+                                      target_node)) {
+        res.strategy = "lexical_scope";
+    }
     if (call->crystal_bare && strcmp(res.strategy ? res.strategy : "", "same_class") != 0) {
         return 0; /* a bare Crystal name is kept only as a call to its own class's method */
     }
