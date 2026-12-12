@@ -110,8 +110,13 @@ static int skip_value(const char* s, int len, int from) {
         }
         return from;
     }
-    /* Bare value: skip to end of line. */
-    while (from < len && s[from] != '\n' && s[from] != '#') from++;
+    /* Bare value (`true`, `false`, a number): up to the line's end, or the
+     * `,` / `}` / `]` after it in an inline table or array
+     * (`{ default-features = false, features = [..] }`): skipping to the
+     * line's end there ate the table's `}` and every entry after it. */
+    while (from < len && s[from] != '\n' && s[from] != '#' && s[from] != ',' && s[from] != '}' &&
+           s[from] != ']')
+        from++;
     return from;
 }
 
