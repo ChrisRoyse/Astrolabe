@@ -1800,26 +1800,155 @@ static void pxc_fold_fields(CBMArena *arena, const CBMFileResult *fr, CBMLSPDef 
  * file's own import rows (pxc_engine_t), and with its own package open. */
 static bool pxc_scope_rows(CBMLanguage lang, bool *own_package);
 
+/* A method of an impl for a dependency's type that forwards to the type's
+ * own method of its name (`fn arg(self, s) -> Self { self.arg(s) }`, cargo's
+ * ArgLineCommandExt for snapbox::cmd::Command) proves that inherent method
+ * exists, and Rust picks the inherent one for `cmd.arg(..)`: the shim is no
+ * call's target. Read from the method's lines of the file's text. */
+static bool pxc_rust_forwards(const CBMFileResult *fr, const char *src, int src_len,
+                              const char *qn, const char *name) {
+    if (!fr || !src || !qn || !name) {
+        return false;
+    }
+    for (int i = 0; i < fr->defs.count; i++) {
+        const CBMDefinition *d = &fr->defs.items[i];
+        if (!d->qualified_name || strcmp(d->qualified_name, qn) != 0 || d->start_line == 0) {
+            continue;
+        }
+        /* the byte span of lines start_line..end_line */
+        const char *b = src;
+        const char *end = src + src_len;
+        for (uint32_t l = 1; l < d->start_line && b < end; l++) {
+            const char *nl = memchr(b, '\n', (size_t)(end - b));
+            b = nl ? nl + 1 : end;
+        }
+        const char *e = b;
+        for (uint32_t l = d->start_line; l <= d->end_line && e < end; l++) {
+            const char *nl = memchr(e, '\n', (size_t)(end - e));
+            e = nl ? nl + 1 : end;
+        }
+        char needle[CBM_SZ_256];
+        int n = snprintf(needle, sizeof(needle), "self.%s(", name);
+        if (n <= 0 || n >= (int)sizeof(needle)) {
+            return false;
+        }
+        /* past the signature's own `fn name(` */
+        const char *body = e > b ? memchr(b, '{', (size_t)(e - b)) : NULL;
+        const char *hit = body ? strstr(body, needle) : NULL;
+        return hit && hit < e;
+    }
+    return false;
+}
+
+/* Whether the file's text holds `impl[<..>] Trait<..> for <name>`: an impl
+ * for the written type of a trait with generic arguments. The extracted
+ * trait name drops them. */
+static bool pxc_rust_generic_impl_for(const char *src, const char *name) {
+    size_t nl = strlen(name);
+    for (const char *p = src; p && (p = strstr(p, "impl")) != NULL; p += 4) {
+        if (p > src && (isalnum((unsigned char)p[-1]) || p[-1] == '_')) {
+            continue;
+        }
+        const char *q = p + 4;
+        if (*q != '<' && !isspace((unsigned char)*q)) {
+            continue;
+        }
+        while (isspace((unsigned char)*q)) {
+            q++;
+        }
+        if (*q == '<') { /* the impl's own generics */
+            int depth = 0;
+            for (; *q; q++) {
+                depth += *q == '<' ? 1 : *q == '>' ? -1 : 0;
+                if (depth == 0) {
+                    q++;
+                    break;
+                }
+            }
+        }
+        const char *brace = strchr(q, '{');
+        const char *semi = strchr(q, ';');
+        const char *stop = brace && (!semi || brace < semi) ? brace : semi;
+        if (!stop) {
+            break;
+        }
+        const char *f = NULL;
+        for (const char *r = q; r + 5 < stop; r++) {
+            if (isspace((unsigned char)r[0]) && strncmp(r + 1, "for", 3) == 0 &&
+                isspace((unsigned char)r[4])) {
+                f = r;
+                break;
+            }
+        }
+        if (!f) {
+            continue;
+        }
+        const char *t = f + 5;
+        while (isspace((unsigned char)*t)) {
+            t++;
+        }
+        if (strncmp(t, name, nl) != 0 || isalnum((unsigned char)t[nl]) || t[nl] == '_' ||
+            t[nl] == ':') {
+            continue;
+        }
+        if (memchr(q, '<', (size_t)(f - q))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Rust: `impl CargoProjectExt for Project` in a file that imports Project
  * (`use cargo_test_support::Project;`) qualified its receiver against its own
  * module (`<ext>.Project`), a type nobody declares, so the trait and its
  * methods never reached the real Project. A receiver `<module>.<Name>` that
  * the file does not declare and its import map binds is that import's
- * target. Methods keep their graph QN; only the type they extend changes. */
-static void pxc_rust_foreign_receivers(CBMArena *arena, CBMLSPDef *defs, int start, int end,
+ * target. Methods keep their graph QN; only the type they extend changes.
+ *
+ * `impl CargoCommandExt for snapbox::cmd::Command`: the receiver is the path
+ * the file writes, `<module>.snapbox::cmd::Command`. One the import map binds
+ * (a path through a workspace crate or module, cbm_pkgmap_rust_paths) is that
+ * binding's target; another names an item outside the project,
+ * `snapbox.cmd.Command`, as the type engine spells a dependency's type. Only
+ * when no impl the file writes for it is of a trait with generic arguments
+ * (pxc_rust_generic_impl_for): a foreign trait on a foreign type needs a
+ * local type among its arguments (`impl From<ParseSizeError> for
+ * std::io::Error`), and its methods (`from`) would then answer every
+ * `io::Error::from(..)`, whatever the argument. A method that forwards to
+ * the type's own method of its name keeps its receiver (pxc_rust_forwards),
+ * and so does the impl relation of a type with such a method, which would
+ * route the call to the trait's declaration. `crate::`/`self::`/`super::`
+ * paths stay. */
+static void pxc_rust_foreign_receivers(CBMArena *arena, const CBMFileResult *fr,
+                                       const char *rel_path, CBMLSPDef *defs, int start, int end,
                                        const char *module_qn,
                                        const char **imp_keys, const char **imp_vals,
                                        int imp_count) {
-    if (!module_qn || imp_count <= 0 || !imp_keys || !imp_vals) {
+    if (!module_qn) {
         return;
     }
     size_t ml = strlen(module_qn);
+    /* The new receivers, applied after every decision read the old ones. */
+    const char **next = (const char **)cbm_arena_alloc(arena, (size_t)(end - start + 1) *
+                                                                  sizeof(const char *));
+    if (!next) {
+        return;
+    }
+    char *src = NULL;
+    int src_len = 0;
+    bool src_read = false;
     for (int i = start; i < end; i++) {
+        next[i - start] = NULL;
         const char *rt = defs[i].receiver_type;
         if (!rt || strncmp(rt, module_qn, ml) != 0 || rt[ml] != '.' || strchr(rt + ml + 1, '.')) {
             continue;
         }
         const char *name = rt + ml + 1;
+        bool path = strstr(name, "::") != NULL;
+        if (path && (strncmp(name, "crate::", 7) == 0 || strncmp(name, "self::", 6) == 0 ||
+                     strncmp(name, "super::", 7) == 0)) {
+            continue;
+        }
         bool declared = false;
         for (int k = start; k < end && !declared; k++) {
             declared = defs[k].qualified_name && strcmp(defs[k].qualified_name, rt) == 0 &&
@@ -1829,7 +1958,7 @@ static void pxc_rust_foreign_receivers(CBMArena *arena, CBMLSPDef *defs, int sta
             continue;
         }
         const char *bound = NULL;
-        for (int k = 0; k < imp_count; k++) {
+        for (int k = 0; imp_keys && imp_vals && k < imp_count; k++) {
             if (imp_keys[k] && imp_vals[k] && strcmp(imp_keys[k], name) == 0) {
                 if (bound && strcmp(bound, imp_vals[k]) != 0) {
                     bound = NULL; /* two bindings: no answer */
@@ -1840,9 +1969,62 @@ static void pxc_rust_foreign_receivers(CBMArena *arena, CBMLSPDef *defs, int sta
         }
         if (bound) {
             /* the map's strings die with the file's map: copy */
-            defs[i].receiver_type = cbm_arena_strdup(arena, bound);
+            next[i - start] = cbm_arena_strdup(arena, bound);
+            continue;
+        }
+        if (!path) {
+            continue;
+        }
+        if (!src_read) {
+            src_read = true;
+            const char *repo = cbm_pipeline_get_pkgmap_repo();
+            char abs[1024];
+            int an = repo && rel_path ? snprintf(abs, sizeof(abs), "%s/%s", repo, rel_path) : 0;
+            if (an > 0 && an < (int)sizeof(abs)) {
+                src = pxc_read_file(abs, &src_len);
+            }
+        }
+        if (!src || pxc_rust_generic_impl_for(src, name)) {
+            continue;
+        }
+        if (defs[i].is_rust_impl_relation) {
+            /* With a forwarder among the type's methods here, the relation
+             * would route `cmd.arg(..)` to the trait's `arg`: it stays. */
+            bool forwarder = false;
+            for (int k = start; k < end && !forwarder; k++) {
+                forwarder = !defs[k].is_rust_impl_relation && defs[k].receiver_type &&
+                            strcmp(defs[k].receiver_type, rt) == 0 && defs[k].short_name &&
+                            pxc_rust_forwards(fr, src, src_len, defs[k].qualified_name,
+                                              defs[k].short_name);
+            }
+            if (forwarder) {
+                continue;
+            }
+        } else if (!defs[i].short_name ||
+                   pxc_rust_forwards(fr, src, src_len, defs[i].qualified_name, defs[i].short_name)) {
+            continue;
+        }
+        char *dotted = cbm_arena_strdup(arena, name);
+        char *w = dotted;
+        for (const char *r = name; dotted && *r; r++) {
+            if (r[0] == ':' && r[1] == ':') {
+                *w++ = '.';
+                r++;
+            } else {
+                *w++ = *r;
+            }
+        }
+        if (dotted) {
+            *w = '\0';
+            next[i - start] = dotted;
         }
     }
+    for (int i = start; i < end; i++) {
+        if (next[i - start]) {
+            defs[i].receiver_type = next[i - start];
+        }
+    }
+    free(src);
 }
 
 /* True when `text` writes `name` as a whole identifier, not after `::` or
@@ -2576,8 +2758,8 @@ CBMLSPDef *cbm_pxc_collect_all_defs_ex(const cbm_pipeline_ctx_t *ctx, CBMArena *
             }
         }
         if (files[fi].language == CBM_LANG_RUST) {
-            pxc_rust_foreign_receivers(arena, defs, file_start, idx, def_modules[fi], bs.imp_keys,
-                                       bs.imp_vals, bs.imp_count);
+            pxc_rust_foreign_receivers(arena, fr, files[fi].rel_path, defs, file_start, idx,
+                                       def_modules[fi], bs.imp_keys, bs.imp_vals, bs.imp_count);
         }
         /* Every declared type this file wrote, resolved once in this file's
          * scope; the identities travel with the defs (and their surface). */
