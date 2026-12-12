@@ -2912,6 +2912,51 @@ static const CBMRegisteredFunc *rust_registry_lookup_trait_impl_method(const CBM
     return best;
 }
 
+/* Dot-separated segments `a` and `b` share from the start. */
+static int rust_shared_segments(const char *a, const char *b) {
+    int n = 0;
+    size_t i = 0;
+    for (; a[i] && a[i] == b[i]; i++) {
+        if (a[i] == '.') {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* Two traits of one method name implemented for the type (cargo's two test
+ * crates each declare `CargoProjectExt` and implement it for Project): only
+ * a trait of the caller's own crate can be in scope there. The impl whose
+ * trait shares the most module segments with the calling module, when that
+ * one is unique; else none. */
+static const CBMRegisteredFunc *rust_trait_impl_nearest(RustLSPContext *ctx, const char *type_qn,
+                                                        const char *member_name) {
+    if (!ctx || !ctx->module_qn) {
+        return NULL;
+    }
+    const CBMRegisteredFunc *best = NULL;
+    int best_shared = -1;
+    bool tie = false;
+    for (const CBMTypeRegistry *link = ctx->registry; link; link = link->fallback) {
+        CBMMethodIter it;
+        cbm_registry_methods(link, type_qn, member_name, &it);
+        for (int index; (index = cbm_method_iter_next(&it)) >= 0;) {
+            const CBMRegisteredFunc *c = &link->funcs[index];
+            if ((c->flags & CBM_FUNC_FLAG_RUST_TRAIT_IMPL) == 0 || !c->impl_trait_qn) {
+                continue;
+            }
+            int shared = rust_shared_segments(c->impl_trait_qn, ctx->module_qn);
+            if (shared > best_shared) {
+                best = c, best_shared = shared, tie = false;
+            } else if (shared == best_shared && best &&
+                       strcmp(best->impl_trait_qn, c->impl_trait_qn) != 0) {
+                tie = true;
+            }
+        }
+    }
+    return tie ? NULL : best;
+}
+
 static const CBMRegisteredFunc *rust_lookup_method_depth(RustLSPContext *ctx, const char *type_qn,
                                                          const char *member_name, int depth) {
     if (!type_qn || !member_name)
@@ -2932,7 +2977,7 @@ static const CBMRegisteredFunc *rust_lookup_method_depth(RustLSPContext *ctx, co
         return f;
     }
     if (trait_ambiguous) {
-        return NULL;
+        return rust_trait_impl_nearest(ctx, type_qn, member_name);
     }
 
     /* Follow alias / embedded chain. */

@@ -1800,6 +1800,51 @@ static void pxc_fold_fields(CBMArena *arena, const CBMFileResult *fr, CBMLSPDef 
  * file's own import rows (pxc_engine_t), and with its own package open. */
 static bool pxc_scope_rows(CBMLanguage lang, bool *own_package);
 
+/* Rust: `impl CargoProjectExt for Project` in a file that imports Project
+ * (`use cargo_test_support::Project;`) qualified its receiver against its own
+ * module (`<ext>.Project`), a type nobody declares, so the trait and its
+ * methods never reached the real Project. A receiver `<module>.<Name>` that
+ * the file does not declare and its import map binds is that import's
+ * target. Methods keep their graph QN; only the type they extend changes. */
+static void pxc_rust_foreign_receivers(CBMArena *arena, CBMLSPDef *defs, int start, int end,
+                                       const char *module_qn,
+                                       const char **imp_keys, const char **imp_vals,
+                                       int imp_count) {
+    if (!module_qn || imp_count <= 0 || !imp_keys || !imp_vals) {
+        return;
+    }
+    size_t ml = strlen(module_qn);
+    for (int i = start; i < end; i++) {
+        const char *rt = defs[i].receiver_type;
+        if (!rt || strncmp(rt, module_qn, ml) != 0 || rt[ml] != '.' || strchr(rt + ml + 1, '.')) {
+            continue;
+        }
+        const char *name = rt + ml + 1;
+        bool declared = false;
+        for (int k = start; k < end && !declared; k++) {
+            declared = defs[k].qualified_name && strcmp(defs[k].qualified_name, rt) == 0 &&
+                       defs[k].label && cbm_label_is_type_like(defs[k].label);
+        }
+        if (declared) {
+            continue;
+        }
+        const char *bound = NULL;
+        for (int k = 0; k < imp_count; k++) {
+            if (imp_keys[k] && imp_vals[k] && strcmp(imp_keys[k], name) == 0) {
+                if (bound && strcmp(bound, imp_vals[k]) != 0) {
+                    bound = NULL; /* two bindings: no answer */
+                    break;
+                }
+                bound = imp_vals[k];
+            }
+        }
+        if (bound) {
+            /* the map's strings die with the file's map: copy */
+            defs[i].receiver_type = cbm_arena_strdup(arena, bound);
+        }
+    }
+}
+
 /* True when `text` writes `name` as a whole identifier, not after `::` or
  * `.` (a path's own segment) and not as a prefix of a longer name. */
 static bool pxc_text_names(const char *text, const char *name, size_t n) {
@@ -2529,6 +2574,10 @@ CBMLSPDef *cbm_pxc_collect_all_defs_ex(const cbm_pipeline_ctx_t *ctx, CBMArena *
                     idx++;
                 }
             }
+        }
+        if (files[fi].language == CBM_LANG_RUST) {
+            pxc_rust_foreign_receivers(arena, defs, file_start, idx, def_modules[fi], bs.imp_keys,
+                                       bs.imp_vals, bs.imp_count);
         }
         /* Every declared type this file wrote, resolved once in this file's
          * scope; the identities travel with the defs (and their surface). */
