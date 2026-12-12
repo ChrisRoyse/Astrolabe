@@ -3706,6 +3706,76 @@ static const char *groovy_unqualify_declared_types(CBMArena *a, const char *sour
     return out ? out : view;
 }
 
+/* Groovy: a generic method (`protected <T> RetryPolicy<T> retryPolicy(...)`)
+ * is a syntax error to tree-sitter-groovy, and its recovery can make the whole
+ * file one error. The view blanks the type parameters (`<T>`) to spaces where a
+ * line starts with them, after modifiers only, and a name follows. `view` is
+ * `source` or a copy of it; returns the view and sets `rewrote`. */
+static const char *groovy_blank_method_type_params(CBMArena *a, const char *source,
+                                                   const char *view, int source_len,
+                                                   bool *rewrote) {
+    static const char *const mods[] = {"public",   "protected", "private",     "static",
+                                       "final",    "abstract",  "synchronized", NULL};
+    char *out = view == source ? NULL : (char *)view;
+    *rewrote = false;
+    for (int i = 0; i < source_len; i++) {
+        if (i > 0 && source[i - 1] != '\n') {
+            continue;
+        }
+        int j = i;
+        for (;;) {
+            while (j < source_len && (source[j] == ' ' || source[j] == '\t')) {
+                j++;
+            }
+            int m = 0;
+            for (; mods[m]; m++) {
+                int n = (int)strlen(mods[m]);
+                if (j + n < source_len && memcmp(source + j, mods[m], (size_t)n) == 0 &&
+                    (source[j + n] == ' ' || source[j + n] == '\t')) {
+                    j += n;
+                    break;
+                }
+            }
+            if (!mods[m]) {
+                break;
+            }
+        }
+        if (j >= source_len || source[j] != '<') {
+            continue;
+        }
+        int depth = 0;
+        int k = j;
+        for (; k < source_len && source[k] != '\n'; k++) {
+            depth += source[k] == '<' ? 1 : source[k] == '>' ? -1 : 0;
+            if (depth == 0) {
+                break;
+            }
+        }
+        if (k >= source_len || source[k] != '>' || k + 2 >= source_len ||
+            !(source[k + 1] == ' ' || source[k + 1] == '\t')) {
+            continue;
+        }
+        int t = k + 1;
+        while (t < source_len && (source[t] == ' ' || source[t] == '\t')) {
+            t++;
+        }
+        if (t >= source_len || !isalpha((unsigned char)source[t])) {
+            continue;
+        }
+        if (!out) {
+            out = (char *)cbm_arena_alloc(a, (size_t)source_len + 1);
+            if (!out) {
+                return view;
+            }
+            memcpy(out, view, (size_t)source_len);
+            out[source_len] = '\0';
+        }
+        memset(out + j, ' ', (size_t)(k - j + 1));
+        *rewrote = true;
+    }
+    return out ? out : view;
+}
+
 /* The lines doc comments swallow: tree-sitter-groovy can run a groovy_doc
  * past its own closing star-slash (`{@link #x}` in a one-line doc), on to a
  * later comment's closing, taking every member between as comment text
@@ -3754,6 +3824,7 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
         masked = groovy_implements_as_extends(a, source, masked, source_len, &impl);
         bool unq = false; /* kept only when it reads more of the file */
         masked = groovy_unqualify_declared_types(a, source, masked, source_len, &unq);
+        masked = groovy_blank_method_type_params(a, source, masked, source_len, &unq);
     }
     bool typed = false;
     const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
