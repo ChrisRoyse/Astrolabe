@@ -1,4 +1,4 @@
-# Astrolabe #1185: the improvement loop (11 December 2026)
+# Astrolabe #1185: the improvement loop (11 December 2026; direction updated 12 December 2026)
 
 This is the procedure an AI session follows to make Astrolabe better, one round at a time: run agents with and without Astrolabe, read what they did, change one thing, and test whether the change helped. It sits beside `docs/PLAN-1185-johari.md`, which says what to build; this says how to decide what to build next and how to know it worked.
 
@@ -111,6 +111,56 @@ Definitions check before any agent ran (source regex against Function/Method nod
 Harness faults found on the way: the 64 U6 sessions on disk are empty (0.004 s each; void, nothing was learned from the held-out set); a Qwen4 `API Error: 500` ended one session (now graded void); 8 earlier sessions reached outside (5 in `cb19`, the t19 ContextBench TEST run, one of which, cb-26 arm B, was helped by another session and scored correct).
 
 ---
+
+### Direction from 12 December 2026: the ten most used languages, Rust first
+
+The owner set the scope: the ten most used languages, Rust first (the owner works mostly in Rust). Debugging every grammar the base carries would take too long. Probe sets 3 and 4 (Dart, Zig, Groovy, Scala, Crystal, Kotlin) are paused: through p3r23 / p4r18 they score 12 of 12 most rounds, and their remaining misses are agent write-ups. Their open items stay listed below as parked.
+
+**Probe set 5** (`tasks-probe5.json`, sha256 `d5bb0087…`): eight TRAIN projects from `tasks-1.json`, whose keys were made before any loop round read them. Four tasks each (chain, count, impact, usage), 32 in all:
+
+| language | projects |
+|---|---|
+| Rust | cargo, clap, ripgrep, serde |
+| Python | django |
+| Go | caddy |
+| TypeScript | vue core |
+| Java | commons-lang |
+
+TEST projects in the same languages (hyper, etcd, junit5, vite, curl, redis) stay unseen until a milestone. C, C++, C# and PHP have no TRAIN project in this set yet; polly (C#, probe set 2) and slim (PHP) can join.
+
+**First direct count, before any agent ran** (installed base cbm-zrecv1). This is the share of CALLS edges that are resolver-backed (`src/firm.rs` rule, plus edges with no strategy):
+
+| project | CALLS | resolver-backed | largest strategies |
+|---|---|---|---|
+| clap (Rust) | 8,196 | 22% | unique_name 3,681, suffix_match 2,286 |
+| serde (Rust) | 1,736 | 28% | suffix_match 500, unique_name 325, field_type_hint 260 |
+| vue core (TS) | 6,636 | 34% | unique_name 1,731, same_module 1,310, suffix_match 1,207 |
+| cargo (Rust) | 42,962 | 35% | suffix_match 15,655, unique_name 11,025 |
+| ripgrep (Rust) | 6,152 | 40% | suffix_match 2,292, lsp_method_dispatch 970 |
+| django (Python) | 64,585 | 64% | lsp_method 13,264, unique_name 9,639 |
+| caddy (Go) | 8,609 | 69% | lsp_type_dispatch 2,934, lsp_direct 2,467 |
+| commons-lang (Java) | 17,986 | 80% | lsp_type_dispatch 6,986, lsp_static_call 5,185 |
+
+Rust is the weakest language in the set and the owner's own, so it goes first. A name-matched edge is a lead the agent must check by reading, and that reading is where the calls and tokens go.
+
+**Ideas, in the order they will be tried.** Each is measured by a direct count on the store, against the source, before a round:
+
+1. **Rust receivers typed by their declaration.** The approach that worked for Groovy (defs-12) and Zig (defs-13): `fn f(x: &Foo)`, `let x: Foo = …`, `let x = Foo::new()` (a `Self` return), `self.field` with the field's declared type. A call `x.m()` then binds to `Foo::m` by exact QN. Count first which of clap's 5,967 name-matched edges have a receiver whose type the text declares.
+2. **Rust method resolution through `impl Trait for T`** and trait default methods: a call on a `T` binds to the impl's method, or the trait's default when the impl has none.
+3. **Rust paths:** `crate::a::b::f`, `super::`, `Self::f`, and `pub use` re-exports (a call through a re-exported path should reach the defining file).
+4. **Macro-generated code** (serde derives, `macro_rules!` helpers): count the calls that fall into or out of macro bodies before deciding anything.
+5. **TypeScript** (vue core, 34%): `same_module` and `unique_name` dominate; check what the TS resolver leaves unbound.
+6. **Python attribute receivers** (`self.x.m()` with `self.x` assigned in `__init__`).
+7. Go and Java are already mostly resolver-backed; read their sessions for tool faults, not base gaps.
+
+**Seen and not treated as a tool fault:** in impact sessions (bloc, shards) the first `locate` already holds every call site, and the agent goes on hunting tests and knock-on effects. A hint would have to live in `locate`'s output (`src/tools/find.rs`, which cannot grow).
+
+**Parked:**
+- Zig build-module names (`@import("zls")`, mapped in build.zig) and `pub const X = @import(...)` re-exports. Without them zls main → Server.loop has no edge.
+- Groovy: 178 nextflow files that are one whole-file ERROR (anonymous `new X<Y<T>>() {`, enum, slashy regexes), and inherited members in type_chain.
+- Kotlin, Julia, Elixir and PowerShell items in the memory notes.
+
+**Unchanged rules:** one fix per commit, measured against the source; every number in a message computed first; a check seen failing first; the probes and grade.py are the judges and no outside judge has reviewed these rounds.
 
 ## 1. The one rule
 
