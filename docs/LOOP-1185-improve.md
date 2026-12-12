@@ -1,4 +1,4 @@
-# Astrolabe #1185: the improvement loop (11 December 2026; state and inner loop updated 12 December 2026, after defs-22 and smoke2)
+# Astrolabe #1185: the improvement loop (11 December 2026; state and inner loop updated 12 December 2026, after defs-23 and the smoke1 medians)
 
 This is the procedure an AI session follows to make Astrolabe better, one round at a time: run agents with and without Astrolabe, read what they did, change one thing, and test whether the change helped. It sits beside `docs/PLAN-1185-johari.md`, which says what to build; this says how to decide what to build next and how to know it worked.
 
@@ -130,16 +130,23 @@ Harness faults found on the way: the 64 U6 sessions on disk are empty (0.004 s e
 
 ### Direction from 12 December 2026: the ten most used languages, Rust first
 
-**State after defs-22 (12 December 2026; installed Astrolabe t65, base cbm-rc10; all commits on main, none pushed).** Resolver-backed share of CALLS:
+**State after defs-23 (12 December 2026; installed Astrolabe t66, base cbm-rc13; all commits on main, none pushed).** Resolver-backed share of CALLS:
 
 | project | first count | now | name guesses left |
 |---|---|---|---|
-| cargo (Rust) | 35% | 88.7% | 5,325 |
-| clap (Rust) | 22% | 84.9% | 1,917 |
-| ripgrep (Rust) | 40% | 67.5% | 1,925 |
-| serde (Rust) | 28% | 51.9% | 749 |
-| vue core (TypeScript) | 34% | 71.6% | 1,813 |
-| django (Python) | 64% | 64.4%, not touched | |
+| cargo (Rust) | 35% | 88.8% | 5,317 |
+| clap (Rust) | 22% | 84.9% | 1,913 |
+| ripgrep (Rust) | 40% | 67.5% | 1,922 |
+| serde (Rust) | 28% | 55.5% | 698 |
+| vue core (TypeScript) | 34% | 81.4% | 1,186 |
+| prettier (JavaScript, smoke1) | 49.3% | 62.3% | 2,801 |
+| zod (TypeScript, smoke1) | 51.4% | 77.5% | 683 |
+| polly (C#, smoke1) | 60.1% | 60.6% | 3,055 (CALLS 7,664 -> 7,763) |
+| django (Python) | 64% | 64.4% (defs-24: no pair changed) | |
+| black (Python, smoke1) | 83.1% | 83.5% | |
+| pytest (Python) | 87.0% | 88.9% | |
+| jinja (Python) | 88.2% | 91.7% | |
+| flask (Python, smoke1) | 78.4% | 77.0%: 44 pairs added, 11 lsp_method and 33 name guesses, about half wrong (see Next 6) | |
 | caddy (Go) | 69% | 69.1%, not touched | |
 | commons-lang (Java) | 80% | 80.7%, not touched | |
 
@@ -147,13 +154,13 @@ Rounds p5r1 to p5r10: 31, 32, 31, 32, 32, 32, 32, 30, 32 and 32 of 32. The misse
 
 **Next, in order:**
 
-1. **Noise first.** smoke2 repeated arm A on the 12 smoke1 impact tasks with nothing changed: input 2,819k -> 6,248k (prettier 645k -> 3,159k, cobra 595k -> 1,536k). One run of 12 tasks cannot show a tool change; per-task cost swings 2 to 5 times. Before the next tool change is judged, run the smoke1 set (48 tasks) at least twice per arm and judge on the median per task.
-2. **The count key disagrees with its prompt.** The prompt asks for call sites; the key counts every occurrence in a file (imports, comments, docstrings): black `tokenize` 10 product "uses" for 2 call sites, django `simple_tag` 9 for 6, cargo `into_vec`. The grader also passes any number in the answer within 25% of the key. Owner's decision: align the key with call sites, or the prompt with uses.
-3. **impact.** t64 lists the tests further up, by name, when only a file covers the change; t65 `explain` points to `impact`. In smoke2 B called `impact` earlier (median call about 5, was 12; two sessions in each run never called it) and its 12-task input was 2,616k (smoke1 3,854k), inside the A noise above: not claimed.
-4. **TypeScript, what is left:** object-literal arrow properties extracted as module Functions (134 guessed calls land on them, many loosely right); `compatUtils.*` through a const alias (10 calls).
-5. **Rust, what is left:** closure parameters typed from the callee's `Fn` bound, locals from external-crate calls, macro bodies; serde's `use crate::de::X` through lib.rs's re-export of the module `de` (the re-export reader takes `pub use` only at column 0).
-6. **Python attribute receivers** (`self.client.get`): the guessed targets are mostly right (`ClientMixin.force_login`); typing them through `client_class` would change labels more than targets. Then Go and Java sessions.
-7. **Milestone, owed:** 32 base changes and four tool changes (t62 to t65) since the last slow-path run. The owner cut it to a 100-session smoke test first (smoke1 below); the whole TRAIN, Qwen4 and TEST wait for the owner's shaping.
+1. **impact costs more in B than in A.** (t66 and defs-24 act on this; judging them needs the 12 smoke1 impact tasks run 3 more times in B, 36 sessions: owner's word.) smoke1 over three runs per arm (medians per task, below): B is cheaper on chain (B/A 0.75), even on usage (1.05), dearer on impact (1.12) and count (1.18). Five impact tasks cost B about twice A (black 2.58, polly 2.80, fastapi 2.18, cobra 2.14, tokio 2.14). Read: most B impact sessions DO call `impact` (10 to 11 of 12 per run); they keep searching afterwards. One cause found and fixed (defs-23 C#: a fluent chain lost its edges, so `impact` missed a caller the agent then hunted). Next: read the black, fastapi and tokio impact sessions for what the agent looks for after `impact` answers; a caller `impact` does not list, or doubt it leaves open.
+2. **count costs more in B (1.18).** Read the dear ones: fmt `remove_prefix` 2.79, prometheus 1.90, slim 1.80.
+3. **C#, what is left:** overloads of one method fold into one node (polly AddChaosBehavior at lines 22 and 47 is one node at 43); a call in a lambda inside a `yield return` array (test data) has no caller node; `cs_parse_signature` stops at 7 parameters (fixed `cap = 8`); the single-file registration path does not get the fluent twin.
+4. **Rust, what is left:** closure parameters typed from the callee's `Fn` bound, locals from external-crate calls, macro bodies (serde `V.visit_*` inside macro_rules: about 200 method_not_found rows); serde's `use crate::de::X` through lib.rs's `crate_root!()` defined in another file.
+5. **TypeScript, what is left:** the TS resolver's own `lsp_ts_local` binds a bare call to a same-named local of another function when two declarations share a QN (a nested function and a top-level one), and misses `{ x = 1 }` defaults; rare in the stores measured. `compatUtils.*` through a const alias (10 calls).
+6. **Python module members.** A call through a module-level variable (`signals.pre_save.connect`, `flask.session.get`, `test_tasks.noop_task.using`) is a name guess on its last name: right when the variable is an instance of a project class (`pre_save = ModelSignal(..)`), wrong for proxies (`session`). Type the variable from its initializer. flask gained 33 such guesses with defs-24. Then Go (B/A 1.29 in smoke1).
+7. **Milestone, owed:** 38 base changes and five tool changes (t62 to t66) since the last slow-path run; the whole TRAIN, Qwen4 and TEST wait for the owner's shaping.
 
 The owner set the scope: the ten most used languages, Rust first (the owner works mostly in Rust). Debugging every grammar the base carries would take too long. Probe sets 3 and 4 (Dart, Zig, Groovy, Scala, Crystal, Kotlin) are paused: through p3r23 / p4r18 they score 12 of 12 most rounds, and their remaining misses are agent write-ups. Their open items stay listed below as parked.
 
@@ -213,6 +220,13 @@ Rust is the weakest language in the set and the owner's own, so it goes first. A
 | smoke1 | t63 / cbm-rc10, arms A and B, 48 TRAIN tasks outside probe set 5 (tokio, cobra, prometheus, black, fastapi, flask, prettier, zod, fmt, polly, exposed, slim) | B impact agents hunted tests by hand: cobra 44 calls, `impact` said only "command_test.go covers command.go" while 24 tests sit 3 steps up; tokio and black reached `impact` at call 12 and 28 | (round) | A 47/48, B 47/48 (misses: black count B = count key vs prompt; black impact A). Input B/A 0.94, calls 870 vs 1,013. By job: chain 0.69, usage 1.01, count 1.10, impact 1.37. By language: C++ 0.60, JS 0.72, Kotlin 0.88, Rust 0.89, Python 0.91, TS 0.96, C# 1.20, PHP 1.21, Go 1.33. One run each: not claimed | see t64 |
 | t64, t65 | Astrolabe 573d174 (impact: tests further up listed by name when only a file covers the change), 8ab66a4 (explain `next` names `impact`) | smoke1 impact sessions | cobra impact 656 -> 1,054 tokens, now 24 tests in 5 doc/*_test.go files named; 10 of 12 smoke1 impact answers unchanged. Probes: baseline | see smoke2 |
 | smoke2 | A t63, B t65, the 12 smoke1 impact tasks | A repeated unchanged: 2,819k -> 6,248k input; per task up to 5 times | t64, t65 | A 12/12, B 12/12. B 2,616k (smoke1 B 3,854k); B called `impact` at median call about 5 (smoke1 12; two sessions in each never did). Inside A's noise: not claimed | (next) |
+| count key | eval 62c6257 (owner's decision: the key counts call sites; tree-sitter call nodes whose callee's last name is the symbol; Rust macro arguments read as token trees; decorators once) | p5r8 django and smoke1 black count misses | black `tokenize` 10 -> 5 product; django `simple_tag` 9 -> 6; regrading p5r1 to p5r12 and smoke1: 2 verdicts wrong -> right, none right -> wrong. Still disputed: cargo `into_vec` (name-only key 5, StringOrVec's own 2) | |
+| smoke1 r2, r3 | A and B on t65 / cbm-rc10 (run 1 was t63) | the noise of smoke2 | | A 141, B 143 of 144. Medians per task over 3 runs: input A 10,670k, B 10,043k (B/A 0.94); calls A 1,019, B 863. By job: chain 0.75, usage 1.05, impact 1.12, count 1.18. By language: JS 0.61, C++ 0.69, TS 0.81, Rust 0.83, Kotlin 0.87, Python 1.09, PHP 1.28, Go 1.29, C# 1.56. B cheaper on 22 tasks, dearer on 26; median per-task spread (max/min input) A 1.5, B 1.9 | see Next 1 |
+| defs-23 | base 7edfb5d (JS/TS object destructuring binds its names), 83c6bf7 (a bare JS/TS call to a declaration of its own file whose container encloses the caller, not hidden by a local, is `lexical_scope`), 6773b73 (Rust `where` clause bounds were never read: the grammar gives `where_clause` no field name), 9491474 (a C# fluent extension `TB AddX<TB>(this TB b)` call has its receiver's type); installed as cbm-rc12 | vue `trace up` stopping at same-file helpers; serde `visitor.visit_*` guesses; polly B impact session hunting a snippet | USAGE -295 core, -967 prettier, -64 zod (destructured locals linked to members elsewhere); share core 71.6 -> 81.4%, prettier 49.3 -> 62.3%, zod 51.4 -> 77.5%, no CALLS pair moved; vue trace up from stringifyStyle 18 -> 20 items. serde 51.9 -> 55.5%, 7 wrong guesses gone in cargo/clap/ripgrep. polly CALLS +99, none gone; `impact` AddChaosBehavior gains Chaos.Index.cs `Usage`. Probes t65 + rc12: baseline | see p5r13 |
+| p5r13 | t65 / cbm-rc12 | serde impact 50 calls, 996k: the attribute task read every derive and UI test before calling `impact` last (agent style) | defs-23 | 32 of 32; Rust 299 calls, 4,068k; others 305, 3,729k: inside the spread | |
+| t66 | Astrolabe ec34362 (impact: with direct tests listed, the tests further up are counted once: how many more test files the walk reaches only through the callers above, the nearest step count, that a signature change edits the callers and not them, and the `trace` that lists them) | smoke1 B impact sessions: 20 to 30 calls looking for indirect tests after `impact` answered | of 20 smoke1 + probe-set-5 impact tasks, 3 gain the line (fastapi 2 files, prometheus 14, vue core 19); 4 with defs-24 (black 6). Nothing said when the walk finds none: black's walk stopped at an unlinked call that hundreds of tests run through. Probes: baseline | see p5r14 |
+| defs-24 | base 903597a (a dotted import under a package-map entry gets its project QN: the map value was qualified twice, `proj.proj.src.pkg.__init__.sub`), 771ab67 (every package directly under a pyproject.toml's src/ is importable: black `blib2to3`, pytest `_pytest`, jinja `jinja2`, flask `flask` whose [project] name is `Flask`); installed as cbm-rc13 | black impact: `drv = driver.Driver(g); drv.parse_string(..)` had no edge, so no test above parse_string | black `driver.Driver` lsp_constructor, `drv.parse_string` lsp_method, linegen `max_delimiter_priority` moved from the BracketTracker method to the free function; jinja 88.2 -> 91.7%, pytest 87.0 -> 88.9% (24 wrong suffix guesses gone); fastapi, commons-lang, django: no pair changed; flask +44 pairs (see Next 6). REJECTED (measured, not committed): dropping a Python guess on `mod.var.m()` when `mod` is a project module: django lost 183 guesses, about half right (`signals.pre_delete.connect` -> ModelSignal.connect) | see p5r14 |
+| p5r14 | t66 / cbm-rc13 | (not read) | t66, defs-24 | 32 of 32; Rust 261 calls, 3,004k; others 268, 3,305k; the 8 impact tasks 159 calls, 1,859k (p5r12 216, 2,534k; p5r13 214, 3,426k): one round, inside the spread, not claimed | (next) |
 
 REJECTED after p5r3, then taken up in defs-16 with the two pieces it lacked (measured, reverted; patch kept in the scratchpad as rfld1.patch): folding Rust struct fields into the cross registry alone (Rust engine row `field_source = PXC_FIELDS_DEFS`, owner Struct; rust_populate_cross_registry parses field_defs). cargo: +23 resolver-backed, +111 name guesses, mostly wrong (`self.progress.borrow()` -> InternedString::borrow): field types are qualified against the defining module without its `use` (so project types get no QN), and a receiver typed as a std type (RefCell, Vec) whose method is not in the registry falls back to a name guess. Fields pay only together with (a) a Rust row in type_scope.c consumed by the Rust type parser and (b) dropping name guesses when the receiver is typed as a std or dependency type.
 
