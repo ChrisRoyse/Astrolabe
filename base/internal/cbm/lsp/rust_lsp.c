@@ -5791,6 +5791,23 @@ static void rust_process_impl(RustLSPContext *ctx, TSNode impl_node) {
             ctx->self_trait_qn = rust_resolve_path_expr(ctx, tt);
     }
 
+    /* The impl's own bounds hold in each of its methods: `impl<M: Matcher,
+     * S: Sink> Core<M, S>` types `self.sink` (a field `sink: S`) as S, whose
+     * methods are Sink's. */
+    int saved_bound_count = ctx->type_param_bound_count;
+    TSNode tp_list = ts_node_child_by_field_name(impl_node, "type_parameters", 15);
+    if (!ts_node_is_null(tp_list)) {
+        char *tp_text = rust_node_text(ctx, tp_list);
+        if (tp_text)
+            rust_collect_bounds_from_text(ctx, tp_text);
+    }
+    TSNode where_clause = ts_node_child_by_field_name(impl_node, "where_clause", 12);
+    if (!ts_node_is_null(where_clause)) {
+        char *wt = rust_node_text(ctx, where_clause);
+        if (wt)
+            rust_collect_bounds_from_text(ctx, wt);
+    }
+
     TSNode body = ts_node_child_by_field_name(impl_node, "body", 4);
     if (!ts_node_is_null(body)) {
         uint32_t nc = ts_node_child_count(body);
@@ -5805,6 +5822,7 @@ static void rust_process_impl(RustLSPContext *ctx, TSNode impl_node) {
         }
     }
 
+    ctx->type_param_bound_count = saved_bound_count;
     ctx->self_type_qn = saved_self;
     ctx->self_trait_qn = saved_trait;
 }
