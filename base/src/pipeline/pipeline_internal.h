@@ -798,11 +798,12 @@ void cbm_pipeline_set_pkgmap(CBMHashTable *map);
 const char *cbm_pipeline_get_pkgmap_repo(void);
 void cbm_pipeline_set_pkgmap_repo(const char *repo_path);
 /* Rust: the paths a file writes through a workspace crate (`grep::printer::
- * JSONBuilder`), each bound to the item it names as an import of that file
+ * JSONBuilder`), `crate`/`self`/`super`, or a name a use line binds, each bound to the item it names as an import of that file
  * would be. Appends malloc'd pairs (key = the written path) to keys/vals,
  * growing them; returns the new count. */
 int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, const char *rel_path,
-                          const char ***keys, const char ***vals, int count);
+                          const CBMFileResult *result, const char ***keys, const char ***vals,
+                          int count);
 
 /* Resolve a route handler reference (the registry's answer for route passes).
  * A class-qualified "Ns\\Class::method" reference — the extractor's form for

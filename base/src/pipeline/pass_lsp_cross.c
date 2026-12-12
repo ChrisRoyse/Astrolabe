@@ -2898,7 +2898,7 @@ int cbm_pxc_build_import_map_ex(const cbm_gbuf_t *gbuf, const char *project_name
     /* Rust: the paths the file writes through a workspace crate, bound as
      * its imports would be (cbm_pkgmap_rust_paths). */
     if (lang == CBM_LANG_RUST)
-        count = cbm_pkgmap_rust_paths(gbuf, project_name, rel_path, &keys, &vals, count);
+        count = cbm_pkgmap_rust_paths(gbuf, project_name, rel_path, result, &keys, &vals, count);
     *out_keys = keys;
     *out_vals = vals;
     *out_count = count;

@@ -801,6 +801,30 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
         return ctx->self_type_qn;
     }
 
+    /* A path written through a workspace crate (`grep::printer::JSONBuilder::
+     * new`), `crate::`/`self::`/`super::` or a used module (`ops::
+     * CompileOptions`): the pipeline bound its longest prefix that names an
+     * item under the written text, following re-exports
+     * (cbm_pkgmap_rust_paths). */
+    const char *sep = strstr(path, "::");
+    for (const char *cut = path + strlen(path); sep && cut > sep;) {
+        const char *bound =
+            rust_resolve_use(ctx, cbm_arena_strndup(ctx->arena, path, (size_t)(cut - path)));
+        if (bound) {
+            return *cut ? cbm_arena_sprintf(ctx->arena, "%s.%s", bound,
+                                            convert_path_to_qn(ctx->arena, cut + 2))
+                        : bound;
+        }
+        const char *prev = NULL;
+        for (const char *s = strstr(path, "::"); s && s < cut; s = strstr(s + 2, "::")) {
+            prev = s;
+        }
+        if (!prev || prev <= sep) {
+            break;
+        }
+        cut = prev;
+    }
+
     /* crate:: → <root>. We approximate the crate root as the first dotted
      * segment of `module_qn` after the project prefix. The pipeline
      * forms `module_qn` as `<project>.<crate>.<rel-path-segments>`, so
@@ -835,8 +859,7 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
         }
     }
 
-    /* Find first "::" — split into head + tail. */
-    const char *sep = strstr(path, "::");
+    /* Split at the first "::" into head + tail. */
     if (!sep) {
         /* A type the file declares is that type: it shadows the prelude
          * (serde_derive's own `enum Default`), and an inline module's
@@ -859,28 +882,6 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
             return cbm_arena_sprintf(ctx->arena, "%s.%s", ctx->module_qn, path);
         }
         return path;
-    }
-
-    /* A path written through a workspace crate (`grep::printer::JSONBuilder::
-     * new`): the pipeline bound its longest prefix that names an item under
-     * the written text, following the crate's re-exports
-     * (cbm_pkgmap_rust_paths). */
-    for (const char *cut = path + strlen(path); cut > sep;) {
-        const char *bound =
-            rust_resolve_use(ctx, cbm_arena_strndup(ctx->arena, path, (size_t)(cut - path)));
-        if (bound) {
-            return *cut ? cbm_arena_sprintf(ctx->arena, "%s.%s", bound,
-                                            convert_path_to_qn(ctx->arena, cut + 2))
-                        : bound;
-        }
-        const char *prev = NULL;
-        for (const char *s = strstr(path, "::"); s && s < cut; s = strstr(s + 2, "::")) {
-            prev = s;
-        }
-        if (!prev || prev <= sep) {
-            break;
-        }
-        cut = prev;
     }
 
     char *head = cbm_arena_strndup(ctx->arena, path, (size_t)(sep - path));

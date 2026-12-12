@@ -3946,17 +3946,27 @@ static bool rust_path_bindable(const char *label) {
     return false;
 }
 
-static bool rust_keys_have(const char **keys, int count, const char *k) {
-    for (int i = 0; i < count; i++) {
-        if (keys[i] && strcmp(keys[i], k) == 0) {
-            return true;
+/* The path a use line of the file binds to `head` (`use crate::ops;` ->
+ * `crate::ops`), or NULL: none, a glob, or two that differ. */
+static const char *rust_use_of(const CBMFileResult *result, const char *head) {
+    const char *found = NULL;
+    for (int i = 0; result && i < result->imports.count; i++) {
+        const CBMImport *imp = &result->imports.items[i];
+        if (!imp->local_name || !imp->module_path || strcmp(imp->local_name, head) != 0 ||
+            strncmp(imp->module_path, "mod:", 4) == 0) {
+            continue;
         }
+        if (found && strcmp(found, imp->module_path) != 0) {
+            return NULL;
+        }
+        found = imp->module_path;
     }
-    return false;
+    return found;
 }
 
 int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, const char *rel_path,
-                          const char ***keys, const char ***vals, int count) {
+                          const CBMFileResult *result, const char ***keys, const char ***vals,
+                          int count) {
     const char *repo = cbm_pipeline_get_pkgmap_repo();
     if (!gbuf || !project_name || !rel_path || !repo || !cbm_pipeline_get_pkgmap()) {
         return count;
@@ -3975,8 +3985,11 @@ int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, cons
         return count;
     }
     char *file_qn = cbm_pipeline_fqn_compute(project_name, rel_path, "__file__");
-    int start = count;
-    /* Heads already known not to be a workspace crate, or known to be one. */
+    /* Each written path is resolved once, bound or not. */
+    CBMArena tried_arena;
+    cbm_arena_init(&tried_arena);
+    CBMHashTable *tried = cbm_ht_create(CBM_SZ_256);
+    /* Heads already known to name neither a workspace crate nor a use. */
     char miss[RUST_USE_CANDS * 4][CBM_SZ_64];
     int nmiss = 0;
     const char *end = src + len;
@@ -4013,31 +4026,50 @@ int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, cons
         char head[CBM_SZ_64];
         memcpy(head, p, hl);
         head[hl] = '\0';
-        bool skip = strcmp(head, "crate") == 0 || strcmp(head, "self") == 0 ||
-                    strcmp(head, "super") == 0 || strcmp(head, "Self") == 0;
+        /* The head: a workspace crate, `crate`/`self`/`super`, or a name a
+         * use line binds (`use crate::ops;` then `ops::CompileOptions`),
+         * whose path stands in for it when resolving. */
+        bool relative = strcmp(head, "crate") == 0 || strcmp(head, "self") == 0 ||
+                        strcmp(head, "super") == 0;
+        bool skip = strcmp(head, "Self") == 0;
         for (int i = 0; i < nmiss && !skip; i++) {
             skip = strcmp(miss[i], head) == 0;
         }
+        const char *via = NULL;
         char root[PKGMAP_PATH_BUF];
-        if (!skip && !rust_member_root(&ctx, head, root, sizeof(root))) {
-            if (nmiss < (int)(sizeof(miss) / sizeof(miss[0]))) {
-                snprintf(miss[nmiss++], CBM_SZ_64, "%s", head);
+        if (!skip && !relative && !rust_member_root(&ctx, head, root, sizeof(root))) {
+            via = rust_use_of(result, head);
+            if (!via) {
+                if (nmiss < (int)(sizeof(miss) / sizeof(miss[0]))) {
+                    snprintf(miss[nmiss++], CBM_SZ_64, "%s", head);
+                }
+                skip = true;
             }
-            skip = true;
         }
         for (int k = nseg; k >= 2 && !skip; k--) {
             char text[RUST_PATH_MAX];
             size_t tl = (size_t)(seg_end[k - 1] - p);
             memcpy(text, p, tl);
             text[tl] = '\0';
-            if (rust_keys_have(*keys + start, count - start, text)) {
+            if (!tried || cbm_ht_get(tried, text)) {
+                break;
+            }
+            char *tk = cbm_arena_strdup(&tried_arena, text);
+            if (tk) {
+                cbm_ht_set(tried, tk, (void *)(uintptr_t)1);
+            }
+            /* What the resolver reads: the head's use path in its place. */
+            char spelled[RUST_PATH_MAX + PKGMAP_PATH_BUF];
+            int sn = via ? snprintf(spelled, sizeof(spelled), "%s%s", via, text + hl)
+                         : snprintf(spelled, sizeof(spelled), "%s", text);
+            if (sn <= 0 || sn >= (int)sizeof(spelled)) {
                 break;
             }
             const char *leaf = p;
             for (int s = 0; s < k - 1; s++) {
                 leaf = seg_end[s] + 2;
             }
-            CBMImport imp = {.local_name = leaf, .module_path = text};
+            CBMImport imp = {.local_name = leaf, .module_path = spelled};
             char leafbuf[CBM_SZ_256];
             size_t ll = (size_t)(seg_end[k - 1] - leaf);
             if (ll >= sizeof(leafbuf)) {
@@ -4078,6 +4110,10 @@ int cbm_pkgmap_rust_paths(const cbm_gbuf_t *gbuf, const char *project_name, cons
         }
         p = next;
     }
+    if (tried) {
+        cbm_ht_free(tried);
+    }
+    cbm_arena_destroy(&tried_arena);
     free(file_qn);
     cbm_free(CBM_MEM_CLASS_EXTRACT, src);
     return count;
