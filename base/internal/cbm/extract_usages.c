@@ -1045,6 +1045,20 @@ static bool is_exact_language_binding(CBMExtractCtx *ctx, TSNode node, WalkState
         return is_perl_lexical_declaration_binding(node);
     case CBM_LANG_DART:
         return is_dart_local_binding(ctx, node, state);
+    case CBM_LANG_JAVASCRIPT:
+    case CBM_LANG_TYPESCRIPT:
+    case CBM_LANG_TSX: {
+        /* Object destructuring: `{ x }`, `{ x = 1 }` and `{ k: x }` bind x. */
+        if (strcmp(kind, "shorthand_property_identifier_pattern") == 0) {
+            return true;
+        }
+        if (strcmp(kind, "identifier") != 0) {
+            return false;
+        }
+        TSNode pair = ts_node_parent(node);
+        return !ts_node_is_null(pair) && strcmp(ts_node_type(pair), "pair_pattern") == 0 &&
+               field_contains_node(pair, "value", node);
+    }
     case CBM_LANG_CMAKE:
         return is_cmake_function_parameter(node);
     case CBM_LANG_FISH:
