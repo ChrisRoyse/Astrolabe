@@ -2683,8 +2683,10 @@ static es_specifier_t es_specifier_kind(const cbm_pipeline_ctx_t *ctx, const cha
  * (`.vitepress` keeps its dot in the path, not in the Module QN) resolves
  * too. */
 static const cbm_gbuf_node_t *es_module_for_path(const cbm_pipeline_ctx_t *ctx, const char *path) {
+    /* A declaration file (`utils.d.ts`) after every source form, as the
+     * TypeScript resolver takes it: `./utils` with only utils.d.ts beside. */
     static const char suffixes[] = ".ts|.tsx|.mts|.cts|.js|.jsx|.mjs|.cjs|/index.ts|/index.tsx|/"
-                                   "index.js|/index.jsx|/index.mjs";
+                                   "index.js|/index.jsx|/index.mjs|.d.ts|/index.d.ts";
     char candidate[PKGMAP_PATH_BUF];
     for (const char *s = suffixes; *s;) {
         const char *bar = strchr(s, '|');
