@@ -44,8 +44,19 @@ NEVER = ["Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Tas
 ARMS = {"A": NEVER, "B": NEVER + ["Grep", "Glob"], "C": NEVER}
 
 
+def infisical_project():
+    """The Infisical project that holds the DeepSeek key: $INFISICAL_PROJECT_ID, else ~/.cache/astrolabe/infisical-project-id."""
+    pid = os.environ.get("INFISICAL_PROJECT_ID", "").strip()
+    if not pid:
+        f = os.path.join(os.path.expanduser("~"), ".cache", "astrolabe", "infisical-project-id")
+        pid = open(f, encoding="utf-8").read().strip() if os.path.exists(f) else ""
+    if not pid:
+        raise SystemExit("set INFISICAL_PROJECT_ID (or write it to ~/.cache/astrolabe/infisical-project-id)")
+    return pid
+
+
 def deepseek_key():
-    out = subprocess.run(["infisical", "secrets", "get", "DEEPSEEK_API_KEY", "--env", "dev", "--projectId", "00000000-0000-0000-0000-000000000000",
+    out = subprocess.run(["infisical", "secrets", "get", "DEEPSEEK_API_KEY", "--env", "dev", "--projectId", infisical_project(),
                           "--plain", "--silent"], capture_output=True, text=True, cwd=r"C:\code\poly")
     key = out.stdout.strip()
     if not key.startswith("sk-"):
