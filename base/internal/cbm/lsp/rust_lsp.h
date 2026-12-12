@@ -227,6 +227,12 @@ typedef struct {
      * spelling in this module. */
     const char **own_type_names;
     int own_type_count;
+
+    /* The modules this file declares at its top level (`mod cli;`,
+     * `mod tests { .. }`): a path headed by one is relative to this module. */
+    const char **own_mod_names;
+    bool *own_mod_inline; /* `mod x { .. }`: its items live under this file's QN */
+    int own_mod_count;
 } RustLSPContext;
 
 /* Initialise an empty context for processing one file. */

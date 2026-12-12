@@ -408,6 +408,23 @@ static bool rust_file_declares_type(const RustLSPContext *ctx, const char *name)
     return false;
 }
 
+/* 0: the file declares no module `name`; 1: a file module (`mod cli;`), whose
+ * items are in another file; 2: an inline one (`mod tests { .. }`). */
+static int rust_file_declares_mod(const RustLSPContext *ctx, const char *name) {
+    for (int i = 0; ctx && name && i < ctx->own_mod_count; i++) {
+        if (strcmp(ctx->own_mod_names[i], name) == 0) {
+            return ctx->own_mod_inline[i] ? 2 : 1;
+        }
+    }
+    return 0;
+}
+
+/* A QN the path `head::..` can name when `head` is a file module: one with
+ * `.head.` in it (`<bin>.cli.main`), never an item of the writing file. */
+static bool rust_under_file_mod(const char *qn, const char *head, CBMArena *arena) {
+    return qn && strstr(qn, cbm_arena_sprintf(arena, ".%s.", head)) != NULL;
+}
+
 static const char *rust_lookup_prelude(const char *name) {
     if (!name)
         return NULL;
@@ -896,6 +913,16 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
     const char *tail = sep + 2;
 
     const char *full = rust_resolve_use(ctx, head);
+    /* `cli::main` in main.rs with `mod cli;`: the path is relative to this
+     * module (Rust 2018), its head a child module. */
+    int declared = full ? 0 : rust_file_declares_mod(ctx, head);
+    if (declared) {
+        const char *child =
+            rust_relative_path_qn(ctx, cbm_arena_sprintf(ctx->arena, "self::%s", path));
+        if (child && (declared == 2 || rust_under_file_mod(child, head, ctx->arena))) {
+            return child;
+        }
+    }
     if (full) {
         const char *rel =
             rust_relative_path_qn(ctx, cbm_arena_sprintf(ctx->arena, "%s::%s", full, tail));
@@ -5127,6 +5154,16 @@ static void rust_resolve_call_expression_inner(RustLSPContext *ctx, TSNode node)
                 first_dot ? (size_t)(first_dot - ctx->module_qn) : strlen(ctx->module_qn);
             const CBMRegisteredFunc *unique = NULL;
             int matches = 0;
+            /* `cli::main` with `mod cli;`: the target is in cli.rs, never in
+             * the file making the call (main.rs's own `main`). */
+            const char *head_sep = strstr(path, "::");
+            char *file_mod = NULL;
+            if (head_sep && head_sep > path) {
+                char *head = cbm_arena_strndup(ctx->arena, path, (size_t)(head_sep - path));
+                if (head && rust_file_declares_mod(ctx, head) == 1) {
+                    file_mod = head;
+                }
+            }
             /* Iterate only free funcs whose short_name == tail via the index; the
              * receiver/short_name/crate-prefix re-checks below are unchanged. */
             CBMFreeFuncIter ffit;
@@ -5141,6 +5178,8 @@ static void rust_resolve_call_expression_inner(RustLSPContext *ctx, TSNode node)
                     continue;
                 /* Crate-scoped: QN must start with the same prefix. */
                 if (strncmp(f->qualified_name, ctx->module_qn, crate_len) != 0)
+                    continue;
+                if (file_mod && !rust_under_file_mod(f->qualified_name, file_mod, ctx->arena))
                     continue;
                 matches++;
                 if (matches == 1)
@@ -5993,13 +6032,41 @@ void rust_lsp_process_file(RustLSPContext *ctx, TSNode root) {
  *                     use_list | use_as_clause | use_wildcard.
  *
  * We expand each of these into one or more (alias, full-path) entries. */
-/* The type names the file declares at its top level. */
+/* The type and module names the file declares at its top level. */
 static void rust_collect_own_types(RustLSPContext *ctx, TSNode root) {
     uint32_t nc = ts_node_named_child_count(root);
     int cap = 0;
+    int mod_cap = 0;
     for (uint32_t i = 0; i < nc; i++) {
         TSNode c = ts_node_named_child(root, i);
         const char *k = ts_node_type(c);
+        if (strcmp(k, "mod_item") == 0) {
+            TSNode mn = ts_node_child_by_field_name(c, "name", 4);
+            char *mname = ts_node_is_null(mn) ? NULL : rust_node_text(ctx, mn);
+            if (!mname || !mname[0]) {
+                continue;
+            }
+            if (ctx->own_mod_count == mod_cap) {
+                int ncap = mod_cap ? mod_cap * 2 : 16;
+                const char **grown =
+                    (const char **)cbm_arena_alloc(ctx->arena, (size_t)ncap * sizeof(char *));
+                bool *grown_inline = (bool *)cbm_arena_alloc(ctx->arena, (size_t)ncap * sizeof(bool));
+                if (!grown || !grown_inline) {
+                    return;
+                }
+                if (ctx->own_mod_count > 0) {
+                    memcpy(grown, ctx->own_mod_names, (size_t)ctx->own_mod_count * sizeof(char *));
+                    memcpy(grown_inline, ctx->own_mod_inline, (size_t)ctx->own_mod_count * sizeof(bool));
+                }
+                ctx->own_mod_names = grown;
+                ctx->own_mod_inline = grown_inline;
+                mod_cap = ncap;
+            }
+            ctx->own_mod_inline[ctx->own_mod_count] =
+                !ts_node_is_null(ts_node_child_by_field_name(c, "body", 4));
+            ctx->own_mod_names[ctx->own_mod_count++] = mname;
+            continue;
+        }
         if (strcmp(k, "struct_item") != 0 && strcmp(k, "enum_item") != 0 &&
             strcmp(k, "union_item") != 0 && strcmp(k, "type_item") != 0 &&
             strcmp(k, "trait_item") != 0) {
