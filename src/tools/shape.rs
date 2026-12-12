@@ -161,6 +161,11 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
             "entry points (no recorded caller of their own): {roots} in product code, marked `entry` with the chain down to {}; {test_roots} tests{stops}",
             about.name
         ));
+        // #1185 p4r11 exposed chain: "0 in product code, 7 in tests", then 28 calls reading
+        // the code down from it. Say what that means for a question about entry points.
+        if !rows.is_empty() && product.is_empty() && !about.is_test() {
+            out.push(format!("no product code in the index calls {}, even by name: it is an entry point itself (public API, or called from outside the index); here only tests reach it", about.name));
+        }
     }
     // In a walk, the product rows between the direct callers and the entry points are counted per
     // folder: each already stands, by name, in an entry point's chain, and `trace` lists them.
