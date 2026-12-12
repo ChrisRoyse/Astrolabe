@@ -397,6 +397,17 @@ static const RustPreludeEntry RUST_PRELUDE[] = {{"String", "alloc.string.String"
                                                 {"RwLock", "std.sync.RwLock"},
                                                 {NULL, NULL}};
 
+/* True when the file declares a top-level type spelled `name`
+ * (rust_collect_own_types). */
+static bool rust_file_declares_type(const RustLSPContext *ctx, const char *name) {
+    for (int i = 0; ctx && name && i < ctx->own_type_count; i++) {
+        if (strcmp(ctx->own_type_names[i], name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static const char *rust_lookup_prelude(const char *name) {
     if (!name)
         return NULL;
@@ -705,6 +716,11 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
         if (full) {
             return convert_path_to_qn(ctx->arena, full);
         }
+        /* A type the module itself declares shadows the prelude
+         * (serde_derive's own `enum Default`). */
+        if (ctx->module_qn && rust_file_declares_type(ctx, path)) {
+            return cbm_arena_sprintf(ctx->arena, "%s.%s", ctx->module_qn, path);
+        }
         /* Prelude name (e.g. `String`, `Vec`)? */
         const char *prelude = rust_lookup_prelude(path);
         if (prelude) {
@@ -729,6 +745,12 @@ static const char *rust_resolve_path_expr(RustLSPContext *ctx, const char *path)
         return cbm_arena_sprintf(ctx->arena, "%s.%s", full_dotted, tail_dotted);
     }
 
+    /* A head the module itself declares as a type shadows the prelude
+     * (`Default::None` with the module's own `enum Default`). */
+    if (ctx->module_qn && rust_file_declares_type(ctx, head)) {
+        return cbm_arena_sprintf(ctx->arena, "%s.%s.%s", ctx->module_qn, head,
+                                 convert_path_to_qn(ctx->arena, tail));
+    }
     /* Prelude head: `String::from` → `alloc.string.String.from`. */
     const char *prelude = rust_lookup_prelude(head);
     if (prelude) {
@@ -5604,7 +5626,42 @@ void rust_lsp_process_file(RustLSPContext *ctx, TSNode root) {
  *                     use_list | use_as_clause | use_wildcard.
  *
  * We expand each of these into one or more (alias, full-path) entries. */
+/* The type names the file declares at its top level. */
+static void rust_collect_own_types(RustLSPContext *ctx, TSNode root) {
+    uint32_t nc = ts_node_named_child_count(root);
+    int cap = 0;
+    for (uint32_t i = 0; i < nc; i++) {
+        TSNode c = ts_node_named_child(root, i);
+        const char *k = ts_node_type(c);
+        if (strcmp(k, "struct_item") != 0 && strcmp(k, "enum_item") != 0 &&
+            strcmp(k, "union_item") != 0 && strcmp(k, "type_item") != 0 &&
+            strcmp(k, "trait_item") != 0) {
+            continue;
+        }
+        TSNode nn = ts_node_child_by_field_name(c, "name", 4);
+        char *name = ts_node_is_null(nn) ? NULL : rust_node_text(ctx, nn);
+        if (!name || !name[0]) {
+            continue;
+        }
+        if (ctx->own_type_count == cap) {
+            int ncap = cap ? cap * 2 : 16;
+            const char **grown =
+                (const char **)cbm_arena_alloc(ctx->arena, (size_t)ncap * sizeof(char *));
+            if (!grown) {
+                return;
+            }
+            if (ctx->own_type_count > 0) {
+                memcpy(grown, ctx->own_type_names, (size_t)ctx->own_type_count * sizeof(char *));
+            }
+            ctx->own_type_names = grown;
+            cap = ncap;
+        }
+        ctx->own_type_names[ctx->own_type_count++] = name;
+    }
+}
+
 static void rust_collect_uses(RustLSPContext *ctx, TSNode root) {
+    rust_collect_own_types(ctx, root);
     /* Recursive walker. */
     typedef struct stack_t {
         TSNode node;

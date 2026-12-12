@@ -221,6 +221,12 @@ typedef struct {
      * re-invocations have no distinct source site to attribute. Reset at each
      * top-level invocation so distinct source sites keep their attribution. */
     CBMNegMemo macro_memo;
+
+    /* The type names this file declares at its top level (struct, enum,
+     * union, type alias, trait): each shadows a prelude name of the same
+     * spelling in this module. */
+    const char **own_type_names;
+    int own_type_count;
 } RustLSPContext;
 
 /* Initialise an empty context for processing one file. */
