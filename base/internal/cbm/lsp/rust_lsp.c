@@ -5663,13 +5663,24 @@ static void rust_collect_bounds_from_text(RustLSPContext *ctx, const char *text)
         int bound_start = from;
         while (from < len) {
             char c = text[from];
-            if (c == '<' || c == '(' || c == '[')
+            /* `Fn() -> T`: the arrow's `>` closes nothing. */
+            bool closer =
+                (c == '>' || c == ')' || c == ']') && !(c == '>' && from > 0 && text[from - 1] == '-');
+            if (c == '<' || c == '(' || c == '[') {
                 depth++;
-            else if (c == '>' || c == ')' || c == ']') {
-                if (depth == 0)
-                    break;
+            } else if (closer && depth > 0) {
                 depth--;
-            } else if (depth == 0 && (c == '+' || c == ',' || c == '\n')) {
+                from++;
+                continue;
+            }
+            /* A bound ends at `+`, `,`, a line end, the list's closing `>` or
+             * the text's end: the last bound of `<S: Sink>` is a bound too. */
+            bool list_end = closer && depth == 0;
+            if (!list_end && depth == 0 && from + 1 == len && c != '+' && c != ',' && c != '\n') {
+                from++; /* the last byte belongs to the bound */
+                list_end = true;
+            }
+            if (list_end || (depth == 0 && (c == '+' || c == ',' || c == '\n'))) {
                 /* End of one bound. */
                 int b_end = from;
                 /* Trim trailing whitespace. */
@@ -5694,7 +5705,7 @@ static void rust_collect_bounds_from_text(RustLSPContext *ctx, const char *text)
                         rust_record_type_param_bound(ctx, pname, qn);
                     }
                 }
-                if (c == '+') {
+                if (c == '+' && !list_end) {
                     from++;
                     bound_start = from;
                     continue;
