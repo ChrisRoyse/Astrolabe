@@ -77,6 +77,51 @@ pub fn strings(v: &Value) -> Vec<String> {
     }
 }
 
+/// Whether a changed method runs for every receiver of its class: the classes below its owner
+/// (INHERITS / IMPLEMENTS, every depth) that define a method of its name, each a line, or one line
+/// saying none does and how many there are (#1185 imp66: slim r1 made 27 calls after a complete
+/// `impact`, hunting subclasses that might override getDescription; none did). Read from the
+/// definitions, so it holds where OVERRIDE edges are missing too; a class the index does not hold
+/// (another package) is not seen, and the line says what was looked at.
+fn overrides(p: &Project, a: &Atom) -> Res<Vec<String>> {
+    if a.label != "Method" {
+        return Ok(Vec::new());
+    }
+    let Some(owner) = atom::neighbours(p, a.id, &["DEFINES_METHOD"], false, usize::MAX, false)?.into_iter().next() else {
+        return Ok(Vec::new());
+    };
+    let mut seen: std::collections::HashSet<i64> = std::collections::HashSet::from([owner.id]);
+    let mut queue = vec![owner.id];
+    let (mut below, mut lines) = (0usize, Vec::new());
+    while let Some(c) = queue.pop() {
+        for sub in atom::neighbours(p, c, &["INHERITS", "IMPLEMENTS"], false, usize::MAX, false)? {
+            if !seen.insert(sub.id) {
+                continue;
+            }
+            below += 1;
+            queue.push(sub.id);
+            for m in atom::neighbours(p, sub.id, &["DEFINES_METHOD"], true, usize::MAX, false)? {
+                if m.name == a.name {
+                    lines.push(format!("  {}.{}  {}:{}  {}  overrides {}.{}\n", sub.name, m.name, m.file, m.start, rid(m.id), owner.name, a.name));
+                }
+            }
+        }
+    }
+    // An override recorded only as an edge (a TS object literal typed by the interface).
+    for m in atom::neighbours(p, a.id, &["OVERRIDE"], false, usize::MAX, false)? {
+        if !lines.iter().any(|l| l.contains(&format!("{}  ", rid(m.id)))) {
+            lines.push(format!("  {}  {}:{}  {}  overrides {}.{}\n", m.name, m.file, m.start, rid(m.id), owner.name, a.name));
+        }
+    }
+    if lines.is_empty() {
+        lines.push(match below {
+            0 => format!("  {}: no class in the index extends {}, so nothing overrides it\n", a.name, owner.name),
+            n => format!("  {}: {n} classes extend {}, at every depth; none defines {}, so this one runs for all of them\n", a.name, owner.name, a.name),
+        });
+    }
+    Ok(lines)
+}
+
 pub fn call(args: &Value) -> Res<String> {
     let budget = budget_of(args)?;
     let cap = bytes_for(budget).saturating_sub(OVERHEAD);
@@ -159,6 +204,11 @@ pub fn call(args: &Value) -> Res<String> {
 
     let changed_lines: Vec<String> = changed.iter().map(|a| format!("  {}  {}:{}  {}\n", a.short(), a.file, a.start, rid(a.id))).collect();
     section("changed", changed_lines, &mut body, &mut items, cap / 5);
+    let mut override_lines: Vec<String> = Vec::new();
+    for a in &changed {
+        override_lines.extend(overrides(p, a)?);
+    }
+    section("overrides of a changed method (run instead of it for their class)", override_lines, &mut body, &mut items, cap / 6);
 
     // Every caller outside the change (#1185: no cap), each with the line that makes the call, read
     // from the file now, so the places to edit are seen without opening them. Name-matched edges
