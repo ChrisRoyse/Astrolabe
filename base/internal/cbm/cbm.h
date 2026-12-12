@@ -521,6 +521,11 @@ typedef struct {
      * shorthand are no bare call either. Read by the site hook's Dart answers
      * (site_bind.c). */
     bool callee_not_bare;
+    /* Crystal only: a bare identifier inside a method that names no local, parameter or
+     * block parameter of it (`Dir.exists?(local_path)`): a call with no parentheses, or a
+     * name the walk cannot place. Kept only when it binds to a method of the caller's own
+     * class (strategy same_class); see pass_calls.c and pass_parallel.c. */
+    bool crystal_bare;
     /* Dart only (CBM_CALL_CLASS_UNKNOWN for every other language): the
      * class-like declaration around a call inside one of its members' bodies,
      * whatever node the call is later sourced to (a method, a local function

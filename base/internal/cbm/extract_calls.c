@@ -5078,8 +5078,100 @@ static TSNode js_receiver_root(TSNode obj) {
     return obj;
 }
 
+/* The field name under which `node` hangs from its parent, or NULL. */
+static const char *crystal_field_of(TSNode node) {
+    TSNode parent = ts_node_parent(node);
+    if (ts_node_is_null(parent)) {
+        return NULL;
+    }
+    uint32_t n = ts_node_child_count(parent);
+    for (uint32_t i = 0; i < n; i++) {
+        if (ts_node_eq(ts_node_child(parent, i), node)) {
+            return ts_node_field_name_for_child(parent, i);
+        }
+    }
+    return NULL;
+}
+
+/* True when `name` is bound inside `scope` (a method_def) as a parameter, a block
+ * parameter, an assignment target or a rescue variable. */
+static bool crystal_binds(CBMExtractCtx *ctx, TSNode scope, const char *name, int depth) {
+    if (depth > 200) {
+        return true; /* too deep to tell: treat as bound, emit nothing */
+    }
+    uint32_t n = ts_node_named_child_count(scope);
+    for (uint32_t i = 0; i < n; i++) {
+        TSNode c = ts_node_named_child(scope, i);
+        const char *k = ts_node_type(c);
+        if (strcmp(k, "identifier") == 0) {
+            const char *f = crystal_field_of(c);
+            if (f && (strcmp(f, "lhs") == 0 || strcmp(f, "variable") == 0 ||
+                      (strcmp(f, "name") == 0 && strcmp(ts_node_type(scope), "param") == 0))) {
+                char *t = cbm_node_text(ctx->arena, c, ctx->source);
+                if (t && strcmp(t, name) == 0) {
+                    return true;
+                }
+            }
+            continue;
+        }
+        if (crystal_binds(ctx, c, name, depth + 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A Crystal bare identifier in a method body that names nothing bound in that method
+ * is a call with no parentheses (`Dir.exists?(local_path)`, `path = local_path`). */
+static void crystal_bare_call(CBMExtractCtx *ctx, TSNode node, WalkState *state) {
+    if (ctx->language != CBM_LANG_CRYSTAL || strcmp(ts_node_type(node), "identifier") != 0 ||
+        !state->enclosing_func_qn) {
+        return;
+    }
+    TSNode parent = ts_node_parent(node);
+    if (ts_node_is_null(parent)) {
+        return;
+    }
+    const char *pk = ts_node_type(parent);
+    const char *f = crystal_field_of(node);
+    if (f && (strcmp(f, "name") == 0 || strcmp(f, "method") == 0 || strcmp(f, "lhs") == 0 ||
+              strcmp(f, "variable") == 0)) {
+        return;
+    }
+    if (strcmp(pk, "param") == 0 || strcmp(pk, "param_list") == 0) {
+        if (!f || strcmp(f, "default") != 0) {
+            return;
+        }
+    }
+    TSNode scope = parent;
+    while (!ts_node_is_null(scope) && strcmp(ts_node_type(scope), "method_def") != 0) {
+        const char *sk = ts_node_type(scope);
+        if (strcmp(sk, "class_def") == 0 || strcmp(sk, "module_def") == 0 ||
+            strcmp(sk, "struct_def") == 0) {
+            return;
+        }
+        scope = ts_node_parent(scope);
+    }
+    if (ts_node_is_null(scope)) {
+        return;
+    }
+    char *name = cbm_node_text(ctx->arena, node, ctx->source);
+    if (!name || !name[0] || cbm_is_keyword(name, ctx->language) || crystal_binds(ctx, scope, name, 0)) {
+        return;
+    }
+    CBMCall call = {0};
+    call.callee_name = name;
+    call.enclosing_func_qn = state->enclosing_func_qn;
+    call.start_line = (int)ts_node_start_point(node).row + TS_LINE_OFFSET;
+    call.site_start_byte = ts_node_start_byte(node);
+    call.site_end_byte = ts_node_end_byte(node);
+    call.crystal_bare = true;
+    cbm_calls_push(&ctx->result->calls, ctx->arena, call);
+}
+
 CBMInvocationDescriptor handle_calls(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *spec,
                                      WalkState *state) {
+    crystal_bare_call(ctx, node, state);
     CBMInvocationDescriptor invocation = {0};
     bool callable_reference = is_callable_reference_value(ctx->language, node);
     if (callable_reference) {
