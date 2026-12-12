@@ -688,13 +688,15 @@ typedef struct {
     uint32_t site_end_byte;          // exclusive byte offset in the source file
     CBMUsageKind kind;               // ordinary USAGE or explicit callable reference
     CBMSourceOrigin source_origin;   // raw source or C-family preprocessed buffer
-    bool may_be_call_reference;      // syntactic candidate; exact LSP proof may upgrade its edge
-    bool semantic_reference_blocked; // lexical evidence blocks only unproven textual fallback
-    bool semantic_reference_local_shadow; // blocker belongs to a non-module lexical scope
-    bool is_member_access;                // token is the member half of a selector/attribute
-                                          // (Go x.f — field_identifier). The extractor strips
-                                          // the receiver, so this is the only surviving record
-                                          // of selector shape (#1962). Default false.
+    /* One bit each, so a fifth flag keeps the record at 40 bytes. */
+    bool may_be_call_reference : 1;      // syntactic candidate; exact LSP proof may upgrade its edge
+    bool semantic_reference_blocked : 1; // lexical evidence blocks only unproven textual fallback
+    bool semantic_reference_local_shadow : 1; // blocker belongs to a non-module lexical scope
+    bool is_member_access : 1;                // token is the member half of a selector/attribute
+                                              // (Go x.f — field_identifier). The extractor strips
+                                              // the receiver, so this is the only surviving record
+                                              // of selector shape (#1962). Default false.
+    bool self_pointer : 1; // Groovy `this.&name`: a method pointer through the calling object
 } CBMUsage;
 
 typedef struct {

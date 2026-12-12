@@ -1903,6 +1903,33 @@ static TSNode call_reference_candidate_site(CBMExtractCtx *ctx, TSNode node, con
     return paren_wrapped_direct_argument_site(node, parent, cursor, state);
 }
 
+/* Groovy `this.&name`: the method pointer's receiver is the calling object.
+ * `start` is the byte offset of `name`. */
+static bool groovy_self_pointer(const char *src, uint32_t start) {
+    if (!src) {
+        return false;
+    }
+    uint32_t i = start;
+    while (i > 0 && (src[i - 1] == ' ' || src[i - 1] == '\t')) {
+        i--;
+    }
+    if (i < 2 || src[i - 1] != '&' || src[i - 2] != '.') {
+        return false;
+    }
+    i -= 2;
+    while (i > 0 && (src[i - 1] == ' ' || src[i - 1] == '\t')) {
+        i--;
+    }
+    static const char self[] = "this";
+    uint32_t n = (uint32_t)(sizeof(self) - 1);
+    if (i < n || strncmp(src + i - n, self, n) != 0) {
+        return false;
+    }
+    char before = i > n ? src[i - n - 1] : ' ';
+    return !((before >= 'a' && before <= 'z') || (before >= 'A' && before <= 'Z') ||
+             (before >= '0' && before <= '9') || before == '_' || before == '.' || before == '$');
+}
+
 static char *reference_name(CBMExtractCtx *ctx, TSNode node) {
     char *name = cbm_node_text(ctx->arena, node, ctx->source);
     if (!name || ctx->language != CBM_LANG_MAKEFILE ||
@@ -3125,6 +3152,8 @@ void handle_usages(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *spec, Wal
                 } else {
                     usage.kind = CBM_USAGE_CALL_REFERENCE;
                 }
+                usage.self_pointer = ctx->language == CBM_LANG_GROOVY &&
+                                     groovy_self_pointer(ctx->source, ts_node_start_byte(node));
                 usage.site_start_byte = ts_node_start_byte(node);
                 usage.site_end_byte = ts_node_end_byte(node);
                 cbm_usages_push(&ctx->result->usages, ctx->arena, usage);

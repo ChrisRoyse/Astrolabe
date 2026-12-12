@@ -4505,10 +4505,15 @@ static void resolve_file_usages(resolve_ctx_t *rc, resolve_worker_state_t *ws,
             if (property_read && cbm_pipeline_node_is_callable_target(tgt)) {
                 continue;
             }
-            /* MUST match pass_usages.c. */
+            /* MUST match pass_usages.c. A pointer through `this` to a method of the
+             * caller's own class is bound by the class (same_class). */
             if (cbm_pipeline_groovy_method_pointer(lang, usage, tgt)) {
                 precise_call_reference = true;
                 pointer_strategy = res.strategy;
+                if (usage->self_pointer &&
+                    cbm_pipeline_same_class_call(lang, usage->ref_name, res.strategy, src, tgt)) {
+                    pointer_strategy = "same_class";
+                }
             }
         }
         if (!tgt || src->id == tgt->id) {
