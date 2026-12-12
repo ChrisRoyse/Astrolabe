@@ -3614,6 +3614,98 @@ static const char *groovy_implements_as_extends(CBMArena *a, const char *source,
     return out ? out : view;
 }
 
+/* Groovy: a declaration typed with a package-qualified name (`final
+ * java.time.Duration maxWallTime = ...`, a parameter `nextflow.util.Duration
+ * time`) is a syntax error to tree-sitter-groovy, and its recovery can make the
+ * whole file one error (nextflow AzBatchService.groovy: no class, its 65
+ * methods read as functions). The view blanks the package (`java.time.`) to
+ * spaces where lower-case segments and a capitalized name are followed by a
+ * declared name and `,` `)` `=` `;` `:` or a line end; the type reads as its
+ * simple name. `view` is `source` or a copy of it; returns the view and sets
+ * `rewrote`. */
+static const char *groovy_unqualify_declared_types(CBMArena *a, const char *source,
+                                                   const char *view, int source_len,
+                                                   bool *rewrote) {
+    char *out = view == source ? NULL : (char *)view;
+    *rewrote = false;
+    for (int i = 0; i < source_len; i++) {
+        if (!(islower((unsigned char)source[i]) || source[i] == '_') ||
+            (i > 0 && (groovy_word_char(source[i - 1]) || source[i - 1] == '.' ||
+                       source[i - 1] == '$' || source[i - 1] == '@'))) {
+            continue;
+        }
+        /* lower-case segments, each followed by a dot */
+        int j = i;
+        int segs = 0;
+        while (j < source_len && (islower((unsigned char)source[j]) || source[j] == '_')) {
+            int k = j;
+            while (k < source_len && groovy_word_char(source[k])) {
+                k++;
+            }
+            if (k >= source_len || source[k] != '.') {
+                break;
+            }
+            segs++;
+            j = k + 1;
+        }
+        if (segs == 0 || j >= source_len || !isupper((unsigned char)source[j])) {
+            continue;
+        }
+        int pkg_end = j; /* the capitalized name starts here */
+        while (j < source_len && (groovy_word_char(source[j]) || source[j] == '.')) {
+            j++;
+        }
+        if (source[j - 1] == '.') {
+            continue;
+        }
+        if (j < source_len && source[j] == '<') { /* generic arguments, balanced */
+            int depth = 0;
+            for (; j < source_len && source[j] != '\n'; j++) {
+                depth += source[j] == '<' ? 1 : source[j] == '>' ? -1 : 0;
+                if (depth == 0) {
+                    j++;
+                    break;
+                }
+            }
+            if (depth != 0) {
+                continue;
+            }
+        }
+        while (j + 1 < source_len && source[j] == '[' && source[j + 1] == ']') {
+            j += 2;
+        }
+        int k = j;
+        while (k < source_len && (source[k] == ' ' || source[k] == '\t')) {
+            k++;
+        }
+        if (k == j || k >= source_len ||
+            !(isalpha((unsigned char)source[k]) || source[k] == '_' || source[k] == '$')) {
+            continue;
+        }
+        while (k < source_len && (groovy_word_char(source[k]) || source[k] == '$')) {
+            k++;
+        }
+        while (k < source_len && (source[k] == ' ' || source[k] == '\t')) {
+            k++;
+        }
+        if (k < source_len && !strchr(",)=;:\r\n", source[k])) {
+            continue;
+        }
+        if (!out) {
+            out = (char *)cbm_arena_alloc(a, (size_t)source_len + 1);
+            if (!out) {
+                return view;
+            }
+            memcpy(out, view, (size_t)source_len);
+            out[source_len] = '\0';
+        }
+        memset(out + i, ' ', (size_t)(pkg_end - i));
+        *rewrote = true;
+        i = j;
+    }
+    return out ? out : view;
+}
+
 /* The lines doc comments swallow: tree-sitter-groovy can run a groovy_doc
  * past its own closing star-slash (`{@link #x}` in a one-line doc), on to a
  * later comment's closing, taking every member between as comment text
@@ -3660,6 +3752,8 @@ static TSTree *groovy_retry_doc_parse(CBMArena *a, TSParser *parser, TSTree *tre
     bool impl = false;
     if (had_error) {
         masked = groovy_implements_as_extends(a, source, masked, source_len, &impl);
+        bool unq = false; /* kept only when it reads more of the file */
+        masked = groovy_unqualify_declared_types(a, source, masked, source_len, &unq);
     }
     bool typed = false;
     const char *view = groovy_type_untyped_methods(a, source, masked, source_len, &typed);
