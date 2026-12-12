@@ -688,14 +688,28 @@ static inline bool cbm_kotlin_suppress_other_final(CBMLanguage lang, const char 
  * that encloses the call (the file is the outermost). A bare call bound by name to
  * a Function or Method whose container QN is a prefix of the caller's QN is bound by
  * that scope: strategy `lexical_scope`. Only name strategies are replaced. MUST be
- * applied in pass_calls.c and pass_parallel.c alike. */
+ * applied in pass_calls.c and pass_parallel.c alike.
+ *
+ * JavaScript/TypeScript resolve a bare name the same way: `foo()` / `new Foo()`
+ * bound by name to a Function, Class or Variable of the same file whose container
+ * encloses the caller (or is the caller: top-level code is the Module) is that
+ * declaration, unless a parameter, local or destructured name of an enclosing
+ * function hides it (`locally_bound`, CBMCall.callee_is_locally_bound). */
 static inline bool cbm_pipeline_zig_lexical_call(CBMLanguage lang, const char *callee,
                                                  const char *strategy,
                                                  const cbm_gbuf_node_t *src,
-                                                 const cbm_gbuf_node_t *tgt) {
-    if (lang != CBM_LANG_ZIG || !callee || !strategy || !src || !tgt || !tgt->label ||
-        !src->qualified_name || !tgt->qualified_name || strchr(callee, '.') ||
-        (strcmp(tgt->label, "Function") != 0 && strcmp(tgt->label, "Method") != 0)) {
+                                                 const cbm_gbuf_node_t *tgt,
+                                                 bool locally_bound) {
+    bool es = lang == CBM_LANG_JAVASCRIPT || lang == CBM_LANG_TYPESCRIPT || lang == CBM_LANG_TSX;
+    if ((lang != CBM_LANG_ZIG && !es) || !callee || !strategy || !src || !tgt || !tgt->label ||
+        !src->qualified_name || !tgt->qualified_name || strchr(callee, '.')) {
+        return false;
+    }
+    if (es ? (locally_bound || !src->file_path || !tgt->file_path ||
+              strcmp(src->file_path, tgt->file_path) != 0 ||
+              (strcmp(tgt->label, "Function") != 0 && strcmp(tgt->label, "Class") != 0 &&
+               strcmp(tgt->label, "Variable") != 0))
+           : (strcmp(tgt->label, "Function") != 0 && strcmp(tgt->label, "Method") != 0)) {
         return false;
     }
     if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
@@ -703,12 +717,12 @@ static inline bool cbm_pipeline_zig_lexical_call(CBMLanguage lang, const char *c
         return false;
     }
     const char *last = strrchr(tgt->qualified_name, '.');
-    if (!last) {
+    if (!last || (es && strcmp(last + 1, callee) != 0)) {
         return false;
     }
     size_t plen = (size_t)(last - tgt->qualified_name);
     return strncmp(src->qualified_name, tgt->qualified_name, plen) == 0 &&
-           src->qualified_name[plen] == '.';
+           (src->qualified_name[plen] == '.' || (es && src->qualified_name[plen] == '\0'));
 }
 
 /* The Kotlin resolver claims a property READ on a typed receiver with an exact

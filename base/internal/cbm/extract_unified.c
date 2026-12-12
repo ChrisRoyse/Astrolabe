@@ -3122,6 +3122,34 @@ static void dart_call_facts(CBMExtractCtx *ctx, TSNode node, WalkState *state, i
     }
 }
 
+/* JavaScript/TypeScript: a call whose callee is one identifier (`foo()`,
+ * `new Foo()`) is kept for its locally-bound flag (CBMCall.callee_is_locally_bound,
+ * set at the end of the walk as for Dart): a parameter, a local or a
+ * destructured name hides the file's own `foo`. */
+static void es_call_facts(CBMExtractCtx *ctx, TSNode node, WalkState *state, int first) {
+    const char *kind = ts_node_type(node);
+    TSNode callee;
+    if (strcmp(kind, "call_expression") == 0) {
+        callee = ts_node_child_by_field_name(node, "function", (uint32_t)strlen("function"));
+    } else if (strcmp(kind, "new_expression") == 0) {
+        callee = ts_node_child_by_field_name(node, "constructor", (uint32_t)strlen("constructor"));
+    } else {
+        return;
+    }
+    if (ts_node_is_null(callee) || strcmp(ts_node_type(callee), "identifier") != 0) {
+        return;
+    }
+    uint32_t start = ts_node_start_byte(callee);
+    size_t len = (size_t)(ts_node_end_byte(callee) - start);
+    for (int i = first; i < ctx->result->calls.count; i++) {
+        CBMCall *call = &ctx->result->calls.items[i];
+        if (call->callee_name && strlen(call->callee_name) == len &&
+            memcmp(call->callee_name, ctx->source + start, len) == 0) {
+            dart_note_call_site(state, i, start, call->callee_name);
+        }
+    }
+}
+
 /* A split signature's body comes after it as a sibling, so the signature's
  * scope waits as the pending one until that body takes it. A new signature
  * that starts inside the pending one's bytes (a local function in a closure in
@@ -3545,6 +3573,11 @@ void cbm_extract_unified_scoped(CBMExtractCtx *ctx, CBMScopeWalk *scope) {
                 tf_module ? (CBMInvocationDescriptor){0} : handle_calls(ctx, node, spec, &state);
             if (ctx->language == CBM_LANG_DART && ctx->result->calls.count > calls_before) {
                 dart_call_facts(ctx, node, &state, calls_before);
+            }
+            if ((ctx->language == CBM_LANG_JAVASCRIPT || ctx->language == CBM_LANG_TYPESCRIPT ||
+                 ctx->language == CBM_LANG_TSX) &&
+                ctx->result->calls.count > calls_before) {
+                es_call_facts(ctx, node, &state, calls_before);
             }
             if (!tf_module) {
                 state.walk_depth = depth;

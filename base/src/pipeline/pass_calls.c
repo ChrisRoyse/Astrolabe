@@ -1549,7 +1549,8 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
         res.strategy = "same_class";
     }
     if (cbm_pipeline_zig_lexical_call(lang, call->callee_name, res.strategy, source_node,
-                                      target_node)) {
+                                      target_node,
+                                      call->callee_is_locally_bound)) {
         res.strategy = "lexical_scope";
     }
     if (call->crystal_bare && strcmp(res.strategy ? res.strategy : "", "same_class") != 0) {
