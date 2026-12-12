@@ -2753,7 +2753,23 @@ static void parse_zig_imports(CBMExtractCtx *ctx) {
                 if (find_first_descendant_of(node, "string", &str)) {
                     char *path = strip_quotes(a, cbm_node_text(a, str, ctx->source));
                     if (path && path[0]) {
-                        CBMImport imp = {.local_name = path_last(a, path), .module_path = path};
+                        /* `const offsets = @import("../offsets.zig");` binds the file to
+                         * `offsets`, the declared name, not to the last dot-segment of the
+                         * path ("zig"). Only when the import is the whole value: in
+                         * `const Loc = @import("x.zig").Loc` the name is a member's. */
+                        const char *local = path_last(a, path);
+                        TSNode decl = ts_node_parent(node);
+                        if (!ts_node_is_null(decl) &&
+                            strcmp(ts_node_type(decl), "variable_declaration") == 0) {
+                            TSNode id = ts_node_named_child(decl, 0);
+                            if (!ts_node_is_null(id) && strcmp(ts_node_type(id), "identifier") == 0) {
+                                char *t = cbm_node_text(a, id, ctx->source);
+                                if (t && t[0]) {
+                                    local = t;
+                                }
+                            }
+                        }
+                        CBMImport imp = {.local_name = local, .module_path = path};
                         cbm_imports_push(&ctx->result->imports, a, imp);
                     }
                 }

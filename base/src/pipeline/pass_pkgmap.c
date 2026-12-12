@@ -4107,6 +4107,21 @@ const cbm_gbuf_node_t *cbm_pipeline_resolve_import_node(const cbm_pipeline_ctx_t
     if (src_lang == CBM_LANG_KUSTOMIZE) {
         return resolve_kustomize_entry(ctx, source_rel, imp->module_path);
     }
+    /* A Zig `@import("../offsets.zig")` names a file's module: its members are
+     * `offsets.f`, under the Module QN, not under the File node the relative-path
+     * strategy below returns (#1185: zls calls on `offsets.` were name guesses
+     * while a same-folder `@import("helper.zig")` already bound to its Module). */
+    if (src_lang == CBM_LANG_ZIG) {
+        char zpath[PKGMAP_PATH_BUF];
+        if (relative_import_path(source_rel, imp->module_path, zpath, sizeof(zpath))) {
+            char *mqn = cbm_pipeline_fqn_module(ctx->project_name, zpath);
+            const cbm_gbuf_node_t *mod = mqn ? cbm_gbuf_find_by_qn(ctx->gbuf, mqn) : NULL;
+            free(mqn);
+            if (mod && mod->label && strcmp(mod->label, "Module") == 0) {
+                return mod;
+            }
+        }
+    }
 
     /* Prefer exact header-file nodes for C/C++ includes so same-stem source or
      * module nodes do not steal the edge target. */
