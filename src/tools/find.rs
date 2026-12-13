@@ -51,7 +51,7 @@ pub(super) struct Hit {
 /// A file with hits: its path, its text now, and (line, term, byte column) of each hit.
 pub(super) type Found = (String, String, Vec<(i64, usize, usize)>);
 
-fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
+pub(super) fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
     let t = line.trim_start();
     if ["#include", "#import"].iter().any(|p| t.starts_with(p)) {
         return "import";

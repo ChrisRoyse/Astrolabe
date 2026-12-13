@@ -77,6 +77,14 @@ pub fn strings(v: &Value) -> Vec<String> {
     }
 }
 
+/// How many functions and methods in the index carry this name.
+fn same_name(p: &Project, name: &str) -> Res<i64> {
+    p.con
+        .prepare_cached("select count(*) from nodes where project = ?1 and name = ?2 and label in ('Function','Method')")
+        .and_then(|mut st| st.query_row(params![p.name, name], |r| r.get(0)))
+        .map_err(|e| sql("count same name", e))
+}
+
 /// Whether a changed method runs for every receiver of its class: the classes below its owner
 /// (INHERITS / IMPLEMENTS, every depth) that define a method of its name, each a line, or one line
 /// saying none does and how many there are (#1185 imp66: slim r1 made 27 calls after a complete
@@ -224,21 +232,64 @@ pub fn call(args: &Value) -> Res<String> {
     let mut test_callers: Vec<String> = Vec::new();
     let mut soft = false;
     let inside = |id: i64| changed.iter().chain(whole.iter()).any(|x| x.id == id);
-    let mut uncalled: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     // Product callers, for the tests that reach the change through them.
     let mut through: Vec<(i64, String, String)> = Vec::new();
-    for a in changed.iter().chain(whole.iter()) {
+    // Every line that writes a changed name, read from disk now (#1185 m1): a caller's call lines
+    // are all shown, not only the one its edge records; a line no caller holds is said as a lead;
+    // comments, docs and imports that name it are given by number.
+    let targets: Vec<&Atom> = changed.iter().chain(whole.iter()).collect();
+    let all_files = if targets.is_empty() { Vec::new() } else { super::sites::files(p)? };
+    let names: Vec<&str> = targets.iter().map(|a| a.name.as_str()).collect();
+    let sites = super::sites::of(p, &all_files, &names);
+    // The change itself: lines inside a changed atom are its own.
+    let own: Vec<(String, i64, i64)> = targets.iter().map(|a| (a.file.clone(), a.start, a.end.max(a.start))).collect();
+    let mut claimed: Vec<Vec<bool>> = sites.iter().map(|s| s.iter().map(|x| own.iter().any(|o| o.0 == x.file && o.1 <= x.line && x.line <= o.2)).collect()).collect();
+    // Where other definitions share the name, a line is this one's only when it writes the owner
+    // with it (`Command::new`, `Command.new`); the others are given by number further down
+    // (#1185: clap's `Command.new` doubled to 90k tokens, lines of 48 `new`s).
+    let mut defs: Vec<i64> = Vec::new();
+    for a in &targets {
+        defs.push(same_name(p, &a.name)?);
+    }
+    let owners: Vec<Option<&str>> = targets.iter().map(|a| if a.label == "Method" { a.qn.rsplit('.').nth(1).filter(|o| !o.is_empty()) } else { None }).collect();
+    let ours = |k: usize, s: &super::sites::Site| {
+        let n = &targets[k].name;
+        defs[k] <= 1 || owners[k].is_some_and(|o| s.text.contains(&format!("{o}::{n}")) || s.text.contains(&format!("{o}.{n}")))
+    };
+    for (k, a) in targets.iter().enumerate() {
         let nbs = super::reach::callers(p, a.id, &["CALLS"], false)?;
-        if nbs.is_empty() {
-            uncalled.insert(a.name.as_str());
+        // Each code line goes to the smallest caller span around it.
+        let mut spans: Vec<(usize, (String, i64, i64))> = Vec::new();
+        for (j, nb) in nbs.iter().enumerate() {
+            if !inside(nb.id) {
+                if let Some(s) = super::sites::span(p, nb.id)? {
+                    spans.push((j, s));
+                }
+            }
         }
-        for nb in nbs {
+        let mut held: Vec<Vec<usize>> = nbs.iter().map(|_| Vec::new()).collect();
+        for (i, s) in sites[k].iter().enumerate() {
+            if claimed[k][i] || !s.is_code() || !ours(k, s) {
+                continue;
+            }
+            if let Some((j, _)) = spans.iter().filter(|(_, sp)| sp.0 == s.file && sp.1 <= s.line && s.line <= sp.2).min_by_key(|(_, sp)| sp.2.saturating_sub(sp.1)) {
+                held[*j].push(i);
+                claimed[k][i] = true;
+            }
+        }
+        for (j, nb) in nbs.iter().enumerate() {
             if inside(nb.id) {
                 continue;
             }
             soft |= !nb.firm;
             let verb = if nb.refers { "passes by reference" } else { "calls" };
-            let l = format!("  {} {}  {}:{}  {}  {verb} {}{}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name, code_at(&nb.file, nb.at));
+            let at = code_at(&nb.file, nb.at);
+            let mut l = format!("  {} {}  {}:{}  {}  {verb} {}{at}\n", if nb.firm { "->" } else { "~>" }, nb.name, nb.file, nb.start, rid(nb.id), a.name);
+            // Its other lines that write the name, beyond the one the edge records.
+            let more: Vec<&super::sites::Site> = held[j].iter().map(|&i| &sites[k][i]).filter(|s| Some(s.line) != nb.at || at.is_empty()).collect();
+            if !more.is_empty() {
+                l.push_str(&super::sites::grouped(more.into_iter(), "      "));
+            }
             if !nb.in_tests() && !through.iter().any(|t| t.0 == nb.id) {
                 through.push((nb.id, nb.name.clone(), nb.file.clone()));
             }
@@ -250,14 +301,55 @@ pub fn call(args: &Value) -> Res<String> {
     }
     callers.sort();
     section("callers outside the change", callers, &mut body, &mut items, cap / 4);
-    // No recorded caller is not no caller: the lines that name such a member, none linked to it.
-    let found = super::shape::unlinked_names(p, &uncalled);
-    let unlinked: Vec<String> = uncalled
-        .iter()
-        .filter_map(|n| found.get(*n).map(|(lines, nf)| format!("  {n}  `.{n}` is written on {lines} lines in {nf} files: locate text={n}\n")))
-        .collect();
+    // Code that writes a changed name where no recorded caller sits: calls the index did not link,
+    // or uses of another atom of the same name. Leads, each to check.
+    let mut unlinked: Vec<String> = Vec::new();
+    let mut named: Vec<String> = Vec::new();
+    for (k, a) in targets.iter().enumerate() {
+        let free: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && s.is_code()).map(|(s, _)| s).collect();
+        if !free.is_empty() {
+            let (shown, other): (Vec<&super::sites::Site>, Vec<&super::sites::Site>) = free.iter().partition(|s| ours(k, s));
+            let (defs, owner) = (defs[k], owners[k]);
+            let files_of = |v: &[&super::sites::Site]| v.iter().map(|s| &s.file).collect::<std::collections::BTreeSet<_>>().len();
+            if !shown.is_empty() {
+                unlinked.push(format!("  {}: {} lines in {} files\n", a.name, shown.len(), files_of(&shown)));
+                let mut by: std::collections::BTreeMap<&str, Vec<&super::sites::Site>> = std::collections::BTreeMap::new();
+                for s in shown {
+                    by.entry(s.file.as_str()).or_default().push(s);
+                }
+                for (f, ss) in by {
+                    let tag = if crate::pathkind::is_test(f) { "  (tests)" } else { "" };
+                    unlinked.push(format!("    {f}{tag}\n{}", super::sites::grouped(ss.into_iter(), "      ")));
+                }
+            }
+            if !other.is_empty() {
+                let whose = owner.map(|o| format!(", none naming {o}")).unwrap_or_default();
+                unlinked.push(format!(
+                    "  {}: {} more lines in {} files{whose}; `{}` names {defs} definitions in the index, so most are likely another's:\n{}",
+                    a.name,
+                    other.len(),
+                    files_of(&other),
+                    a.name,
+                    super::sites::numbers(other.into_iter(), "    ")
+                ));
+            }
+        }
+        let prose: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && matches!(s.kind, "comment" | "doc")).map(|(s, _)| s).collect();
+        let imports: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && s.kind == "import").map(|(s, _)| s).collect();
+        if !prose.is_empty() {
+            named.push(format!("  {} in comments, docs and files the index does not parse (examples there may call it):\n{}", a.name, super::sites::numbers(prose.into_iter(), "    ")));
+        }
+        if !imports.is_empty() {
+            named.push(format!("  {} imported or re-exported:\n{}", a.name, super::sites::numbers(imports.into_iter(), "    ")));
+        }
+        let leading: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && s.kind == "qualifier").map(|(s, _)| s).collect();
+        if !leading.is_empty() {
+            named.push(format!("  {} leading a path (`{}.x`, `{}::x`: a module, namespace or object of that name):\n{}", a.name, a.name, a.name, super::sites::numbers(leading.into_iter(), "    ")));
+        }
+    }
     let leads = !unlinked.is_empty();
-    section("no recorded caller, yet named as a member elsewhere (calls the index did not link)", unlinked, &mut body, &mut items, cap / 6);
+    section("written in code where no recorded caller sits (calls the index did not link: leads, check each)", unlinked, &mut body, &mut items, cap / 4);
+    section("named elsewhere, by line", named, &mut body, &mut items, cap / 6);
 
     // Files that usually change with these and are not in the change.
     let mut partners: Vec<(i64, i64, String, String)> = Vec::new();
