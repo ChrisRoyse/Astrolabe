@@ -349,6 +349,46 @@ static inline const cbm_gbuf_node_t *cbm_pipeline_own_class_method(
     return NULL;
 }
 
+/* Rust: a call in a macro's tokens whose receiver is a literal or a call
+ * result the text cannot name (`"a".to_string(`, `(..).unwrap(`, as
+ * extract_calls.c rust_macro_token_calls writes them) has no receiver a name
+ * could stand for: no name strategy may bind it (cargo: `.unwrap()` on
+ * `get::<T>(k)` bound to a project `fn unwrap`). A resolver-backed edge for
+ * it is kept. MUST be applied in pass_calls.c and pass_parallel.c alike. */
+static inline bool cbm_rust_suppress_opaque_receiver_guess(CBMLanguage lang, const char *callee,
+                                                           const char *strategy,
+                                                           const cbm_gbuf_t *gb,
+                                                           const cbm_gbuf_node_t *tgt) {
+    if (lang != CBM_LANG_RUST || !callee || !strategy || strncmp(strategy, "lsp", 3) == 0) {
+        return false;
+    }
+    if (strncmp(callee, "(..).", 5) == 0) {
+        return true;
+    }
+    const char *p = callee;
+    if (*p == 'b' || *p == 'r') {
+        p++;
+    }
+    if (!(*p == '"' || *p == '\'' || (*p >= '0' && *p <= '9'))) {
+        return false;
+    }
+    /* A literal's type is std's, but a project trait may be implemented for
+     * it (cargo: `impl IntoUrl for &str`, `"https://..".into_url()`): a
+     * method of a project trait stays a guess; any other target is dropped. */
+    const cbm_gbuf_edge_t **in = NULL;
+    int n = 0;
+    if (gb && tgt) {
+        cbm_gbuf_find_edges_by_target_type(gb, tgt->id, "DEFINES_METHOD", &in, &n);
+    }
+    for (int i = 0; i < n; i++) {
+        const cbm_gbuf_node_t *owner = cbm_gbuf_find_by_id(gb, in[i]->source_id);
+        if (owner && owner->label && strcmp(owner->label, "Interface") == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* Rust: a bare `Some(..)`, `Ok(..)` or `Err(..)` is the prelude's enum
  * variant. A module's own items shadow the prelude, so a same-module
  * definition of that name may be it; a definition elsewhere is reached only

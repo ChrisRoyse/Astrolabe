@@ -5245,6 +5245,22 @@ static void rust_macro_token_calls(CBMExtractCtx *ctx, TSNode node, WalkState *s
         if (!call.callee_name) {
             continue;
         }
+        /* A method call whose receiver is no name chain (`"a".to_string(`,
+         * `get::<T>(k).unwrap(`) stays a method call: the receiver is kept as a
+         * literal's text or `(..)`, so the callee is never a bare name that a
+         * free function of that name could take (`unwrap` -> a project
+         * `fn unwrap(..)`). */
+        if (first >= 1 && strcmp(ts_node_type(ts_node_child(node, first - 1)), ".") == 0) {
+            TSNode recv = first >= 2 ? ts_node_child(node, first - 2) : (TSNode){0};
+            const char *rk = ts_node_is_null(recv) ? "" : ts_node_type(recv);
+            bool literal = strstr(rk, "literal") != NULL;
+            char *rt = literal ? cbm_node_text(ctx->arena, recv, ctx->source) : NULL;
+            call.callee_name =
+                cbm_arena_sprintf(ctx->arena, "%s.%s", rt ? rt : "(..)", call.callee_name);
+            if (!call.callee_name) {
+                continue;
+            }
+        }
         call.enclosing_func_qn = state->enclosing_func_qn;
         call.loop_depth = state->loop_depth;
         call.branch_depth = state->branch_depth;

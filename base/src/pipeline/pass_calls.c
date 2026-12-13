@@ -1519,6 +1519,8 @@ static int resolve_single_call(cbm_pipeline_ctx_t *ctx, CBMCall *call, const CBM
         cbm_rust_suppress_method_call_to_free_fn(lang, call->callee_name, res.strategy,
                                                  target_node) ||
         cbm_rust_suppress_prelude_variant(lang, call->callee_name, res.strategy) ||
+        cbm_rust_suppress_opaque_receiver_guess(lang, call->callee_name, res.strategy,
+                                                ctx->gbuf, target_node) ||
         cbm_rust_suppress_std_receiver_guess(lang, call, res.strategy, ctx->gbuf, target_node,
                                              lsp_calls)) {
         return 0;
