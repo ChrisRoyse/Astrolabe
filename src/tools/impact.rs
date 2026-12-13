@@ -345,6 +345,10 @@ pub fn call(args: &Value) -> Res<String> {
         if !imports.is_empty() {
             named.push(format!("  {} imported or re-exported:\n{}", a.name, super::sites::numbers(imports.into_iter(), "    ")));
         }
+        let defined: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && s.kind == "definition").map(|(s, _)| s).collect();
+        if !defined.is_empty() {
+            named.push(format!("  {} defined there too (another definition of the name):\n{}", a.name, super::sites::numbers(defined.into_iter(), "    ")));
+        }
         let leading: Vec<&super::sites::Site> = sites[k].iter().zip(&claimed[k]).filter(|(s, c)| !**c && s.kind == "qualifier").map(|(s, _)| s).collect();
         if !leading.is_empty() {
             named.push(format!("  {} leading a path (`{}.x`, `{}::x`: a module, namespace or object of that name):\n{}", a.name, a.name, a.name, super::sites::numbers(leading.into_iter(), "    ")));
@@ -353,6 +357,19 @@ pub fn call(args: &Value) -> Res<String> {
     let leads = !unlinked.is_empty();
     section("written in code where no recorded caller sits (calls the index did not link: leads, check each)", unlinked, &mut body, &mut items, cap / 4);
     section("named elsewhere, by line", named, &mut body, &mut items, cap / 6);
+    // Said so that a complete answer reads as complete (#1185 trust: in 8 of 8 p5r21 impact
+    // sessions the agent searched the name again after `impact`).
+    if !targets.is_empty() {
+        let outside: Vec<String> = targets
+            .iter()
+            .enumerate()
+            .map(|(k, a)| {
+                let n = sites[k].iter().filter(|x| !own.iter().any(|o| o.0 == x.file && o.1 <= x.line && x.line <= o.2)).count();
+                format!("{n} lines write `{}`", a.name)
+            })
+            .collect();
+        body.push_str(&format!("read now: all {} files on disk; outside the change {}, every one placed above\n", all_files.len(), outside.join(", ")));
+    }
 
     // Files that usually change with these and are not in the change.
     let mut partners: Vec<(i64, i64, String, String)> = Vec::new();
