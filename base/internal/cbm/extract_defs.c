@@ -4479,6 +4479,54 @@ static bool rust_def_is_test(const char *const *decorators) {
         if (strstr(d, "#[test]") || strstr(d, "#[test(")) {
             return true;
         }
+        /* A test macro named by a path whose last segment is `test`: a crate's
+         * own (`#[crate::test]`, axum) or another's (`#[sqlx::test]`). */
+        if (strstr(d, "::test]") || strstr(d, "::test(")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool rust_span_has(const char *source, TSNode n, const char *needle) {
+    uint32_t s = ts_node_start_byte(n);
+    uint32_t e = ts_node_end_byte(n);
+    size_t k = strlen(needle);
+    for (uint32_t i = s; i + k <= e; i++) {
+        if (memcmp(source + i, needle, k) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Rust: an item inside a `#[cfg(test)] mod` (or a module or file opening with
+ * `#![cfg(test)]`) is test code whatever its own attributes: a helper there
+ * (axum ws.rs `echo_app`) is called only by tests. tree-sitter-rust keeps an
+ * outer attribute as the item's preceding sibling, an inner one as a child of
+ * the module body or the file. */
+static bool rust_in_cfg_test(TSNode node, const char *source) {
+    for (TSNode cur = ts_node_parent(node); !ts_node_is_null(cur); cur = ts_node_parent(cur)) {
+        const char *k = ts_node_type(cur);
+        if (strcmp(k, "mod_item") == 0) {
+            for (TSNode prev = ts_node_prev_sibling(cur);
+                 !ts_node_is_null(prev) && strcmp(ts_node_type(prev), "attribute_item") == 0;
+                 prev = ts_node_prev_sibling(prev)) {
+                if (rust_span_has(source, prev, "cfg(test)")) {
+                    return true;
+                }
+            }
+        }
+        if (strcmp(k, "declaration_list") == 0 || strcmp(k, "source_file") == 0) {
+            uint32_t n = ts_node_named_child_count(cur);
+            for (uint32_t i = 0; i < n; i++) {
+                TSNode c = ts_node_named_child(cur, i);
+                if (strcmp(ts_node_type(c), "inner_attribute_item") == 0 &&
+                    rust_span_has(source, c, "cfg(test)")) {
+                    return true;
+                }
+            }
+        }
     }
     return false;
 }
@@ -9036,7 +9084,7 @@ static void extract_func_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec 
     // now; the old per-twin `f#cfg(...)` QNs left the bodies' calls without a
     // source node (calls are scoped to the plain QN).
     if (ctx->language == CBM_LANG_RUST) {
-        def.is_test = rust_def_is_test(def.decorators);
+        def.is_test = rust_def_is_test(def.decorators) || rust_in_cfg_test(node, ctx->source);
     }
     /* Zig `test "name" {...}` is a test wherever it sits (most are inline, in
      * the file they test). */
@@ -11839,6 +11887,10 @@ static void push_method_def_named(CBMExtractCtx *ctx, TSNode child, TSNode class
     // A method on a class defined in a test file (e.g. a JUnit/pytest
     // TestFoo.test_bar) is itself a test, same as free functions (#1294).
     def.is_test = def.is_test || ctx->result->is_test_file;
+    // Rust: a method with a test attribute, or in an impl inside a test module.
+    if (ctx->language == CBM_LANG_RUST) {
+        def.is_test = def.is_test || rust_def_is_test(def.decorators) || rust_in_cfg_test(child, ctx->source);
+    }
 
     cbm_defs_push(&ctx->result->defs, a, def);
 }
