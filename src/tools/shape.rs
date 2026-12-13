@@ -46,12 +46,18 @@ fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str, unlink
             return s;
         }
         s.push_str(&format!("  entry: {}", chain.join(" > ")));
-        if let Some((lines, files)) = unlinked.get(&r.nb.name) {
+        // A program's own `main` is where execution starts; axum's 62 `#[tokio::main]` lines are
+        // attributes, not callers (the lead named `main` 92 times in the 76 p6 chain sessions on t78).
+        let program_main = r.nb.name == "main" && r.nb.file.rsplit_once('.').is_some_and(|(_, e)| PROGRAM_MAIN.contains(&e));
+        if let Some((lines, files)) = unlinked.get(&r.nb.name).filter(|_| !program_main) {
             s.push_str(&format!("  · yet `.{}` is written on {lines} lines in {files} files, none linked to it in the index: locate text={}", r.nb.name, r.nb.name));
         }
     }
     s
 }
+
+/// Languages whose program starts at a `main` that no code of the program calls.
+const PROGRAM_MAIN: &[&str] = &["rs", "go", "c", "cc", "cpp", "cxx", "java", "kt", "cs", "swift", "zig", "scala"];
 
 /// For product entry points: the lines that call a member of the same name (`.name`, `::name`,
 /// `->name`); none of them is linked to the entry point. An "entry point" is only the absence of a
