@@ -3766,6 +3766,7 @@ struct pxc_engine {
     pxc_field_source_t field_source;
     const char *field_owner_label; /* the owners' label */
     const char *field_owner_label_alt; /* a second owners' label, or NULL */
+    bool field_rows_too; /* PXC_FIELDS_DEFS: the file's field-type rows join the Field defs */
     /* PXC_FIELDS_ANNOTATIONS: the one type an annotation names (NULL: Python's) */
     const char *(*field_type_name)(CBMArena *arena, const char *text);
     /* Only the last owner definition of a QN takes the fields (Python: a
@@ -4331,7 +4332,9 @@ static const pxc_engine_t pxc_engines[] = {
      .unfiltered_defs = true,
      .wants_identities = true,
      .field_source = PXC_FIELDS_DEFS,
-     .field_owner_label = "Struct"},
+     .field_owner_label = "Struct",
+     .field_owner_label_alt = "Enum",
+     .field_rows_too = true},
 };
 
 enum { PXC_ENGINE_COUNT = (int)(sizeof(pxc_engines) / sizeof(pxc_engines[0])) };
@@ -4459,6 +4462,15 @@ static int pxc_field_items(CBMArena *arena, const CBMFileResult *fr, const pxc_e
             }
             items[n++] = (pxc_field_item_t){fd->parent_class, fd->name, fd->return_type, 0};
         }
+        /* Rust enum variant payloads (`Variant.0:&'a Info`), raw type text
+         * like a Field def's, read by the registrar in the enum's scope. */
+        for (int f = 0; e->field_rows_too && f < fr->field_types.count; f++) {
+            const CBMFieldType *ft = &fr->field_types.items[f];
+            if (ft->class_qn && ft->field_name && ft->field_name[0] && ft->type_text &&
+                ft->type_text[0] && cbm_ht_get(owners, ft->class_qn)) {
+                items[n++] = (pxc_field_item_t){ft->class_qn, ft->field_name, ft->type_text, 0};
+            }
+        }
         return n;
     }
     for (int f = 0; f < fr->field_types.count; f++) {
@@ -4488,7 +4500,8 @@ static void pxc_fold_fields(CBMArena *arena, const CBMFileResult *fr, CBMLSPDef 
         return;
     }
     bool annotations = e->field_source == PXC_FIELDS_ANNOTATIONS;
-    int cap = annotations ? fr->field_types.count : fr->defs.count;
+    int cap = annotations ? fr->field_types.count
+                          : fr->defs.count + (e->field_rows_too ? fr->field_types.count : 0);
     if (cap <= 0 || (annotations && (!bs || !bs->reg))) {
         return;
     }

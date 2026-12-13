@@ -57,6 +57,7 @@ static const CBMRegisteredFunc *rust_lookup_method_in_trait(RustLSPContext *ctx,
                                                             const char *method_name,
                                                             bool allow_abstract);
 static char *rust_node_text(RustLSPContext *ctx, TSNode node);
+static void rust_bind_arm_pattern(RustLSPContext *ctx, TSNode arm);
 static const char *convert_path_to_qn(CBMArena *arena, const char *path);
 static bool rust_type_derefs_to_first_arg(const char *type_qn);
 static const char *rust_lookup_type_param_bound(RustLSPContext *ctx, const char *name);
@@ -2553,8 +2554,18 @@ const CBMType *rust_eval_expr_type(RustLSPContext *ctx, TSNode node) {
                 TSNode arm = ts_node_named_child(body, i);
                 if (strcmp(ts_node_type(arm), "match_arm") == 0) {
                     TSNode v = ts_node_child_by_field_name(arm, "value", 5);
-                    if (!ts_node_is_null(v)) {
-                        return rust_eval_expr_type(ctx, v);
+                    if (ts_node_is_null(v)) {
+                        continue;
+                    }
+                    /* The arm's value with its pattern's bindings in scope
+                     * (`Lookup::Match(m) => m`); the first arm with a type. */
+                    CBMScope *saved_scope = ctx->current_scope;
+                    ctx->current_scope = cbm_scope_push(ctx->arena, ctx->current_scope);
+                    rust_bind_arm_pattern(ctx, arm);
+                    const CBMType *vt = rust_eval_expr_type(ctx, v);
+                    ctx->current_scope = saved_scope;
+                    if (vt && !cbm_type_is_unknown(vt)) {
+                        return vt;
                     }
                 }
             }
@@ -4288,6 +4299,40 @@ static void rust_resolve_macro_arg_exprs(RustLSPContext *ctx, TSNode invocation,
 /* Recursively bind every identifier inside a pattern node to the given
  * fallback type. Handles tuple_pattern, struct_pattern, tuple_struct_pattern,
  * ref_pattern, mut_pattern, captured_pattern, identifier. */
+/* The QN of the type a pattern matches (references peeled): a named type's,
+ * or a generic type's template name; NULL otherwise. */
+static const char *rust_pattern_owner_qn(const CBMType *type) {
+    while (type && type->kind == CBM_TYPE_REFERENCE)
+        type = type->data.reference.elem;
+    if (type && type->kind == CBM_TYPE_NAMED)
+        return type->data.named.qualified_name;
+    if (type && type->kind == CBM_TYPE_TEMPLATE)
+        return type->data.template_type.template_name;
+    return NULL;
+}
+
+/* The last segment of a pattern's path (`Lookup::Match` -> `Match`). */
+static const char *rust_path_leaf(RustLSPContext *ctx, TSNode path) {
+    char *t = ts_node_is_null(path) ? NULL : rust_node_text(ctx, path);
+    if (!t || !t[0])
+        return NULL;
+    const char *c = strrchr(t, ':');
+    return c ? c + 1 : t;
+}
+
+/* A struct pattern's field: the struct's own field, or, for a variant of an
+ * enum (`Kind::Named { flag, .. }`), the variant's field `Named.flag`. */
+static const CBMType *rust_lookup_variant_field(RustLSPContext *ctx, const char *type_qn,
+                                                TSNode pattern, const char *fname) {
+    const CBMType *ft = rust_lookup_field(ctx, type_qn, fname, 0);
+    if (ft)
+        return ft;
+    const char *variant = rust_path_leaf(ctx, ts_node_child_by_field_name(pattern, "type", 4));
+    return variant ? rust_lookup_field(ctx, type_qn,
+                                       cbm_arena_sprintf(ctx->arena, "%s.%s", variant, fname), 0)
+                   : NULL;
+}
+
 static void rust_bind_pattern(RustLSPContext *ctx, TSNode pattern, const CBMType *type) {
     if (ts_node_is_null(pattern))
         return;
@@ -4345,9 +4390,19 @@ static void rust_bind_pattern(RustLSPContext *ctx, TSNode pattern, const CBMType
             inner = base->data.template_type.template_args[0];
         }
         uint32_t nc = ts_node_named_child_count(pattern);
+        /* A variant of a project enum (`Lookup::Match(m)`): its payload types,
+         * registered as the enum's fields `Match.0`, `Match.1`. */
+        const char *enum_qn = rust_pattern_owner_qn(type);
+        const char *variant = enum_qn && nc > 0 ? rust_path_leaf(ctx, ts_node_named_child(pattern, 0))
+                                                : NULL;
         /* First named child is the path; subsequent are sub-patterns. */
         for (uint32_t i = 1; i < nc; i++) {
-            rust_bind_pattern(ctx, ts_node_named_child(pattern, i), inner);
+            const CBMType *ft = NULL;
+            if (variant) {
+                ft = rust_lookup_field(ctx, enum_qn,
+                                       cbm_arena_sprintf(ctx->arena, "%s.%u", variant, i - 1), 0);
+            }
+            rust_bind_pattern(ctx, ts_node_named_child(pattern, i), ft ? ft : inner);
         }
         return;
     }
@@ -4375,7 +4430,7 @@ static void rust_bind_pattern(RustLSPContext *ctx, TSNode pattern, const CBMType
                 if (!fname)
                     continue;
                 const CBMType *ft =
-                    type_qn ? rust_lookup_field(ctx, type_qn, fname, 0) : cbm_type_unknown();
+                    type_qn ? rust_lookup_variant_field(ctx, type_qn, pattern, fname) : NULL;
                 if (!ft)
                     ft = cbm_type_unknown();
                 if (!ts_node_is_null(pat_node)) {
@@ -4388,7 +4443,7 @@ static void rust_bind_pattern(RustLSPContext *ctx, TSNode pattern, const CBMType
                 char *fname = rust_node_text(ctx, fp);
                 if (fname && strcmp(fname, "_") != 0) {
                     const CBMType *ft =
-                        type_qn ? rust_lookup_field(ctx, type_qn, fname, 0) : cbm_type_unknown();
+                        type_qn ? rust_lookup_variant_field(ctx, type_qn, pattern, fname) : NULL;
                     cbm_scope_bind(ctx->current_scope, fname, ft ? ft : cbm_type_unknown());
                 }
             }
@@ -4403,6 +4458,23 @@ static void rust_bind_pattern(RustLSPContext *ctx, TSNode pattern, const CBMType
         return;
     }
     /* Other patterns we ignore for binding purposes. */
+}
+
+/* Bind a match arm's pattern from the type of the value matched. */
+static void rust_bind_arm_pattern(RustLSPContext *ctx, TSNode arm) {
+    TSNode block = ts_node_parent(arm);
+    TSNode match = ts_node_is_null(block) ? block : ts_node_parent(block);
+    if (ts_node_is_null(match) || strcmp(ts_node_type(match), "match_expression") != 0)
+        return;
+    TSNode value = ts_node_child_by_field_name(match, "value", 5);
+    TSNode mp = ts_node_child_by_field_name(arm, "pattern", 7);
+    if (ts_node_is_null(value) || ts_node_is_null(mp) || ts_node_named_child_count(mp) == 0)
+        return;
+    TSNode pat = ts_node_named_child(mp, 0);
+    TSNode cond = ts_node_child_by_field_name(mp, "condition", 9);
+    if (!ts_node_is_null(cond) && ts_node_eq(pat, cond))
+        return;
+    rust_bind_pattern(ctx, pat, rust_eval_expr_type(ctx, value));
 }
 
 static const char *rust_resolve_callable_value(RustLSPContext *ctx, TSNode value,
@@ -5547,9 +5619,8 @@ static void rust_resolve_calls_in_node(RustLSPContext *ctx, TSNode node) {
 
     /* match_expression: per-arm scope handled when we descend. */
     if (strcmp(kind, "match_arm") == 0) {
-        /* The match value type is captured by the parent walker — best
-         * effort: peek at the arm's pattern and let rust_bind_pattern do the
-         * work using cbm_type_unknown() if we cannot derive it. */
+        /* The arm's pattern binds from the matched value's type. */
+        rust_bind_arm_pattern(ctx, node);
     }
 
     /* closure_expression: bind closure parameters.

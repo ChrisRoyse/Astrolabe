@@ -10306,6 +10306,95 @@ static void extract_ts_field_types(CBMExtractCtx *ctx, TSNode class_node, const 
     }
 }
 
+/* Rust: each enum variant's payload types, as fields of the enum named
+ * `Variant.0`, `Variant.1` (tuple variants) or `Variant.field` (struct
+ * variants). No node is made for them: the cross pass folds them onto the
+ * enum's registered type, so a match arm `Lookup::Match(m)` can type `m`. */
+/* Whether `text` names `word` as a whole identifier. */
+static bool rust_text_has_word(const char *text, const char *word) {
+    size_t wl = strlen(word);
+    for (const char *p = text; wl && (p = strstr(p, word)) != NULL; p += wl) {
+        bool left = p == text || !(isalnum((unsigned char)p[-1]) || p[-1] == '_');
+        bool right = !(isalnum((unsigned char)p[wl]) || p[wl] == '_');
+        if (left && right) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void extract_rust_variant_types(CBMExtractCtx *ctx, TSNode enum_node, const char *enum_qn) {
+    TSNode body = ts_node_child_by_field_name(enum_node, TS_FIELD("body"));
+    if (ts_node_is_null(body) || !enum_qn) {
+        return;
+    }
+    /* The enum's type parameters (lifetimes aside): a payload naming one
+     * (`Other(T)`) depends on the instance, which the registered enum does
+     * not carry; it is left to the matched value's own type arguments. */
+    TSNode tps = ts_node_child_by_field_name(enum_node, TS_FIELD("type_parameters"));
+    uint32_t ntp = ts_node_is_null(tps) ? 0 : ts_node_named_child_count(tps);
+    uint32_t nv = ts_node_named_child_count(body);
+    for (uint32_t i = 0; i < nv; i++) {
+        TSNode v = ts_node_named_child(body, i);
+        if (strcmp(ts_node_type(v), "enum_variant") != 0) {
+            continue;
+        }
+        TSNode vname = ts_node_child_by_field_name(v, TS_FIELD("name"));
+        TSNode vbody = ts_node_child_by_field_name(v, TS_FIELD("body"));
+        char *vn = ts_node_is_null(vname) ? NULL : cbm_node_text(ctx->arena, vname, ctx->source);
+        if (!vn || !vn[0] || ts_node_is_null(vbody)) {
+            continue;
+        }
+        bool ordered = strcmp(ts_node_type(vbody), "ordered_field_declaration_list") == 0;
+        int pos = 0;
+        uint32_t nf = ts_node_named_child_count(vbody);
+        for (uint32_t j = 0; j < nf; j++) {
+            TSNode f = ts_node_named_child(vbody, j);
+            const char *fk = ts_node_type(f);
+            if (strcmp(fk, "attribute_item") == 0 || strcmp(fk, "visibility_modifier") == 0 ||
+                strcmp(fk, "line_comment") == 0 || strcmp(fk, "block_comment") == 0) {
+                continue;
+            }
+            TSNode tnode = f;
+            const char *field = NULL;
+            if (ordered) {
+                field = cbm_arena_sprintf(ctx->arena, "%s.%d", vn, pos++);
+            } else if (strcmp(fk, "field_declaration") == 0) {
+                TSNode fname = ts_node_child_by_field_name(f, TS_FIELD("name"));
+                tnode = ts_node_child_by_field_name(f, TS_FIELD("type"));
+                char *fnm =
+                    ts_node_is_null(fname) ? NULL : cbm_node_text(ctx->arena, fname, ctx->source);
+                field = fnm ? cbm_arena_sprintf(ctx->arena, "%s.%s", vn, fnm) : NULL;
+            }
+            char *tt = ts_node_is_null(tnode) ? NULL : cbm_node_text(ctx->arena, tnode, ctx->source);
+            if (!field || !tt || !tt[0]) {
+                continue;
+            }
+            bool generic = false;
+            for (uint32_t t = 0; t < ntp && !generic; t++) {
+                TSNode tp = ts_node_named_child(tps, t);
+                const char *tk = ts_node_type(tp);
+                if (strcmp(tk, "lifetime") == 0 || strcmp(tk, "lifetime_parameter") == 0) {
+                    continue;
+                }
+                TSNode tn = strcmp(tk, "type_identifier") == 0
+                                ? tp
+                                : ts_node_child_by_field_name(tp, TS_FIELD("name"));
+                if (ts_node_is_null(tn) && ts_node_named_child_count(tp) > 0) {
+                    tn = ts_node_named_child(tp, 0);
+                }
+                char *pn = ts_node_is_null(tn) ? NULL : cbm_node_text(ctx->arena, tn, ctx->source);
+                generic = pn && pn[0] && rust_text_has_word(tt, pn);
+            }
+            if (generic) {
+                continue;
+            }
+            CBMFieldType ft = {.class_qn = enum_qn, .field_name = field, .type_text = tt};
+            cbm_fieldtype_push(&ctx->result->field_types, ctx->arena, ft);
+        }
+    }
+}
+
 static void extract_py_field_types(CBMExtractCtx *ctx, TSNode class_node, const char *class_qn) {
     TSNode body = ts_node_child_by_field_name(class_node, TS_FIELD("body"));
     if (ts_node_is_null(body)) {
@@ -11114,6 +11203,9 @@ static void emit_class_def(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *s
     }
     if (ctx->language == CBM_LANG_TYPESCRIPT || ctx->language == CBM_LANG_TSX) {
         extract_ts_field_types(ctx, node, class_qn);
+    }
+    if (ctx->language == CBM_LANG_RUST && strcmp(ts_node_type(node), "enum_item") == 0) {
+        extract_rust_variant_types(ctx, node, class_qn);
     }
 
     // C# 12 primary-constructor parameters: declared on the class line
