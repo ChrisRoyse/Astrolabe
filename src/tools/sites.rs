@@ -17,7 +17,7 @@ const MAX_FILE: u64 = 4 << 20;
 
 /// Prose, markup, data and configuration: a line in one is not code that calls anything, whatever
 /// it looks like (exposed's generated API pages are HTML the base parses).
-const PROSE: &[&str] = &["md", "mdx", "markdown", "rst", "txt", "adoc", "asciidoc", "html", "htm", "xml", "svg", "json", "yaml", "yml", "toml", "ini", "cfg", "lock", "csv"];
+pub(super) const PROSE: &[&str] = &["md", "mdx", "markdown", "rst", "txt", "adoc", "asciidoc", "html", "htm", "xml", "svg", "json", "yaml", "yml", "toml", "ini", "cfg", "lock", "csv"];
 
 /// Lines that bring a name in or pass it on, read as imports: Rust `pub use` and `mod`, TS/JS
 /// `export { .. }` and `export * from`.

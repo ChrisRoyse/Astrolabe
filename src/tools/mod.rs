@@ -23,6 +23,7 @@ pub mod reach;
 pub mod record;
 pub mod shape;
 pub mod sites;
+pub mod tally;
 pub mod six;
 pub mod trace;
 

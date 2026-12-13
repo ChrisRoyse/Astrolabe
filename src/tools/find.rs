@@ -450,7 +450,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
     // Said so that a complete answer reads as complete: no second search with a variant is needed.
     let searched = files.iter().filter(inside).count();
     let also = if extra > 0 { format!(", {extra} of them not in the index") } else { String::new() };
-    body.push_str(&format!("{} · in {nfiles} files · every occurrence in the {searched} files searched{also}, as on disk now\n", counts.join(" · ")));
+    body.push_str(&format!("{} · in {nfiles} files{} · every occurrence in the {searched} files searched{also}, as on disk now\n", counts.join(" · "), super::tally::kinds(&groups)));
     body.push_str(&super::longer::line(&longer, moved));
     // Files are written in rank order; a file whose lines read exactly as an earlier file's
     // (generated copies) is named once with the file it repeats.
