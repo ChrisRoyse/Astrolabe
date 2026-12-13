@@ -478,6 +478,20 @@ fn field_of(text: &str, name: &str) -> Option<String> {
     (!f.is_empty() && f.chars().all(word) && !head.contains("::")).then(|| f.to_string())
 }
 
+/// Whether code in `site` can name `name` defined in `home`: the same file or folder (a Go package,
+/// sibling modules), or a file that imports the name. kubernetes: `Run: main,` in vishhstress
+/// stress.go is that package's own `main`, not the 381 other `main`s it was noted under.
+fn sees(p: &Project, site: &str, home: &str, name: &str) -> bool {
+    let dir = |f: &str| f.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string());
+    site == home
+        || dir(site) == dir(home)
+        || read(p, site).iter().any(|l| {
+            let t = l.trim_start();
+            let lead = t.split(|c: char| !word(c)).next().unwrap_or("");
+            (["use", "import", "from", "export"].contains(&lead) || t.contains("require(")) && t.split(|c: char| !word(c)).any(|w| w == name)
+        })
+}
+
 /// The note for an entry point given as a field's value, itself or a definition enclosing it:
 /// the lines that give it, and the product functions that call those fields (`.transformHoist(`),
 /// where execution reaches it; when none calls them, the functions that read the object holding
@@ -495,7 +509,7 @@ pub fn field_note(p: &Project, file: &str, start: i64, name: &str) -> Res<Option
         .prepare_cached("select id, name, start_line from nodes where project = ?1 and file_path = ?2 and label in ('Function','Method') and start_line <= ?3 and end_line >= ?3 order by end_line - start_line limit 1")
         .map_err(|e| sql("field caller", e))?;
     for (n, ss) in names.iter().zip(&found) {
-        let given: Vec<(&Site, String)> = ss.iter().filter(|s| s.is_code()).filter_map(|s| field_of(&s.text, n).map(|f| (s, f))).collect();
+        let given: Vec<(&Site, String)> = ss.iter().filter(|s| s.is_code() && sees(p, &s.file, file, n)).filter_map(|s| field_of(&s.text, n).map(|f| (s, f))).collect();
         if given.is_empty() {
             continue;
         }
