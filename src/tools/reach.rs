@@ -209,7 +209,29 @@ pub fn tests_further(p: &Project, callers: &[(i64, String, String)], near: &[Str
             many(n, "caller"),
             many(rows.len(), "file")
         ));
-        out.extend(rows.iter().map(row));
+        // The nearest band named test by test; farther ones (shared plumbing a dozen steps up:
+        // caddy's ParseSegmentAsSubroute reached 128 test files, 30k characters) by folder, with
+        // the call that names them (#1185 p5r20).
+        let nearest = rows.iter().map(|r| r.3).min().unwrap_or(0);
+        let (close, far): (Vec<&(Option<String>, String, Vec<String>, usize)>, Vec<_>) = rows.iter().partition(|r| r.0.is_some() || r.3 <= nearest + 1);
+        out.extend(close.into_iter().map(row));
+        if !far.is_empty() {
+            let mut by: BTreeMap<&str, (usize, usize, usize, usize)> = BTreeMap::new();
+            for r in &far {
+                let dir = r.1.rsplit_once('/').map_or("", |(d, _)| d);
+                let e = by.entry(dir).or_insert((0, 0, usize::MAX, 0));
+                e.0 += 1;
+                e.1 += r.2.len();
+                e.2 = e.2.min(r.3);
+                e.3 = e.3.max(r.3);
+            }
+            out.push_str(&format!("  farther up, {} more, by folder (files, tests, steps from the change) · name them: trace direction=up guess=true from the change\n", many(far.len(), "test file")));
+            for (dir, (files, tests, lo, hi)) in by {
+                let dir = if dir.is_empty() { "(root)" } else { dir };
+                let steps = if lo == hi { lo.to_string() } else { format!("{lo}-{hi}") };
+                out.push_str(&format!("    {dir}/  {}, {}, {steps}\n", many(files, "file"), many(tests, "test")));
+            }
+        }
         return Ok(out);
     }
     out.push_str(&outside(p));
