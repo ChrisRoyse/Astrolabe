@@ -313,7 +313,7 @@ pub fn answer(p: &Project, text: &str, args: &serde_json::Value, _default_budget
         let mut by_sym: BTreeMap<Option<i64>, Group> = BTreeMap::new();
         for (n, k, at) in hits {
             let around = syms.iter().filter(|s| s.start <= n && n <= s.end.max(s.start)).min_by_key(|s| (s.end - s.start, -s.start));
-            let kind = super::longer::kind_best(lines[(n - 1) as usize], at, &terms[k].text, around, n);
+            let kind = super::longer::kind_best(&file, lines[(n - 1) as usize], at, &terms[k].text, around, n);
             let line = lines[(n - 1) as usize];
             let holds = |w: &String| line.split(|c: char| !ident(c)).any(|x| x == w);
             if terms[k].define && (kind != "definition" || !terms[k].with.iter().all(holds)) {

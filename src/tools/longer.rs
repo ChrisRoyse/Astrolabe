@@ -8,7 +8,7 @@
 //! that is never a whole name (a prefix the agent typed) keeps every line, as grep shows them.
 
 use super::find::{kind_of, strength, Found, Sym};
-use super::grepterms::Term;
+use super::grepterms::{ident, Term};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A longer name: the lines it was found on, and their files.
@@ -42,14 +42,24 @@ fn inside<'a>(line: &'a str, term: &str) -> Option<Vec<&'a str>> {
 /// The kind of a line, read at the term's strongest place on it from `at` on (black
 /// `tokenize.tokenize(text)`: the module name is a use, the second `tokenize` the call), whole
 /// where the term is a name.
-pub(super) fn kind_best(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
+/// A bare decorator (`@register.simple_tag`) applies its function: a call, as grade.py's
+/// tree-sitter `decorator` node counts it, in the languages that have one (django: 18 such lines).
+pub(super) fn kind_best(file: &str, line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
     let b = line.as_bytes();
     let named = !term.is_empty() && term.bytes().all(word);
     let whole = |i: usize| !named || ((i == 0 || !word(b[i - 1])) && b.get(i + term.len()).is_none_or(|&c| !word(c)));
     let w = whole(at);
     let first = kind_of(line, at, term, sym, n);
-    line.match_indices(term).map(|(i, _)| i).filter(|&i| i > at && (!w || whole(i))).map(|i| kind_of(line, i, term, sym, n)).fold(first, |k, x| if strength(x) > strength(k) { x } else { k })
+    let best = line.match_indices(term).map(|(i, _)| i).filter(|&i| i > at && (!w || whole(i))).map(|i| kind_of(line, i, term, sym, n)).fold(first, |k, x| if strength(x) > strength(k) { x } else { k });
+    let ext = file.rsplit_once('.').map_or(String::new(), |(_, e)| e.to_ascii_lowercase());
+    let decorator = line.trim_start().strip_prefix('@').filter(|_| DECORATED.contains(&ext.as_str())).map(|d| &d[..d.find(|c: char| !(ident(c) || c == '.')).unwrap_or(d.len())]);
+    match decorator {
+        Some(name) if strength(best) < strength("call") && (name == term || name.rsplit('.').next() == Some(term)) => "call",
+        _ => best,
+    }
 }
+
+const DECORATED: &[&str] = &["py", "pyi", "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
 
 /// Where `term` first stands whole on `line` (flask `get_load_dotenv(load_dotenv)`: the call is
 /// `get_load_dotenv`'s, and `load_dotenv` is an argument there).
