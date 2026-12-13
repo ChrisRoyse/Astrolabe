@@ -113,6 +113,34 @@ fn stored_in(line: &str, p: &str) -> Option<String> {
     None
 }
 
+/// The name the call `r(` is reached through in `text`: `pkg` in `pkg.r(`; empty for a bare call
+/// or a receiver (`self`, `this`), which says nothing about where `r` is defined.
+fn qual_of(text: &str, r: &str) -> String {
+    let Some(i) = text.find(&format!(".{r}(")) else { return String::new() };
+    let q: String = text[..i].chars().rev().take_while(|c| word(*c)).collect::<Vec<_>>().into_iter().rev().collect();
+    if matches!(q.as_str(), "self" | "this" | "cls" | "super") { String::new() } else { q }
+}
+
+/// Whether the text after a container's name stores into it: `[..] = v`.
+fn stored_into(after: &str) -> bool {
+    let Some(rest) = after.strip_prefix('[') else { return false };
+    let mut depth = 1;
+    for (i, c) in rest.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    let t = rest[i + 1..].trim_start();
+                    return t.starts_with('=') && !t.starts_with("==");
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 fn def_of(p: &Project, name: &str) -> Res<Vec<(i64, String, i64, i64)>> {
     let mut st = p
         .con
@@ -133,44 +161,117 @@ struct Kept {
     bodies: Vec<(String, i64, i64)>,
 }
 
-/// Follows argument `k` into registrar `r`, through at most four registrars.
-fn keep(p: &Project, r: &str, k: usize, depth: usize, steps: &mut Vec<(String, String, i64)>, bodies: &mut Vec<(String, i64, i64)>) -> Res<Option<String>> {
+/// Which of a registrar's names the function arrives in: the parameter at a position (a call
+/// `R(key, f)`), or, for a decorator `@R(..)`, any parameter of R or of a function nested in it
+/// (`def dec(func): return self.tag(name, func)`), since the decorator hands the function over.
+#[derive(Clone, Copy)]
+enum Pick {
+    At(usize),
+    Any,
+}
+
+/// Follows the function into registrar `r`, through at most four registrars.
+/// `qual` is what the registrar is reached through (`checks` in `@checks.register`, the package in
+/// `httpcaddyfile.RegisterDirective(..)`), `from` the file that reaches it. A name several
+/// functions share is read as the one whose path holds `qual`, else the ones in `from`'s folder;
+/// when neither narrows it, nothing is said (#1185: `@checks.register` read as admin's
+/// `FieldListFilter.register`, a different container).
+fn keep(p: &Project, r: &str, pick: Pick, qual: &str, from: &str, depth: usize, steps: &mut Vec<(String, String, i64)>, bodies: &mut Vec<(String, i64, i64)>) -> Res<Option<String>> {
     if depth == 4 {
         return Ok(None);
     }
-    for (_, file, start, end) in def_of(p, r)? {
+    let mut defs = def_of(p, r)?;
+    if defs.len() > 1 {
+        let q = qual.to_ascii_lowercase();
+        let by_qual: Vec<_> = defs.iter().filter(|d| !q.is_empty() && d.1.to_ascii_lowercase().split('/').any(|s| s == q || s.split('.').next() == Some(q.as_str()))).cloned().collect();
+        let home = crate::pathkind::dir(from);
+        let by_dir: Vec<_> = defs.iter().filter(|d| crate::pathkind::dir(&d.1) == home).cloned().collect();
+        let narrowed = if !by_qual.is_empty() { by_qual } else { by_dir };
+        if narrowed.is_empty() {
+            // Nothing narrows the name: the one definition that keeps the function, if only one
+            // does (`@register.tag`: `Library.tag` stores, `django.test.utils.tag` does not).
+            let mut kept: Vec<(String, Vec<(String, String, i64)>, Vec<(String, i64, i64)>)> = Vec::new();
+            for d in defs {
+                let (mut s, mut bs) = (steps.clone(), bodies.clone());
+                if let Some(c) = keep_in(p, r, pick, vec![d], depth, &mut s, &mut bs)? {
+                    if !kept.iter().any(|k| k.0 == c) {
+                        kept.push((c, s, bs));
+                    }
+                }
+            }
+            if kept.len() != 1 {
+                return Ok(None);
+            }
+            let (c, s, bs) = kept.pop().unwrap();
+            *steps = s;
+            *bodies = bs;
+            return Ok(Some(c));
+        }
+        defs = narrowed;
+    }
+    keep_in(p, r, pick, defs, depth, steps, bodies)
+}
+
+/// `keep` over the given definitions of `r`, the first that keeps the function.
+fn keep_in(p: &Project, r: &str, pick: Pick, defs: Vec<(i64, String, i64, i64)>, depth: usize, steps: &mut Vec<(String, String, i64)>, bodies: &mut Vec<(String, i64, i64)>) -> Res<Option<String>> {
+    for (_, file, start, end) in defs {
         let lines = read(p, &file);
         let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
         let ps = params_of(&refs, start, r);
-        let Some(param) = ps.get(k) else { continue };
+        let cands: Vec<String> = match pick {
+            Pick::At(k) => ps.get(k).cloned().into_iter().collect(),
+            Pick::Any => {
+                let mut c = ps.clone();
+                for n in (start + 1)..=end.min(refs.len() as i64) {
+                    let t = refs[(n - 1) as usize].trim_start();
+                    if let Some(rest) = t.strip_prefix("def ").or_else(|| t.strip_prefix("async def ")) {
+                        let inner: String = rest.chars().take_while(|c| word(*c)).collect();
+                        c.extend(params_of(&refs, n, &inner));
+                        c.push(inner);
+                    }
+                }
+                c
+            }
+        };
+        if cands.is_empty() {
+            continue;
+        }
         bodies.push((file.clone(), start, end));
+        // A store in this body first, then what it passes on.
         for n in (start + 1)..=end.min(refs.len() as i64) {
+            let line = refs[(n - 1) as usize];
+            if let Some(c) = cands.iter().find_map(|c| stored_in(line, c)) {
+                steps.push((r.to_string(), file.clone(), n));
+                return Ok(Some(c));
+            }
+        }
+        for n in (start + 1)..=end.min(refs.len() as i64) {
+          for param in &cands {
             let line = refs[(n - 1) as usize];
             if !line.contains(param.as_str()) && !line.contains("func(") && !line.contains('|') && !line.contains("=>") && !line.contains("lambda") {
                 continue;
             }
-            if let Some(c) = stored_in(line, param) {
-                steps.push((r.to_string(), file.clone(), n));
-                return Ok(Some(c));
-            }
+            let param = param.as_str();
             let stmt = statement_text(&refs, n).unwrap_or_default();
             // Passed on bare: `register(dir, param)`.
-            let next = bare_at(&stmt, param).and_then(|i| call_at(&stmt, i));
+            let next = bare_at(&stmt, param).and_then(|i| call_at(&stmt, i)).filter(|(r2, _)| r2 != param);
             // Or inside a closure that calls it, passed on: `RegisterDirective(dir, func(h) { .. param(h) .. })`.
             let next = next.or_else(|| {
                 let at = ["func(", "function(", "move |", "lambda", "=>"].iter().filter_map(|m| stmt.find(m)).min()?;
-                let uses = (n..=end).any(|m| refs.get((m - 1) as usize).is_some_and(|l| l.match_indices(param.as_str()).any(|(i, _)| !l[..i].chars().next_back().is_some_and(word) && !l[i + param.len()..].chars().next().is_some_and(word))));
+                let uses = (n..=end).any(|m| refs.get((m - 1) as usize).is_some_and(|l| l.match_indices(param).any(|(i, _)| !l[..i].chars().next_back().is_some_and(word) && !l[i + param.len()..].chars().next().is_some_and(word))));
                 uses.then(|| call_at(&stmt, at)).flatten()
             });
             if let Some((r2, k2)) = next {
                 if r2 != r {
                     steps.push((r.to_string(), file.clone(), n));
-                    if let Some(c) = keep(p, &r2, k2, depth + 1, steps, bodies)? {
+                    let q2 = qual_of(&stmt, &r2);
+                    if let Some(c) = keep(p, &r2, Pick::At(k2), &q2, &file, depth + 1, steps, bodies)? {
                         return Ok(Some(c));
                     }
                     steps.pop();
                 }
             }
+          }
         }
         bodies.pop();
     }
@@ -198,32 +299,90 @@ pub fn note(p: &Project, id: i64, file: &str, line: Option<i64>, name: &str, tol
     }) else {
         return Ok(None);
     };
+    let q = candidates.iter().find_map(|n| statement_text(&refs, *n)).map(|s| qual_of(&s, &r)).unwrap_or_default();
+    told_of(p, &r, Pick::At(k), &q, file, &format!("registers {name} with {r}, not a call"), name, told)
+}
+
+/// The note for a function decorated by a registrar (`@register.tag("for")` above `do_for`):
+/// `None` when no decorator above line `start` of `file` leads to a container.
+pub fn decorated(p: &Project, file: &str, start: i64, name: &str, told: &mut Vec<String>) -> Res<Option<String>> {
+    let lines = read(p, file);
+    let mut n = start - 1;
+    while n >= 1 {
+        let t = lines.get((n - 1) as usize).map(|l| l.trim()).unwrap_or("");
+        let Some(d) = t.strip_prefix('@') else { break };
+        // `@register.tag("for")` -> `tag`; `@register.simple_tag` -> `simple_tag`.
+        let head = d.split('(').next().unwrap_or(d);
+        let r = head.rsplit('.').next().unwrap_or(head).trim();
+        let q = head.rsplit('.').nth(1).unwrap_or("").trim();
+        if !r.is_empty() && r.chars().all(word) {
+            if let Some(out) = told_of(p, r, Pick::Any, q, file, &format!("decorated `@{t_}`, so registered, not called", t_ = d), name, told)? {
+                return Ok(Some(out));
+            }
+        }
+        n -= 1;
+    }
+    Ok(None)
+}
+
+/// The registrars from `r` on, the container, and its readers, said after `head`.
+fn told_of(p: &Project, r: &str, pick: Pick, qual: &str, from: &str, head: &str, name: &str, told: &mut Vec<String>) -> Res<Option<String>> {
     let mut steps = Vec::new();
     let mut bodies = Vec::new();
-    let Some(container) = keep(p, &r, k, 0, &mut steps, &mut bodies)? else { return Ok(None) };
+    let Some(container) = keep(p, r, pick, qual, from, 0, &mut steps, &mut bodies)? else { return Ok(None) };
     let kept = Kept { steps, container, bodies };
+    // A local the registrar stores into stands for what it was set from (`checks =
+    // self.deployment_checks if .. else self.registered_checks`; `checks.add(check)`).
+    let names = aliases(p, &kept);
+    let shown: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
     let path: Vec<String> = kept.steps.iter().map(|(r, f, n)| format!("{r} ({f}:{n})")).collect();
-    let mut out = format!("      registers {name} with {r}, not a call: {} keeps it in `{}`", path.join(" > "), kept.container);
-    if told.contains(&kept.container) {
-        out.push_str(&format!("; execution reaches {name} where that is read and run, in the functions listed above for `{}`", kept.container));
+    let mut out = format!("      {head}: {} keeps it in {}", path.join(" > "), shown.join(" or "));
+    let key = names.join(" ");
+    if told.contains(&key) {
+        out.push_str(&format!("; execution reaches {name} where that is read and run, in the functions listed above for {}", shown.join(" or ")));
         return Ok(Some(out));
     }
-    told.push(kept.container.clone());
-    // The readers: product code that writes the container's name outside the registrars.
+    told.push(key);
+    // The readers: product code that writes a container's name outside the registrars.
     let files: Vec<(String, bool)> = super::sites::files(p)?.into_iter().filter(|(f, parsed)| *parsed && !crate::pathkind::is_test(f)).collect();
-    let found = super::sites::of(p, &files, &[kept.container.as_str()]);
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let found = super::sites::of(p, &files, &refs);
     let inside = |s: &Site| kept.bodies.iter().any(|(f, a, b)| *f == s.file && *a <= s.line && s.line <= *b);
+    // A line that only sets the container up (`self.tags = {}`) or stores into it (another
+    // registration, `self.tags[func.__name__] = func`) reads nothing from it.
+    let setup = |s: &Site, c: &str| {
+        s.text.match_indices(c).all(|(i, _)| {
+            let after = s.text[i + c.len()..].trim_start();
+            (after.starts_with('=') && !after.starts_with("==")) || after.starts_with(':') || stored_into(after)
+        })
+    };
+    // A reader reaches into it: `x.tags`, `tags[`, `tags.get(`; the word in a docstring does not.
+    let reads = |s: &Site, c: &str| {
+        s.text.match_indices(c).any(|(i, _)| {
+            let after = &s.text[i + c.len()..];
+            s.text[..i].ends_with('.') || after.starts_with('[') || (after.starts_with('.') && !after.starts_with(".."))
+        })
+    };
+    let candidate: Vec<&Site> = names.iter().zip(&found).flat_map(|(c, ss)| ss.iter().filter(move |s| s.is_code() && !inside(s) && !setup(s, c) && reads(s, c))).collect();
+    // The container's own folder first: a name like `tags` is written for other things elsewhere;
+    // readers elsewhere are said only when its folder has none.
+    let home = kept.steps.last().map(|s| crate::pathkind::dir(&s.1).to_string()).unwrap_or_default();
+    let near = candidate.iter().any(|s| crate::pathkind::dir(&s.file) == home);
     let mut st = p
         .con
         .prepare_cached("select id, name, start_line from nodes where project = ?1 and file_path = ?2 and label in ('Function','Method') and start_line <= ?3 and end_line >= ?3 order by end_line - start_line limit 1")
         .map_err(|e| sql("reader", e))?;
     let mut readers: Vec<(i64, String, String, i64, Vec<String>)> = Vec::new();
-    for s in found[0].iter().filter(|s| s.is_code() && !inside(s)) {
+    for s in candidate.into_iter().filter(|s| !near || crate::pathkind::dir(&s.file) == home) {
         let row: Option<(i64, String, i64)> = st.query_map(params![p.name, s.file, s.line], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(|e| sql("reader", e))?.filter_map(Result::ok).next();
         let Some((id, fname, start)) = row else { continue };
         let at = format!("{}: {}", s.line, s.text);
         match readers.iter_mut().find(|x| x.0 == id) {
-            Some(x) => x.4.push(at),
+            Some(x) => {
+                if !x.4.contains(&at) {
+                    x.4.push(at)
+                }
+            }
             None => readers.push((id, fname, s.file.clone(), start, vec![at])),
         }
     }
@@ -232,9 +391,45 @@ pub fn note(p: &Project, id: i64, file: &str, line: Option<i64>, name: &str, tol
         return Ok(Some(out));
     }
     out.push_str(&format!("; execution reaches {name} where that is read and run, in {} function{}:", readers.len(), if readers.len() == 1 { "" } else { "s" }));
-    for (id, fname, f, start, ats) in &readers {
+    for (id, fname, f, start, ats) in readers.iter_mut() {
+        ats.sort_by_key(|a| a.split(':').next().and_then(|n| n.parse::<i64>().ok()).unwrap_or(0));
+        let (id, fname, f, start, ats) = (&*id, &*fname, &*f, &*start, &*ats);
         out.push_str(&format!("\n        {fname}  {f}:{start}  {}  {}", rid(*id), ats.join(" · ")));
     }
     out.push_str("\n        the walk goes on up from each: trace from=<its receipt> direction=up");
     Ok(Some(out))
+}
+
+/// The names a container found in the last registrar's body stands for: where that body sets it
+/// as a local from fields (`c = self.a if .. else self.b`, `let c = &mut self.a`), those fields;
+/// else the container itself.
+fn aliases(p: &Project, kept: &Kept) -> Vec<String> {
+    let c = kept.container.as_str();
+    let Some((file, start, end)) = kept.bodies.last() else { return vec![c.to_string()] };
+    let lines = read(p, file);
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    for n in (*start + 1)..=(*end).min(refs.len() as i64) {
+        let t = refs[(n - 1) as usize].trim_start();
+        let t = t.strip_prefix("let mut ").or_else(|| t.strip_prefix("let ")).or_else(|| t.strip_prefix("var ")).or_else(|| t.strip_prefix("const ")).unwrap_or(t);
+        let Some(rest) = t.strip_prefix(c) else { continue };
+        let rest = rest.trim_start();
+        if !(rest.starts_with('=') || rest.starts_with(":=")) || rest.starts_with("==") {
+            continue;
+        }
+        // The statement, joined over its lines, up to where the body's next statement starts.
+        let stmt = statement_text(&refs, n).unwrap_or_default();
+        let mut fields: Vec<String> = Vec::new();
+        for recv in ["self.", "this."] {
+            for (i, _) in stmt.match_indices(recv) {
+                let f: String = stmt[i + recv.len()..].chars().take_while(|ch| word(*ch)).collect();
+                if !f.is_empty() && !fields.contains(&f) {
+                    fields.push(f);
+                }
+            }
+        }
+        if !fields.is_empty() {
+            return fields;
+        }
+    }
+    vec![c.to_string()]
 }

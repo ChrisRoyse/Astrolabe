@@ -141,6 +141,14 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
     if rows.is_empty() {
         out.extend(unlinked_note(p, &about.name));
     }
+    // Containers whose readers this answer has listed.
+    let mut told: Vec<String> = Vec::new();
+    // Decorated by a registrar: run where the registrar keeps it, whatever calls it directly.
+    if walk {
+        if let Some(note) = super::registry::decorated(p, &about.file, about.start, &about.name, &mut told).ok().flatten() {
+            out.push(note.trim_start().to_string());
+        }
+    }
     if walk {
         let mut by: BTreeMap<usize, usize> = BTreeMap::new();
         for r in rows {
@@ -179,7 +187,6 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         }
         let roots: Vec<&Row> = if walk { listed.iter().filter(|r| r.root).copied().collect() } else { Vec::new() };
         let unlinked = unlinked(p, &roots);
-        let mut told: Vec<String> = Vec::new();
         for (f, rs) in by_file {
             out.push(format!("  {f}"));
             for r in rs {
@@ -188,6 +195,11 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
                 if walk && r.root && r.nb.refers {
                     let next = r.via.and_then(|id| by_id.get(&id)).map(|n| n.nb.name.as_str()).unwrap_or(&about.name);
                     if let Some(note) = super::registry::note(p, r.nb.id, &r.nb.file, r.nb.at, next, &mut told).ok().flatten() {
+                        out.push(note);
+                    }
+                } else if walk && r.root {
+                    // An entry point a decorator registers (`@register.tag("for")`).
+                    if let Some(note) = super::registry::decorated(p, &r.nb.file, r.nb.start, &r.nb.name, &mut told).ok().flatten() {
                         out.push(note);
                     }
                 }
