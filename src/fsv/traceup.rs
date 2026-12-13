@@ -57,7 +57,14 @@ impl Precise {
 /// What reaches `id` over one edge type, as the tool documents it: every edge at the first step,
 /// resolver-backed ones after; for calls with a precise index, its rules applied.
 fn up_from(db: &Connection, pc: Option<&Precise>, ty: &str, id: i64, first: bool) -> Res<Vec<i64>> {
-    let mut st = db.prepare_cached(&format!("select e.source_id, {} from edges e where e.target_id = ?1 and e.type = ?2", firm())).map_err(|e| sql("traceup", e))?;
+    // Going up over calls, `trace` also takes the functions that hand this one over by reference
+    // (CALL_REFERENCE, tools::reach::callers since 6c09542); the walk here does the same.
+    let mut st = db
+        .prepare_cached(&format!(
+            "select e.source_id, {} from edges e where e.target_id = ?1 and (e.type = ?2 or (?2 = 'CALLS' and e.type = 'CALL_REFERENCE'))",
+            firm()
+        ))
+        .map_err(|e| sql("traceup", e))?;
     let rows: Vec<(i64, bool)> = st.query_map(rusqlite::params![id, ty], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| sql("traceup", e))?.filter_map(Result::ok).collect();
     let file_of = |n: i64| -> String { db.query_row("select file_path from nodes where id = ?1", [n], |r| r.get(0)).unwrap_or_default() };
     let mut out: Vec<(i64, bool)> = Vec::new();
