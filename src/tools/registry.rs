@@ -433,3 +433,163 @@ fn aliases(p: &Project, kept: &Kept) -> Vec<String> {
     }
     vec![c.to_string()]
 }
+
+/// The names of the definitions enclosing line `n`, innermost first: each less-indented line
+/// above that defines a name (`export const f = (..) =>`, `function f`, `def f`, `fn f`, `func f`).
+fn enclosing_names(lines: &[&str], n: i64) -> Vec<String> {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let Some(first) = lines.get((n - 1).max(0) as usize) else { return Vec::new() };
+    let mut cur = indent(first);
+    let mut out = Vec::new();
+    for i in (0..(n - 1).max(0) as usize).rev() {
+        let l = lines[i];
+        if l.trim().is_empty() || indent(l) >= cur {
+            continue;
+        }
+        cur = indent(l);
+        let mut words = l.split(|c: char| !word(c)).filter(|w| !w.is_empty());
+        let mut w = words.next().unwrap_or("");
+        while matches!(w, "export" | "pub" | "async" | "static" | "default" | "public" | "private") {
+            w = words.next().unwrap_or("");
+        }
+        if matches!(w, "const" | "let" | "var" | "function" | "def" | "fn" | "func") {
+            if let Some(name) = words.next() {
+                out.push(name.to_string());
+            }
+        }
+        if cur == 0 {
+            break;
+        }
+    }
+    out
+}
+
+/// The field a line gives `name` as its value: `transformHoist: __BROWSER__ ? null : stringifyStatic,`
+/// gives `transformHoist`; `None` when the line does not end in the name after `field:`.
+fn field_of(text: &str, name: &str) -> Option<String> {
+    let t = text.trim().trim_end_matches(',').trim_end_matches('}').trim_end().trim_end_matches(',').trim_end();
+    let head = t.strip_suffix(name)?;
+    // Not a name reached through another (`loc.start`, `Self::start`).
+    if head.chars().next_back().is_some_and(word) || head.ends_with('.') || head.ends_with("::") || head.ends_with("->") {
+        return None;
+    }
+    let (f, _) = head.split_once(':')?;
+    let f = f.trim().trim_start_matches('{').trim().trim_matches('"').trim_matches('\'');
+    (!f.is_empty() && f.chars().all(word) && !head.contains("::")).then(|| f.to_string())
+}
+
+/// The note for an entry point given as a field's value, itself or a definition enclosing it:
+/// the lines that give it, and the product functions that call those fields (`.transformHoist(`),
+/// where execution reaches it; when none calls them, the functions that read the object holding
+/// the field (`knownAdapters[name]`). `None` when no such line is found.
+pub fn field_note(p: &Project, file: &str, start: i64, name: &str) -> Res<Option<String>> {
+    let lines = read(p, file);
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let mut names = vec![name.to_string()];
+    names.extend(enclosing_names(&refs, start));
+    let files: Vec<(String, bool)> = super::sites::files(p)?.into_iter().filter(|(f, parsed)| *parsed && !crate::pathkind::is_test(f)).collect();
+    let nrefs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let found = super::sites::of(p, &files, &nrefs);
+    let mut st = p
+        .con
+        .prepare_cached("select id, name, start_line from nodes where project = ?1 and file_path = ?2 and label in ('Function','Method') and start_line <= ?3 and end_line >= ?3 order by end_line - start_line limit 1")
+        .map_err(|e| sql("field caller", e))?;
+    for (n, ss) in names.iter().zip(&found) {
+        let given: Vec<(&Site, String)> = ss.iter().filter(|s| s.is_code()).filter_map(|s| field_of(&s.text, n).map(|f| (s, f))).collect();
+        if given.is_empty() {
+            continue;
+        }
+        let mut fields: Vec<&str> = Vec::new();
+        for (_, f) in &given {
+            if !fields.contains(&f.as_str()) {
+                fields.push(f);
+            }
+        }
+        let calls = super::sites::of(p, &files, &fields);
+        // (id, function, file, start, lines)
+        let mut callers: Vec<(i64, String, String, i64, Vec<String>)> = Vec::new();
+        let mut add = |c: &Site, callers: &mut Vec<(i64, String, String, i64, Vec<String>)>| -> Res<()> {
+            let row: Option<(i64, String, i64)> = st.query_map(params![p.name, c.file, c.line], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(|e| sql("field caller", e))?.filter_map(Result::ok).next();
+            if let Some((id, fname, fstart)) = row {
+                let at = format!("{}: {}", c.line, c.text);
+                match callers.iter_mut().find(|x| x.0 == id) {
+                    Some(x) => {
+                        if !x.4.contains(&at) {
+                            x.4.push(at)
+                        }
+                    }
+                    None => callers.push((id, fname, c.file.clone(), fstart, vec![at])),
+                }
+            }
+            Ok(())
+        };
+        for (field, cs) in fields.iter().zip(&calls) {
+            for c in cs.iter().filter(|c| c.is_code()) {
+                let called = c.text.match_indices(*field).any(|(i, _)| {
+                    let after = c.text[i + field.len()..].trim_start();
+                    c.text[..i].ends_with('.') && (after.starts_with('(') || after.starts_with("?.(") || after.starts_with(")("))
+                });
+                if called {
+                    add(c, &mut callers)?;
+                }
+            }
+        }
+        let whose = if n == name { String::new() } else { format!(" (inside {n})") };
+        let shown: Vec<String> = given.iter().map(|(s, _)| format!("{}:{}: {}", s.file, s.line, s.text)).collect();
+        let mut out = format!("      handed over as a value{whose}: {}", shown.join(" · "));
+        let calls_shown: Vec<String> = fields.iter().map(|f| format!("`.{f}(`")).collect();
+        let mut how = format!("where {} is called", calls_shown.join(" or "));
+        if callers.is_empty() {
+            // The object holding the field, read by name (`knownAdapters[id]`).
+            let (s0, _) = &given[0];
+            let holder = object_of(p, &s0.file, s0.line);
+            if let Some(o) = holder {
+                let reads = super::sites::of(p, &files, &[o.as_str()]);
+                for c in reads[0].iter().filter(|c| c.is_code()) {
+                    let reached = c.text.match_indices(o.as_str()).any(|(i, _)| {
+                        let after = &c.text[i + o.len()..];
+                        after.starts_with('[') || (after.starts_with('.') && !after.starts_with(".."))
+                    });
+                    if reached && !(c.file == s0.file && c.text.trim_start().starts_with(&format!("const {o}"))) {
+                        add(c, &mut callers)?;
+                    }
+                }
+                how = format!("where nothing calls {}, but `{o}`, the object holding it, is read", calls_shown.join(" or "));
+            }
+        }
+        if callers.is_empty() {
+            out.push_str(&format!("; no product function calls {}", calls_shown.join(" or ")));
+            return Ok(Some(out));
+        }
+        out.push_str(&format!("; execution reaches it {how}, in {} function{}:", callers.len(), if callers.len() == 1 { "" } else { "s" }));
+        for (id, fname, f, fs, ats) in &callers {
+            out.push_str(&format!("\n        {fname}  {f}:{fs}  {}  {}", rid(*id), ats.join(" · ")));
+        }
+        out.push_str("\n        the walk goes on up from each: trace from=<its receipt> direction=up");
+        return Ok(Some(out));
+    }
+    Ok(None)
+}
+
+/// The name of the object literal that holds line `n` of `file` as a field: the line above where
+/// its unmatched `{` opens, written `const name = {`, `let name = {`, `name = {` or `name: {`.
+fn object_of(p: &Project, file: &str, n: i64) -> Option<String> {
+    let lines = read(p, file);
+    let mut depth = 0i32;
+    for m in (1..n).rev() {
+        let l = lines.get((m - 1) as usize)?;
+        for (i, c) in l.char_indices().rev() {
+            match c {
+                '}' => depth += 1,
+                '{' if depth > 0 => depth -= 1,
+                '{' => {
+                    let head = l[..i].trim_end().trim_end_matches('=').trim_end().trim_end_matches(':').trim_end();
+                    let name: String = head.chars().rev().take_while(|c| word(*c)).collect::<Vec<_>>().into_iter().rev().collect();
+                    return (!name.is_empty() && !matches!(name.as_str(), "return" | "export" | "default")).then_some(name);
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
