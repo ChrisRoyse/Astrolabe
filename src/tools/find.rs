@@ -74,17 +74,17 @@ pub(super) fn kind_of(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i
         return "import";
     }
     if let Some(s) = sym {
-        if (s.name == term || term.ends_with(&format!(".{}", s.name))) && n >= s.start && n <= s.start + 2 {
+        if (s.name == term.trim_end_matches('(') || term.ends_with(&format!(".{}", s.name))) && n >= s.start && n <= s.start + 2 {
             return "definition";
         }
     }
     // A line that opens with a definition keyword defines the term when the term is the name it
     // defines (`class B extends A` defines B, not A), whether or not the index recorded it.
-    if defined_name(t).is_some_and(|name| name == term || term.ends_with(&format!(".{name}")) || term.ends_with(&format!("::{name}"))) {
+    if defined_name(t).is_some_and(|name| name == term.trim_end_matches('(') || term.ends_with(&format!(".{name}")) || term.ends_with(&format!("::{name}"))) {
         return "definition";
     }
-    let after = line[at + term.len()..].trim_start();
     let before = line[..at].trim_end();
+    let after = if term.ends_with('(') && !line[..at].ends_with(ident) { "(" } else { line[at + term.len()..].trim_start() };
     if before.ends_with('.') || before.ends_with("->") || before.ends_with("::") {
         let assign = after.starts_with('=') && !after.starts_with("==");
         return if assign { "write" } else if after.starts_with('(') { "call" } else { "member" };
