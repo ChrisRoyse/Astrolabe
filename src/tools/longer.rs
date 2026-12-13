@@ -39,6 +39,13 @@ fn inside<'a>(line: &'a str, term: &str) -> Option<Vec<&'a str>> {
     Some(names)
 }
 
+/// Where `term` first stands whole on `line` (flask `get_load_dotenv(load_dotenv)`: the call is
+/// `get_load_dotenv`'s, and `load_dotenv` is an argument there).
+fn whole_at(line: &str, term: &str) -> Option<usize> {
+    let b = line.as_bytes();
+    line.match_indices(term).map(|(at, _)| at).find(|&at| (at == 0 || !word(b[at - 1])) && b.get(at + term.len()).is_none_or(|&c| !word(c)))
+}
+
 /// Moves out of `found` each hit of a name-shaped term on a line that holds it only inside longer
 /// names, when that term stands whole somewhere; returns the longer names and the lines moved.
 pub(super) fn split(found: &mut Vec<Found>, terms: &[Term]) -> (Longer, usize) {
@@ -64,7 +71,8 @@ pub(super) fn split(found: &mut Vec<Found>, terms: &[Term]) -> (Longer, usize) {
     }
     let mut longer = Longer::new();
     let mut moved = 0;
-    for ((file, _, hits), inn) in found.iter_mut().zip(inner) {
+    for ((file, body, hits), inn) in found.iter_mut().zip(inner) {
+        let lines: Vec<&str> = body.lines().collect();
         let mut keep = Vec::with_capacity(hits.len());
         for (h, i) in hits.drain(..).zip(inn) {
             match i {
@@ -78,6 +86,8 @@ pub(super) fn split(found: &mut Vec<Found>, terms: &[Term]) -> (Longer, usize) {
                         e.1.insert(file.clone());
                     }
                 }
+                // A line's kind is read where the term stands whole, not inside a longer name before it.
+                None if named[h.1] => keep.push((h.0, h.1, lines.get((h.0 - 1) as usize).and_then(|l| whole_at(l, &terms[h.1].text)).unwrap_or(h.2))),
                 _ => keep.push(h),
             }
         }
