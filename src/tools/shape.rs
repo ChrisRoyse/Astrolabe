@@ -23,6 +23,8 @@ pub struct Row {
     pub via: Option<i64>,
     /// Nothing reaches it in turn (an entry point), when the walk went that far.
     pub root: bool,
+    /// A root in product code that tests call: the product chain's top in the index.
+    pub only_tests: bool,
     /// The walk stopped here with only name-matched callers above: how many.
     pub leads: usize,
 }
@@ -46,14 +48,20 @@ fn row_line(r: &Row, walk: bool, by_id: &HashMap<i64, &Row>, about: &str, unlink
             return s;
         }
         s.push_str(&format!("  entry: {}", chain.join(" > ")));
+        if r.only_tests && !program_main(r) {
+            s.push_str("  · only tests call it in the index: public API, or run from outside the index (a framework, a protocol it implements)");
+        }
         // A program's own `main` is where execution starts; axum's 62 `#[tokio::main]` lines are
         // attributes, not callers (the lead named `main` 92 times in the 76 p6 chain sessions on t78).
-        let program_main = r.nb.name == "main" && r.nb.file.rsplit_once('.').is_some_and(|(_, e)| PROGRAM_MAIN.contains(&e));
-        if let Some((lines, files)) = unlinked.get(&r.nb.name).filter(|_| !program_main) {
+        if let Some((lines, files)) = unlinked.get(&r.nb.name).filter(|_| !program_main(r)) {
             s.push_str(&format!("  · yet `.{}` is written on {lines} lines in {files} files, none linked to it in the index: locate text={}", r.nb.name, r.nb.name));
         }
     }
     s
+}
+
+fn program_main(r: &Row) -> bool {
+    r.nb.name == "main" && r.nb.file.rsplit_once('.').is_some_and(|(_, e)| PROGRAM_MAIN.contains(&e))
 }
 
 /// Languages whose program starts at a `main` that no code of the program calls.
@@ -168,11 +176,13 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
     let list = format!("trace from={} direction=up depth={}{soft}", rid(about.id), rows.iter().map(|r| r.depth).max().unwrap_or(1));
     if walk {
         let roots = product.iter().filter(|r| r.root).count();
+        let tested = product.iter().filter(|r| r.only_tests).count();
+        let tested = if tested > 0 { format!(" ({tested} of them called only by tests)") } else { String::new() };
         let test_roots = tests.iter().filter(|r| r.root).count();
         let stopped = product.iter().filter(|r| r.leads > 0).count();
         let stops = if stopped > 0 { format!(" · the walk stopped at {stopped} more in product code whose callers are all name-matched, marked `stops`") } else { String::new() };
         out.push(format!(
-            "entry points (no recorded caller of their own): {roots} in product code, marked `entry` with the chain down to {}; {test_roots} tests{stops}",
+            "entry points (no recorded caller of their own): {roots} in product code{tested}, marked `entry` with the chain down to {}; {test_roots} tests{stops}",
             about.name
         ));
         // #1185 p4r11 exposed chain: "0 in product code, 7 in tests", then 28 calls reading
@@ -209,6 +219,9 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
                         out.push(note);
                     } else if let Some(note) = super::registry::field_note(p, &r.nb.file, r.nb.start, &r.nb.name, &mut told).ok().flatten() {
                         // Or handed over as a field's value (`transformHoist: stringifyStatic`).
+                        out.push(note);
+                    } else if let Some(note) = r.only_tests.then(|| super::registry::made_note(p, r.nb.id, &r.nb.file, r.nb.start, &mut told).ok().flatten()).flatten() {
+                        // Or a method run through an object of its class, made in product code.
                         out.push(note);
                     }
                 }

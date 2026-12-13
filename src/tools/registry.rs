@@ -615,3 +615,61 @@ fn object_of(p: &Project, file: &str, n: i64) -> Option<String> {
     }
     None
 }
+
+/// For a method at the top of the product chain (only tests call it in the index): the product
+/// functions that make an object of its class, `Class(...)` or `new Class(...)`; execution reaches
+/// the method through that object, from outside the index (pytest: `exec_module` of
+/// `AssertionRewritingHook`, run by Python's import system, the hook made in `install_importhook`).
+pub fn made_note(p: &Project, id: i64, file: &str, start: i64, told: &mut Vec<String>) -> Res<Option<String>> {
+    let label: Option<String> = p.con.query_row("select label from nodes where id = ?1", params![id], |r| r.get(0)).ok();
+    if label.as_deref() != Some("Method") {
+        return Ok(None);
+    }
+    let class: Option<String> = p
+        .con
+        .query_row(
+            "select name from nodes where project = ?1 and file_path = ?2 and label = 'Class' and start_line <= ?3 and end_line >= ?3 order by end_line - start_line limit 1",
+            params![p.name, file, start],
+            |r| r.get(0),
+        )
+        .ok();
+    let Some(class) = class else { return Ok(None) };
+    let key = format!("made {class}");
+    if told.contains(&key) {
+        return Ok(Some(format!("      its class `{class}` is made in the functions listed above for it")));
+    }
+    let files: Vec<(String, bool)> = super::sites::files(p)?.into_iter().filter(|(f, parsed)| *parsed && !crate::pathkind::is_test(f)).collect();
+    let found = super::sites::of(p, &files, &[class.as_str()]);
+    let mut st = p
+        .con
+        .prepare_cached("select id, name, start_line from nodes where project = ?1 and file_path = ?2 and label in ('Function','Method') and start_line <= ?3 and end_line >= ?3 order by end_line - start_line limit 1")
+        .map_err(|e| sql("class maker", e))?;
+    // (id, function, file, start, lines)
+    let mut makers: Vec<(i64, String, String, i64, Vec<String>)> = Vec::new();
+    // Not a constructor's own definition (serilog `public MappedSink(KeySelector<TKey> ...)`).
+    let defines = |text: &str| {
+        let t = text.split_whitespace().skip_while(|w| ["public", "private", "protected", "internal", "static"].contains(w)).collect::<Vec<_>>().join(" ");
+        t.starts_with(&format!("{class}("))
+    };
+    for s in found[0].iter().filter(|s| s.kind == "call" && !defines(&s.text)) {
+        let row: Option<(i64, String, i64)> = st.query_map(params![p.name, s.file, s.line], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(|e| sql("class maker", e))?.filter_map(Result::ok).next();
+        // Not the method itself (black `show` makes the DebugVisitor it is a method of).
+        if let Some((fid, fname, fstart)) = row.filter(|r| r.0 != id) {
+            let at = format!("{}: {}", s.line, s.text);
+            match makers.iter_mut().find(|m| m.0 == fid) {
+                Some(m) => m.4.push(at),
+                None => makers.push((fid, fname, s.file.clone(), fstart, vec![at])),
+            }
+        }
+    }
+    if makers.is_empty() {
+        return Ok(None);
+    }
+    told.push(key);
+    let mut out = format!("      its class `{class}` is made in {} product function{}; execution reaches it through that object:", makers.len(), if makers.len() == 1 { "" } else { "s" });
+    for (fid, fname, f, fs, ats) in &makers {
+        out.push_str(&format!("\n        {fname}  {f}:{fs}  {}  {}", rid(*fid), ats.join(" · ")));
+    }
+    out.push_str("\n        the walk goes on up from each: trace from=<its receipt> direction=up");
+    Ok(Some(out))
+}

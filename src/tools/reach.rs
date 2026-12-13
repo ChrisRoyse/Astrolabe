@@ -68,8 +68,16 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
     // how many name-matched ones there are. Not an entry point (#1185 p3r12: `start` was shown
     // as `entry` and "none linked to it" with `Executor.init` calling it by name).
     let mut stops: HashMap<i64, usize> = HashMap::new();
+    // Product code that only tests call: where the product chain ends in the index (#1185 p6
+    // pytest: `exec_module`, run by Python's import system, was neither `entry` nor `stops`, the
+    // answer said "0 entry points in product code", and the agent took 8 calls to climb past it).
+    let mut product: HashSet<i64> = HashSet::new();
+    let mut only_tests: HashSet<i64> = HashSet::new();
     while let Some((id, d)) = queue.pop_front() {
         let nbs = callers(p, id, types, d > 0 && !guess)?;
+        if product.contains(&id) && !nbs.is_empty() && nbs.iter().all(Nb::in_tests) {
+            only_tests.insert(id);
+        }
         if nbs.is_empty() {
             let leads = if d > 0 && !guess { callers(p, id, types, false)?.len() } else { 0 };
             if leads == 0 {
@@ -81,6 +89,9 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
         for nb in nbs {
             if seen.insert(nb.id) {
                 queue.push_back((nb.id, d + 1));
+                if !nb.in_tests() {
+                    product.insert(nb.id);
+                }
                 found.push((d + 1, nb, id));
             }
         }
@@ -93,7 +104,7 @@ pub fn up(p: &Project, a: &Atom, types: &[&str], guess: bool) -> Res<(Vec<String
         return Ok((lines, items, lead));
     }
     let tested = found.iter().any(|(_, nb, _)| nb.in_tests());
-    let rows: Vec<shape::Row> = found.into_iter().map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id), leads: stops.get(&nb.id).copied().unwrap_or(0), via: (from != a.id).then_some(from), depth, nb }).collect();
+    let rows: Vec<shape::Row> = found.into_iter().map(|(depth, nb, from)| shape::Row { root: ends.contains(&nb.id) || only_tests.contains(&nb.id), only_tests: only_tests.contains(&nb.id), leads: stops.get(&nb.id).copied().unwrap_or(0), via: (from != a.id).then_some(from), depth, nb }).collect();
     let mut lines = shape::reaching(p, a, &rows, &noun(types), true);
     // #1185 p3r14/p4r9: with "0 tests" and nothing more, agents spent 10 to 20 calls hunting
     // tests by hand. Say how far the "none" holds, and what settles the rest.
