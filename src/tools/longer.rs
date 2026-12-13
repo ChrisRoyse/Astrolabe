@@ -7,7 +7,7 @@
 //! call that shows its lines. Nothing is dropped; every such line is counted under a name. A term
 //! that is never a whole name (a prefix the agent typed) keeps every line, as grep shows them.
 
-use super::find::Found;
+use super::find::{kind_of, strength, Found, Sym};
 use super::grepterms::Term;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -37,6 +37,18 @@ fn inside<'a>(line: &'a str, term: &str) -> Option<Vec<&'a str>> {
         names.push(&line[s..e]);
     }
     Some(names)
+}
+
+/// The kind of a line, read at the term's strongest place on it from `at` on (black
+/// `tokenize.tokenize(text)`: the module name is a use, the second `tokenize` the call), whole
+/// where the term is a name.
+pub(super) fn kind_best(line: &str, at: usize, term: &str, sym: Option<&Sym>, n: i64) -> &'static str {
+    let b = line.as_bytes();
+    let named = !term.is_empty() && term.bytes().all(word);
+    let whole = |i: usize| !named || ((i == 0 || !word(b[i - 1])) && b.get(i + term.len()).is_none_or(|&c| !word(c)));
+    let w = whole(at);
+    let first = kind_of(line, at, term, sym, n);
+    line.match_indices(term).map(|(i, _)| i).filter(|&i| i > at && (!w || whole(i))).map(|i| kind_of(line, i, term, sym, n)).fold(first, |k, x| if strength(x) > strength(k) { x } else { k })
 }
 
 /// Where `term` first stands whole on `line` (flask `get_load_dotenv(load_dotenv)`: the call is
