@@ -4331,6 +4331,7 @@ static void resolve_file_calls(resolve_ctx_t *rc, resolve_worker_state_t *ws, CB
                                             rc->main_gbuf, target_node) ||
             cbm_rust_suppress_method_call_to_free_fn(lang, call->callee_name, res.strategy,
                                                      target_node) ||
+            cbm_rust_suppress_prelude_variant(lang, call->callee_name, res.strategy) ||
             cbm_rust_suppress_std_receiver_guess(lang, call, res.strategy, rc->main_gbuf,
                                                  target_node, &result->resolved_calls)) {
             continue;

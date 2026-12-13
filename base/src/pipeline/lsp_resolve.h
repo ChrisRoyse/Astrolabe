@@ -349,6 +349,26 @@ static inline const cbm_gbuf_node_t *cbm_pipeline_own_class_method(
     return NULL;
 }
 
+/* Rust: a bare `Some(..)`, `Ok(..)` or `Err(..)` is the prelude's enum
+ * variant. A module's own items shadow the prelude, so a same-module
+ * definition of that name may be it; a definition elsewhere is reached only
+ * through an import, which a name guess is not (serde: 8 `Some(x)` calls
+ * bound by unique_name to a test file's `struct Some;`). Name strategies
+ * other than same_module are dropped. MUST be applied in pass_calls.c and
+ * pass_parallel.c alike. */
+static inline bool cbm_rust_suppress_prelude_variant(CBMLanguage lang, const char *callee,
+                                                     const char *strategy) {
+    if (lang != CBM_LANG_RUST || !callee || !strategy) {
+        return false;
+    }
+    if (strcmp(strategy, "unique_name") != 0 && strcmp(strategy, "suffix_match") != 0 &&
+        strcmp(strategy, "fuzzy") != 0 && strcmp(strategy, "field_type_hint") != 0 &&
+        strcmp(strategy, "qualified_suffix") != 0) {
+        return false;
+    }
+    return strcmp(callee, "Some") == 0 || strcmp(callee, "Ok") == 0 || strcmp(callee, "Err") == 0;
+}
+
 /* Rust: a method call `x.m(...)` (receiver syntax: the callee's last `::`
  * segment holds a `.`) can only reach a fn that takes `self`. A name guess
  * onto a free Function, or onto a Method whose signature has no `self`
