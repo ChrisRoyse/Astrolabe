@@ -210,7 +210,9 @@ pub fn call(args: &Value) -> Res<String> {
         *items += shown;
     };
 
-    let changed_lines: Vec<String> = changed.iter().map(|a| format!("  {}  {}:{}  {}\n", a.short(), a.file, a.start, rid(a.id))).collect();
+    // With its signature as recorded: 19 of 26 impact sessions re-opened the changed definition
+    // after `impact` (#1185 readafter, m1/p5r20/p5r21), most to read what it takes now.
+    let changed_lines: Vec<String> = changed.iter().map(|a| format!("  {}  {}:{}  {}\n", a.signature(), a.file, a.start, rid(a.id))).collect();
     section("changed", changed_lines, &mut body, &mut items, cap / 5);
     let mut override_lines: Vec<String> = Vec::new();
     for a in &changed {
@@ -226,7 +228,8 @@ pub fn call(args: &Value) -> Res<String> {
     let mut code_at = |file: &str, line: Option<i64>| -> String {
         let Some(l) = line else { return String::new() };
         let lines = texts.entry(file.to_string()).or_insert_with(|| std::fs::read(p.root.join(file)).map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect()).unwrap_or_default());
-        lines.get((l - 1).max(0) as usize).map(|t| format!("  {l}: {}", t.split_whitespace().collect::<Vec<_>>().join(" "))).unwrap_or_default()
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        super::sites::statement_text(&refs, l).map(|t| format!("  {l}: {t}")).unwrap_or_default()
     };
     let mut callers: Vec<String> = Vec::new();
     let mut test_callers: Vec<String> = Vec::new();

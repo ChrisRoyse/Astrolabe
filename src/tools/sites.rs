@@ -69,7 +69,8 @@ pub fn of(p: &Project, files: &[(String, bool)], names: &[&str]) -> Vec<Vec<Site
             if !body.contains(name) {
                 continue;
             }
-            for (i, line) in body.lines().enumerate() {
+            let all: Vec<&str> = body.lines().collect();
+            for (i, line) in all.iter().enumerate() {
                 let ats = words_at(line, name);
                 if ats.is_empty() {
                     continue;
@@ -84,7 +85,7 @@ pub fn of(p: &Project, files: &[(String, bool)], names: &[&str]) -> Vec<Vec<Site
                     // The strongest reading of the name's places on the line.
                     ats.iter().map(|&at| kind_at(line, at, name, n)).max_by_key(|k| rank(k)).unwrap_or("use")
                 };
-                let text = line.split_whitespace().collect::<Vec<_>>().join(" ");
+                let text = if kind == "call" { statement_text(&all, n).unwrap_or_default() } else { line.split_whitespace().collect::<Vec<_>>().join(" ") };
                 // A minified line carries no reading past its start; its length is said, as in `locate`.
                 let text = if text.len() > 2000 { format!("{} … ({} characters on this line)", text.chars().take(300).collect::<String>(), text.len()) } else { text };
                 out[k].push(Site { file: f.clone(), line: n, kind, text });
@@ -92,6 +93,30 @@ pub fn of(p: &Project, files: &[(String, bool)], names: &[&str]) -> Vec<Vec<Site
         }
     }
     out
+}
+
+/// The statement that starts on line `n`, its lines joined: a call written over several lines
+/// is read whole (its arguments are what a change of signature edits).
+pub fn statement_text(lines: &[&str], n: i64) -> Option<String> {
+    let first = lines.get((n - 1).max(0) as usize)?;
+    // As `extent::statement`, and a line that opens any block (a closure's `|x| {`) ends it too:
+    // the block's body is its own statements.
+    let mut end = super::extent::statement(lines, n, n + 40);
+    if let Some(k) = (n..end).find(|k| lines.get((k - 1) as usize).is_some_and(|l| l.trim_end().ends_with('{'))) {
+        end = k;
+    }
+    // A method chain goes on where the next line starts with `.` (`let v = arg` / `.get_names()`).
+    while end < n + 40 && !lines.get((end - 1) as usize).is_some_and(|l| l.trim_end().ends_with('{')) {
+        let Some(next) = lines.get(end as usize) else { break };
+        let t = next.trim_start();
+        if !(t.starts_with('.') || t.starts_with("?.")) || t.starts_with("..") {
+            break;
+        }
+        end = super::extent::statement(lines, end + 1, n + 40);
+    }
+    let text = (n..=end).filter_map(|k| lines.get((k - 1) as usize)).map(|l| l.trim()).collect::<Vec<_>>().join(" ");
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    Some(if text.is_empty() { first.trim().to_string() } else { text })
 }
 
 /// Each place `name` stands in `line` as a whole word.
