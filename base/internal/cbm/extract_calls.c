@@ -5169,9 +5169,96 @@ static void crystal_bare_call(CBMExtractCtx *ctx, TSNode node, WalkState *state)
     cbm_calls_push(&ctx->result->calls, ctx->arena, call);
 }
 
+/* Rust: the grammar leaves a macro invocation's arguments as tokens, so a call
+ * written there (`assert!(!matcher.has_command(p))`, `tri!(data.variant())`) is
+ * no call node. The semantic walk re-parses some macros' arguments and resolves
+ * what it can type; a call it cannot type had no textual call to fall back on,
+ * unlike the same call outside a macro. Each `name (` in the token tree of a
+ * macro invocation is recorded as a call, its callee text the postfix chain
+ * before it (`matcher.has_command`, `Arg::new`). Not `fn name(`, not a nested
+ * macro's own name, and not inside quote-family macros, whose tokens are
+ * generated code, not calls the function makes. */
+static bool rust_token_is_name(TSNode n) {
+    const char *k = ts_node_type(n);
+    return strcmp(k, "identifier") == 0 || strcmp(k, "self") == 0 || strcmp(k, "crate") == 0 ||
+           strcmp(k, "super") == 0 || strcmp(k, "primitive_type") == 0;
+}
+
+static void rust_macro_token_calls(CBMExtractCtx *ctx, TSNode node, WalkState *state) {
+    if (ctx->language != CBM_LANG_RUST || strcmp(ts_node_type(node), "token_tree") != 0 ||
+        !state->enclosing_func_qn) {
+        return;
+    }
+    TSNode top = ts_node_parent(node);
+    while (!ts_node_is_null(top) && strcmp(ts_node_type(top), "token_tree") == 0) {
+        top = ts_node_parent(top);
+    }
+    if (ts_node_is_null(top) || strcmp(ts_node_type(top), "macro_invocation") != 0) {
+        return;
+    }
+    TSNode mac = ts_node_child_by_field_name(top, TS_FIELD("macro"));
+    if (!ts_node_is_null(mac)) {
+        char *mn = cbm_node_text(ctx->arena, mac, ctx->source);
+        const char *leaf = mn ? strrchr(mn, ':') : NULL;
+        leaf = leaf ? leaf + 1 : mn;
+        if (leaf && (strncmp(leaf, "quote", 5) == 0 || strncmp(leaf, "parse_quote", 11) == 0)) {
+            return;
+        }
+    }
+    uint32_t n = ts_node_child_count(node);
+    for (uint32_t i = 0; i + 1 < n; i++) {
+        TSNode id = ts_node_child(node, i);
+        TSNode nx = ts_node_child(node, i + 1);
+        if (strcmp(ts_node_type(id), "identifier") != 0 ||
+            strcmp(ts_node_type(nx), "token_tree") != 0 ||
+            ctx->source[ts_node_start_byte(nx)] != '(') {
+            continue;
+        }
+        uint32_t first = i; /* the chain's first token */
+        while (first >= 2) {
+            TSNode sep = ts_node_child(node, first - 1);
+            const char *sk = ts_node_type(sep);
+            if (strcmp(sk, ".") != 0 && strcmp(sk, "::") != 0) {
+                break;
+            }
+            uint32_t j = first - 2;
+            TSNode prev = ts_node_child(node, j);
+            /* a call result as receiver: `a.b(x).c(` keeps `a.b(x)` */
+            if (strcmp(ts_node_type(prev), "token_tree") == 0 && j >= 1 &&
+                ctx->source[ts_node_start_byte(prev)] == '(' &&
+                rust_token_is_name(ts_node_child(node, j - 1))) {
+                j--;
+                prev = ts_node_child(node, j);
+            }
+            if (!rust_token_is_name(prev)) {
+                break;
+            }
+            first = j;
+        }
+        if (first > 0 && strcmp(ts_node_type(ts_node_child(node, first - 1)), "fn") == 0) {
+            continue;
+        }
+        uint32_t from = ts_node_start_byte(ts_node_child(node, first));
+        uint32_t to = ts_node_end_byte(id);
+        CBMCall call = {0};
+        call.callee_name = cbm_arena_strndup(ctx->arena, ctx->source + from, (size_t)(to - from));
+        if (!call.callee_name) {
+            continue;
+        }
+        call.enclosing_func_qn = state->enclosing_func_qn;
+        call.loop_depth = state->loop_depth;
+        call.branch_depth = state->branch_depth;
+        call.start_line = (int)ts_node_start_point(id).row + TS_LINE_OFFSET;
+        call.site_start_byte = from;
+        call.site_end_byte = ts_node_end_byte(nx);
+        cbm_calls_push(&ctx->result->calls, ctx->arena, call);
+    }
+}
+
 CBMInvocationDescriptor handle_calls(CBMExtractCtx *ctx, TSNode node, const CBMLangSpec *spec,
                                      WalkState *state) {
     crystal_bare_call(ctx, node, state);
+    rust_macro_token_calls(ctx, node, state);
     CBMInvocationDescriptor invocation = {0};
     bool callable_reference = is_callable_reference_value(ctx->language, node);
     if (callable_reference) {

@@ -5380,8 +5380,18 @@ static void rust_resolve_calls_in_node(RustLSPContext *ctx, TSNode node) {
                 /* A source-visible macro_rules! definition wins over prelude
                  * macros with the same name. Do this before applying any
                  * built-in argument grammar or canonical std path. */
+                /* Any macro's arguments that parse as expressions are walked as
+                 * such, at their own source positions (`t!(fs::rename(a, b))`,
+                 * `tri!(v.visit_seq(x))`, `matches!(*self.get_action(), ..)`): the
+                 * walk bails on anything else. Not quote-family macros, whose
+                 * tokens are generated code. */
+                const char *mleaf = strrchr(mname, ':');
+                mleaf = mleaf ? mleaf + 1 : mname;
+                bool generated =
+                    strncmp(mleaf, "quote", 5) == 0 || strncmp(mleaf, "parse_quote", 11) == 0;
                 if (rust_has_visible_macro_definition(ctx, mname, node)) {
                     rust_expand_user_macro(ctx, mname, node);
+                    rust_resolve_macro_arg_exprs(ctx, node, false);
                 } else {
                     /* For known std macros emit a synthetic call under their
                      * canonical paths so trace tools can see the dependency. */
@@ -5390,19 +5400,10 @@ static void rust_resolve_calls_in_node(RustLSPContext *ctx, TSNode node) {
                      * call sites are lost to tree-sitter's macro tokenisation, so
                      * re-parse the args to recover calls like `format!("{}",
                      * d.label())`. */
-                    bool expr_arg_macro =
-                        strcmp(mname, "println") == 0 || strcmp(mname, "eprintln") == 0 ||
-                        strcmp(mname, "print") == 0 || strcmp(mname, "eprint") == 0 ||
-                        strcmp(mname, "format") == 0 || strcmp(mname, "write") == 0 ||
-                        strcmp(mname, "writeln") == 0 || strcmp(mname, "panic") == 0 ||
-                        strcmp(mname, "assert") == 0 || strcmp(mname, "assert_eq") == 0 ||
-                        strcmp(mname, "assert_ne") == 0 || strcmp(mname, "debug_assert") == 0 ||
-                        strcmp(mname, "debug_assert_eq") == 0 ||
-                        strcmp(mname, "debug_assert_ne") == 0 || strcmp(mname, "dbg") == 0;
-                    if (expr_arg_macro) {
-                        rust_resolve_macro_arg_exprs(ctx, node, false);
-                    } else if (strcmp(mname, "vec") == 0) {
+                    if (strcmp(mname, "vec") == 0) {
                         rust_resolve_macro_arg_exprs(ctx, node, true);
+                    } else if (!generated) {
+                        rust_resolve_macro_arg_exprs(ctx, node, false);
                     }
                     if (strcmp(mname, "println") == 0 || strcmp(mname, "eprintln") == 0 ||
                         strcmp(mname, "print") == 0 || strcmp(mname, "eprint") == 0 ||
