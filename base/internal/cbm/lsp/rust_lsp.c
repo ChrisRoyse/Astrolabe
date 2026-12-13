@@ -2548,6 +2548,7 @@ const CBMType *rust_eval_expr_type(RustLSPContext *ctx, TSNode node) {
     if (strcmp(kind, "match_expression") == 0) {
         /* Take the type of the first arm's value if available. */
         TSNode body = ts_node_child_by_field_name(node, "body", 4);
+        const CBMType *unit = NULL;
         if (!ts_node_is_null(body)) {
             uint32_t nc = ts_node_named_child_count(body);
             for (uint32_t i = 0; i < nc; i++) {
@@ -2558,17 +2559,25 @@ const CBMType *rust_eval_expr_type(RustLSPContext *ctx, TSNode node) {
                         continue;
                     }
                     /* The arm's value with its pattern's bindings in scope
-                     * (`Lookup::Match(m) => m`); the first arm with a type. */
+                     * (`Lookup::Match(m) => m`); the first arm with a type.
+                     * Arms share one type, so an arm typed `()` beside others
+                     * diverges (`{ ..; continue; }`): `()` only if all are. */
                     CBMScope *saved_scope = ctx->current_scope;
                     ctx->current_scope = cbm_scope_push(ctx->arena, ctx->current_scope);
                     rust_bind_arm_pattern(ctx, arm);
                     const CBMType *vt = rust_eval_expr_type(ctx, v);
                     ctx->current_scope = saved_scope;
-                    if (vt && !cbm_type_is_unknown(vt)) {
+                    if (vt && vt->kind == CBM_TYPE_BUILTIN &&
+                        strcmp(vt->data.builtin.name, "()") == 0) {
+                        unit = vt;
+                    } else if (vt && !cbm_type_is_unknown(vt)) {
                         return vt;
                     }
                 }
             }
+        }
+        if (unit) {
+            return unit;
         }
     }
     if (strcmp(kind, "block") == 0) {
