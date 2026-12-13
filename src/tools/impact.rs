@@ -293,6 +293,20 @@ pub fn call(args: &Value) -> Res<String> {
             if !more.is_empty() {
                 l.push_str(&super::sites::grouped(more.into_iter(), "      "));
             }
+            // A helper in test code runs the change for the tests that call it: they are named, by
+            // name alone when they sit in the helper's file
+            // (#1185: axum's `echo_app` calls `on_upgrade`; `integration_test` and `http2`, which
+            // call it, were only counted as "1 more test file").
+            if nb.in_tests() {
+                let mut by: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+                for t in super::reach::callers(p, nb.id, &["CALLS"], false)?.iter().filter(|t| t.in_tests() && !inside(t.id) && t.id != nb.id) {
+                    by.entry(t.file.clone()).or_default().push(format!("{} :{} {}", t.name, t.start, rid(t.id)));
+                }
+                if !by.is_empty() {
+                    let n: usize = by.values().map(Vec::len).sum();
+                    l.push_str(&format!("      run by {n} {} {}: {}\n", if n == 1 { "test that calls" } else { "tests that call" }, nb.name, by.iter().map(|(f, ts)| if *f == nb.file { ts.join(", ") } else { format!("{f}: {}", ts.join(", ")) }).collect::<Vec<_>>().join(" · ")));
+                }
+            }
             if !nb.in_tests() && !through.iter().any(|t| t.0 == nb.id) {
                 through.push((nb.id, nb.name.clone(), nb.file.clone()));
             }
