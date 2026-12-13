@@ -397,6 +397,26 @@ pub fn call(args: &Value) -> Res<String> {
     let partner_lines: Vec<String> = partners.iter().map(|(n, total, path, with)| format!("  {path}  in {n} of {total} commits to {with}\n")).collect();
     section("usually changes with it, absent here", partner_lines, &mut body, &mut items, cap / 4);
 
+    // Functions run by a string key (a directive, a command, a route name): the inputs that write
+    // the key reach the change through them, though no call edge records it.
+    let mut reg_names: Vec<&str> = names.clone();
+    for (_, n, _) in &through {
+        if !reg_names.contains(&n.as_str()) {
+            reg_names.push(n);
+        }
+    }
+    let reg_sites = if all_files.is_empty() { Vec::new() } else { super::sites::of(p, &all_files, &reg_names) };
+    let mut regs = super::keyed::registrations(&reg_names, &reg_sites);
+    // A name several functions share is this one's only where its own file registers it (caddy
+    // has 30 `parseCaddyfile`s, each registered by its module).
+    let homes: Vec<(&str, &str)> = targets.iter().map(|a| (a.name.as_str(), a.file.as_str())).chain(through.iter().map(|t| (t.1.as_str(), t.2.as_str()))).collect();
+    let mut shared: std::collections::HashMap<&str, bool> = std::collections::HashMap::new();
+    for n in &reg_names {
+        shared.insert(n, same_name(p, n)? > 1);
+    }
+    regs.retain(|r| !shared.get(r.name.as_str()).copied().unwrap_or(false) || homes.iter().any(|(n, f)| *n == r.name && *f == r.file));
+    section("registered under a string: tests and inputs that write the key may run it through that name (a dispatch the index does not link; leads)", super::keyed::lines(p, &all_files, &regs), &mut body, &mut items, cap / 3);
+
     // Tests: those that reach a changed atom, then those that cover a changed file.
     let mut tests: Vec<String> = test_callers;
     for a in changed.iter().chain(whole.iter()) {
