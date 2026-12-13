@@ -179,9 +179,19 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
         }
         let roots: Vec<&Row> = if walk { listed.iter().filter(|r| r.root).copied().collect() } else { Vec::new() };
         let unlinked = unlinked(p, &roots);
+        let mut told: Vec<String> = Vec::new();
         for (f, rs) in by_file {
             out.push(format!("  {f}"));
-            out.extend(rs.iter().map(|r| row_line(r, walk, &by_id, &about.name, &unlinked)));
+            for r in rs {
+                out.push(row_line(r, walk, &by_id, &about.name, &unlinked));
+                // An entry point that hands the next one over instead of calling it: where that is run.
+                if walk && r.root && r.nb.refers {
+                    let next = r.via.and_then(|id| by_id.get(&id)).map(|n| n.nb.name.as_str()).unwrap_or(&about.name);
+                    if let Some(note) = super::registry::note(p, r.nb.id, &r.nb.file, r.nb.at, next, &mut told).ok().flatten() {
+                        out.push(note);
+                    }
+                }
+            }
         }
     }
     if !between.is_empty() {
