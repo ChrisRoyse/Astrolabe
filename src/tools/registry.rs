@@ -496,7 +496,7 @@ fn sees(p: &Project, site: &str, home: &str, name: &str) -> bool {
 /// the lines that give it, and the product functions that call those fields (`.transformHoist(`),
 /// where execution reaches it; when none calls them, the functions that read the object holding
 /// the field (`knownAdapters[name]`). `None` when no such line is found.
-pub fn field_note(p: &Project, file: &str, start: i64, name: &str) -> Res<Option<String>> {
+pub fn field_note(p: &Project, file: &str, start: i64, name: &str, told: &mut Vec<String>) -> Res<Option<String>> {
     let lines = read(p, file);
     let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let mut names = vec![name.to_string()];
@@ -575,6 +575,14 @@ pub fn field_note(p: &Project, file: &str, start: i64, name: &str) -> Res<Option
             out.push_str(&format!("; no product function calls {}", calls_shown.join(" or ")));
             return Ok(Some(out));
         }
+        // Listed once per answer: kubeadm gives 38 phases as `Run: runX,`, each reached where any of
+        // the same 275 functions calls `.Run(`.
+        let key = format!("{how} {}", callers.len());
+        if told.contains(&key) {
+            out.push_str(&format!("; execution reaches it {how}, in the {} functions listed above for that", callers.len()));
+            return Ok(Some(out));
+        }
+        told.push(key);
         out.push_str(&format!("; execution reaches it {how}, in {} function{}:", callers.len(), if callers.len() == 1 { "" } else { "s" }));
         for (id, fname, f, fs, ats) in &callers {
             out.push_str(&format!("\n        {fname}  {f}:{fs}  {}  {}", rid(*id), ats.join(" · ")));

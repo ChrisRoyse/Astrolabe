@@ -201,7 +201,7 @@ pub fn reaching(p: &Project, about: &Atom, rows: &[Row], noun: &str, walk: bool)
                     // An entry point a decorator registers (`@register.tag("for")`).
                     if let Some(note) = super::registry::decorated(p, &r.nb.file, r.nb.start, &r.nb.name, &mut told).ok().flatten() {
                         out.push(note);
-                    } else if let Some(note) = super::registry::field_note(p, &r.nb.file, r.nb.start, &r.nb.name).ok().flatten() {
+                    } else if let Some(note) = super::registry::field_note(p, &r.nb.file, r.nb.start, &r.nb.name, &mut told).ok().flatten() {
                         // Or handed over as a field's value (`transformHoist: stringifyStatic`).
                         out.push(note);
                     }
