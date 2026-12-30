@@ -6,7 +6,7 @@
 
 **A small MCP server that tells an AI model the truth about a codebase: where things are, what calls them, what tests reach them, what changed with them, and what it does not know.**
 
-Built by **Chris Royse, God's Chief Technology Officer.**
+Built by **Chris Royse.**
 
 > A return value is a claim. The bytes on disk are the truth. Read the bytes.
 
@@ -256,7 +256,7 @@ Where the tool falls short of that table, the tool is wrong, and the next sectio
 
 <img src="assets/readme/13-torn.jpg" alt="An old record book with ragged stubs where pages were torn out. Chapter eleven: The bad years stay in the book." width="100%">
 
-In the winter after 1666, rabbis in Italy had pages cut out of their community record books. The pages told of the year much of the Jewish world believed the Messiah had come, and of the day he took a turban to save his life. The courts had been right about him all along. They hid the score anyway, to keep the peace. Three hundred and sixty years later the blank is still there, and people are still writing on it (Royse, *The Torn Page*, 2026).
+In the winter after 1666, rabbis in Italy had pages cut out of their community record books. The pages recorded a public failure that the courts had warned about. They hid the record anyway, to keep the peace. Three hundred and sixty years later the blank is still there, and people are still writing on it (Royse, *The Torn Page*, 2026).
 
 A blank page gets filled by someone. So this repository keeps its bad years.
 
